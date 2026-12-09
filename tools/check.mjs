@@ -2,33 +2,72 @@
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert';
 for (const f of ['data.js','core.js']) vm.runInThisContext(fs.readFileSync(new URL('../site/'+f,import.meta.url),'utf8'));
 const C=Core; let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
-// --- luật
+const T=(f,m)=>assert.throws(f,e=>m?e.message.includes(m):true);
+// --- tân thủ, Pack, roll OVR, hạng sàn
 let st=C.newGame();
-assert.equal(C.team(st).ovr,50);
-const ev={Basic:7.98,Premium:13.83,Position:13.83,Club:13.83,Event:15.63,Elite:26.4};
+for(const c of st.cards){assert.equal(c.r,0);assert(c.b>=50&&c.b<=55);assert.equal(c.u,0);assert.equal(C.floorOf(st,c.pid),0)}
+assert.equal(C.team(st).add,0);
+const ev={Basic:7.98,Premium:13.83,Position:13.83,Club:13.83,Coach:13.83,Event:15.63,Elite:26.4};
 for(const k in ev) assert(Math.abs(C.packEV(C.CFG0,k)-ev[k])<.001,k);
-assert.throws(()=>C.quickSell(st,st.cards[0].id)); assert.throws(()=>C.list(st,st.cards[0].id,5));
-st.coin=1e6; const N=20000,cnt=[0,0,0,0,0]; for(let i=0;i<N;i++){const c=C.openPack(st,'Elite');for(const x of c)cnt[x.r]++; if(st.cards.length>500)st.cards.splice(5);st.coin=1e6}
-cnt.forEach((x,i)=>assert(Math.abs(x/N/3*100-C.CFG0.packs.Elite.odds[i])<.7,'odds '+i));
-st=C.newGame(); st.coin=1e6; const pid='SGP-JGL';
-const add=(r,n)=>{for(let i=0;i<n;i++)st.cards.push({id:st.seq++,pid,r})};
-assert.throws(()=>C.fuse(st,pid,0)); add(4,27); for(const[r,k]of[[4,9],[5,3],[6,1]])for(let i=0;i<k;i++)C.fuse(st,pid,r);
-const top=st.cards.filter(c=>c.r==7&&c.pid==pid); assert.equal(top.length,1); assert.equal(C.ovr(top[0]),120); assert.equal(C.stats(top[0]).reduce((a,b)=>a+b)/6,120); assert.throws(()=>C.fuse(st,pid,7));
-C.list(st,top[0].id,2000); assert.throws(()=>C.setSquad(st,top[0].id)); assert.throws(()=>C.quickSell(st,top[0].id)); C.unlist(st,st.market.find(m=>m.cid).lid); C.setSquad(st,top[0].id); assert.equal(C.team(st).ovr,64); assert.throws(()=>C.quickSell(st,top[0].id));
-assert.throws(()=>C.redeem(st,'constructor')); C.redeem(st,'atg2026'); assert.throws(()=>C.redeem(st,'ATG2026'));
-st.coin=0; st.packs={}; assert.throws(()=>C.openPack(st,'Basic'));
-// trả thưởng
+T(()=>C.quickSell(st,st.cards[0].id)); T(()=>C.list(st,st.cards[0].id,5)); T(()=>C.decompose(st,st.cards[0].id));
+const fl=Object.keys(st.cfg.floor); assert.equal(fl.length,5);
+st.coin=1e7; const N=20000,cnt=[0,0,0,0,0],ovrOk=new Set();
+for(let i=0;i<N;i++){for(const x of C.openPack(st,'Elite')){cnt[x.r]++; assert(x.b>=C.lo(x.r)&&x.b<=C.lo(x.r)+5); ovrOk.add(x.r+':'+x.b); assert(C.floorOf(st,x.pid)<=x.r,'hạng sàn'); assert(!C.isCoach(x))} if(st.cards.length>500)st.cards.splice(5)}
+assert.equal(ovrOk.size,4*6,'đủ 6 mức OVR mỗi hạng');
+for(let i=0;i<300;i++) for(const x of C.openPack(st,'Basic')) if(x.r<2) assert(!fl.includes(x.pid));
+for(let i=0;i<300;i++) for(const x of C.openPack(st,'Club',st.cfg.floor&&DATA.players.find(p=>p.id===fl[0]).club)) assert(x.r>=2,'Club Pack đội vinh danh nâng lên sàn');
+for(let i=0;i<100;i++) for(const x of C.openPack(st,'Coach')) assert(C.isCoach(x));
+// --- chỉ số theo vị trí: cùng OVR, khác vị trí khác hồ sơ
+const mk=(pid,r,b,u=0)=>{const c={id:st.seq++,pid,r,b,u};st.cards.push(c);return c};
+const adl=C.stats(mk('SGP-ADL',4,90)), sup=C.stats(mk('SGP-SUP',4,90));
+assert(adl[0]>sup[0]&&adl[1]<sup[1]&&sup[4]>adl[4],'ADL sát thương cao, SUP chống chịu, chỉ huy cao');
+assert(Math.abs(adl.reduce((a,b)=>a+b)/6-90)<1.5);
+// --- nâng cấp: cùng hạng, tốn bằng mốc đích, tổng 15
+st=C.newGame(); st.cards.splice(0); st.coin=1e6;
+let c=mk('SGP-JGL',0,55); st.mat[0]=14; for(let i=0;i<4;i++)C.upgrade(st,c.id); assert.equal(st.mat[0],4); T(()=>C.upgrade(st,c.id),'Cần 5');
+st.mat[0]=5; C.upgrade(st,c.id); assert.equal(c.u,5); assert.equal(C.ovr(c),60); assert.equal(c.r,0); T(()=>C.upgrade(st,c.id),'+5');
+// --- phân rã: 1 + mốc nâng
+assert.equal(C.decompose(st,c.id),6); assert.equal(st.mat[0],6);
+// --- tiến hóa
+const three=(pids,r,bs,u=5)=>pids.map((p,i)=>mk(p,r,bs[i],u).id);
+let ids=three(['SGP-JGL','SGP-JGL','SGP-JGL'],0,[55,55,55]); let o=C.evolve(st,ids);
+assert.deepEqual([o.pid,o.r,o.b,o.u],['SGP-JGL',1,65,0],'ví dụ tài liệu: 3 thẻ D 55 +5 ra C+0 65');
+ids=three(['SGP-JGL','SGP-MID','SGP-ADL'],1,[60,63,65]); o=C.evolve(st,ids); assert.equal(o.b,72); assert(['SGP-JGL','SGP-MID','SGP-ADL'].includes(o.pid));
+T(()=>C.evolve(st,three(['SGP-JGL','SGP-MID','SGP-ADL'],1,[60,60,60],4)),'+5');
+T(()=>C.evolve(st,[...three(['SGP-JGL','SGP-MID'],1,[60,60]),...three(['SGP-ADL'],2,[70])]),'cùng hạng');
+T(()=>C.evolve(st,[...three(['SGP-JGL','SGP-MID'],1,[60,60]),...three(['SGP-COA'],1,[60])]),'Coach');
+T(()=>C.evolve(st,three(['SGP-JGL','SGP-MID','SGP-ADL'],7,[120,120,120])),'cao nhất');
+const fr=three(['SGP-JGL','SGP-MID','SGP-ADL'],2,[70,70,70]); C.setSquad(st,fr[0]); T(()=>C.evolve(st,fr),'không ghép');
+// quay đều: khác người thì mỗi người ~1/3
+const hit={}; for(let i=0;i<3000;i++){const x=C.evolve(st,three(['SGP-JGL','SGP-MID','SGP-ADL'],3,[80,80,80]));hit[x.pid]=(hit[x.pid]||0)+1; st.cards.splice(st.cards.indexOf(x),1)}
+for(const k in hit) assert(Math.abs(hit[k]/3000-1/3)<.04,'quay đều '+k);
+// --- Coach và OVR đội hình
+st=C.newGame(); for(const l of C.LANES){const x=mk(`SGP-${l}`,2,70);C.setSquad(st,x.id)} assert.equal(C.team(st).ovr,70);
+const co=mk('SGP-COA',3,85); C.setSquad(st,co.id); assert.equal(C.team(st).ovr,78.5,'ví dụ tài liệu 70 + 10% × 85');
+st.mat[3]=1; C.upgrade(st,co.id); assert.equal(C.team(st).ovr,78.6,'+1 OVR Coach = +0,1 đội'); assert.equal(C.stats(co),null);
+// --- chợ thẻ, nguyên liệu, cửa hàng hệ thống
+st=C.newGame(); st.coin=1000;
+C.buyShop(st,0,20); assert.equal(st.mat[0],20); T(()=>C.buyShop(st,0,1),'còn mua'); T(()=>C.buyShop(st,2,1),'D và C');
+C.listMat(st,0,5,10); assert.equal(st.mat[0],15); C.unlist(st,st.market.find(m=>m.mine).lid); assert.equal(st.mat[0],20); T(()=>C.listMat(st,0,99,10));
+const lot=st.market.find(m=>m.mat), had=st.mat[lot.r]; C.buy(st,lot.lid); assert.equal(st.mat[lot.r],had+lot.n);
+const cm=st.market.find(m=>m.pid), got=C.buy(st,cm.lid); assert.deepEqual([got.b,got.u],[cm.b,cm.u]);
+C.endDay(st); assert.equal(C.shopLeft(st,0),20,'hạn mức mới mỗi ngày');
+T(()=>C.redeem(st,'constructor')); C.redeem(st,'atg2026'); T(()=>C.redeem(st,'ATG2026'));
+st.coin=0; st.packs={}; T(()=>C.openPack(st,'Basic'));
+// trả thưởng + chơi hết mùa
 st=C.newGame(); let m=C.today(st)[0]; st.pred[m.id]={win:m.sa>m.sb?m.a:m.b,lose:Math.min(m.sa,m.sb),heroes:m.picks.slice(0,5)};
 assert.equal(C.endDay(st)[0].o.total,20);
-while(!st.over){ if(st.cards.find(c=>C.free(st,c)))C.list(st,st.cards.find(c=>C.free(st,c)).id,2); if(st.packs.Basic)C.openPack(st,'Basic'); C.endDay(st)} 
+while(!st.over){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); C.endDay(st)}
 for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid));
-assert.throws(()=>C.endDay(st)); console.log('Luật: OK');
+T(()=>C.endDay(st)); console.log('Luật: OK');
 // --- kinh tế
-const cs={}; let hit=0,n=0,coinH=0; for(const m of DATA.matches){const t=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]).slice(0,5); if(t.length==5){const h=t.filter(x=>m.picks.includes(x)).length;hit+=h;coinH+=2*h;n++} for(const x of m.picks)cs[x]=(cs[x]||0)+1}
-console.log(`Luôn chọn 5 tướng phổ biến nhất: trúng ${(hit/n/5*100).toFixed(0)}%, ${(coinH/n).toFixed(1)} Coin/trận; trung bình ${(DATA.matches.reduce((a,m)=>a+m.picks.length,0)/80).toFixed(1)} tướng khác nhau mỗi trận, ${DATA.matches.length} trận / ${DATA.dates.length} ngày`);
-function sss(type,choice,ok,done){const pool=C.packPool(type,choice),P=C.CFG0.packs[type];const h={};let k=0;while(true){k++;for(let i=0;i<3;i++){const p=pool[Math.floor(Math.random()*pool.length)].id;const a=h[p]??=Array(8).fill(0);let r=C.rollRank(P.odds);a[r]++;while(r<7&&a[r]>=3){a[r]-=3;a[++r]++}}if(done(h))return k}}
-const avg=(f,k=200)=>{let t=0;for(let i=0;i<k;i++)t+=f();return t/k};
-const one=h=>h['SGP-JGL']?.[7]; const all=h=>C.LANES.every(l=>h['SGP-'+l]?.[7]);
-for(const[t,c]of[['Basic'],['Premium'],['Position','JGL'],['Club','SGP'],['Elite']]){const k=avg(()=>sss(t,c,0,one),40);console.log(t,'1 SSS chỉ định:',Math.round(k),'pack',Math.round(k*C.CFG0.packs[t].price),'Coin')}
-const k=avg(()=>sss('Club','SGP',0,all),100); console.log('Cả 5 SSS một CLB bằng Club Pack:',Math.round(k),'pack',Math.round(k*30));
-for(const t in C.CFG0.packs){const P=C.CFG0.packs[t];if(P.price)console.log(t,'giá trị quy đổi thẻ D / Coin',(3*P.odds.reduce((a,o,i)=>a+o/100*3**i,0)/P.price).toFixed(2))}
+const cfg=C.CFG0, D=cfg.matFair;
+console.log('Nâng 1 thẻ lên +5: 15 nguyên liệu cùng hạng =',RANKS(i=>`${i} ${15*D[i]}`),'Coin theo giá chuẩn nguyên liệu');
+function RANKS(f){return C.RANKS.map((r,i)=>f(i).replace(/^\d+/,r)).join(', ')}
+console.log('Một lần tiến hóa: 3 thẻ + 45 nguyên liệu =',RANKS(i=>`${i} ${3*cfg.fair[i]+45*D[i]}`),'Coin');
+// đi từ D lên S chỉ bằng thẻ D và nguyên liệu D mua cửa hàng: mỗi tầng cần 3 thẻ tầng dưới đã +5
+let need=[1]; for(let r=4;r>0;r--) need.unshift(need[0]*3);
+console.log(`Một thẻ S từ toàn thẻ D: ${need[0]} thẻ D, ${need.slice(0,-1).reduce((a,n)=>a+n*15,0)} nguyên liệu (${need.slice(0,-1).map((n,i)=>`${n*15} ${C.RANKS[i]}`).join(', ')}), tổng ${need.slice(0,-1).reduce((a,n,i)=>a+n*(cfg.fair[i]+15*D[i]),0)} Coin theo giá chuẩn. Nguyên liệu D cửa hàng tối đa ${cfg.shop[0].limit}/ngày × ${DATA.dates.length} ngày = ${cfg.shop[0].limit*DATA.dates.length}`);
+for(const t in cfg.packs){const P=cfg.packs[t];if(P.price)console.log(t,'Pack: phân rã ra trung bình',(3*P.odds.reduce((a,o)=>a+o/100,0)).toFixed(0),'nguyên liệu, trị giá',(3*P.odds.reduce((a,o,i)=>a+o/100*D[i],0)).toFixed(1),'Coin / giá',P.price)}
+const cs={}; let hit2=0,n=0; for(const m of DATA.matches){const t=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]).slice(0,5); if(t.length==5){hit2+=t.filter(x=>m.picks.includes(x)).length;n++} for(const x of m.picks)cs[x]=(cs[x]||0)+1}
+console.log(`Luôn chọn 5 tướng phổ biến nhất: trúng ${(hit2/n/5*100).toFixed(0)}%, ${(2*hit2/n).toFixed(1)} Coin/trận`);

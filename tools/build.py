@@ -50,6 +50,9 @@ for c in ROSTER:
     else: o['color']=COL[c][0]
     clubs[c]=o
 players=[{'id':f'{c}-{LANES[i]}','name':n,'club':c,'lane':LANES[i],'s':stats(c,i)} for c in ROSTER for i,n in enumerate(ROSTER[c].split())]
+# Thẻ Coach (Thẻ 2 tài liệu). Tên HLV mùa AOG Winter 2026: chỉ VSGG nêu HLV Davi của BOOM; đội khác điền khi có nguồn.
+COACH={'BOOM':'Davi'}
+players+=[{'id':f'{c}-COA','name':COACH.get(c,f'HLV {c}'),'club':c,'lane':'COA'} | ({} if c in COACH else {'tbd':1}) for c in ROSTER]
 for p in players:  # ảnh tuyển thủ do tools/add_photo.py tạo
     for k,f in (('photo',''),('photo2','-2')):
         if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
