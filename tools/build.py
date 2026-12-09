@@ -50,6 +50,9 @@ for c in ROSTER:
     else: o['color']=COL[c][0]
     clubs[c]=o
 players=[{'id':f'{c}-{LANES[i]}','name':n,'club':c,'lane':LANES[i],'s':stats(c,i)} for c in ROSTER for i,n in enumerate(ROSTER[c].split())]
+for p in players:  # ảnh tuyển thủ do tools/add_photo.py tạo
+    for k,f in (('photo',''),('photo2','-2')):
+        if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
 dates=sorted({m['date'] for m in ms}); used=sorted({h for p in picks.values() for h in p})
 heroes={}
 for h in used:
