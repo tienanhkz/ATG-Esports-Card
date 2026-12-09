@@ -20,24 +20,28 @@ const close = () => { $('#modal').hidden = true; };
 const logo = c => DATA.clubs[c].logo ? `<img src="${DATA.clubs[c].logo}" alt="">` : '';
 const him = (h, c = '') => `<img class="${c}" src="img/heroes/${h}.webp" alt="${esc(DATA.heroes[h].n)}" title="${esc(DATA.heroes[h].n)}">`;
 const REG = { VN: 'Việt Nam', TH: 'Thái Lan', TW: 'Đài Loan' }, SEASON = DATA.dates[0].slice(0, 4);
-// Icon 6 chỉ số, vẽ tay (nét 24×24)
+// Icon 6 chỉ số, vẽ tay theo kiểu icon trắng của mẫu (24×24)
 const ICO = [
-  'M4 4l11 11M15 15l-2 2m2-2l2-2M17 19l3 1-1-3M20 4L9 15M9 15l2 2m-2-2l-2-2M7 19l-3 1 1-3',
-  'M12 3l8 3v6c0 4.5-3.4 8-8 9.5C7.4 20 4 16.5 4 12V6zM12 3v18.5M4 12h16',
-  'M6 7a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0M6 7v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M6 12v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5',
-  'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 2v5M12 17v5M2 12h5M17 12h5',
-  'M5 21V3M5 4h13l-3 4 3 4H5',
-  'M12 6c-2-1.5-5-2-9-1.5V19c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5',
+  '<path d="M4 3c3 7 7.5 11 13.5 15M20 3c-3 7-7.5 11-13.5 15M15 15.5l3.5-3.5M9 15.5L5.5 12"/><circle cx="19" cy="19.5" r="1.8"/><circle cx="5" cy="19.5" r="1.8"/>',
+  '<path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 10.3-4.6-1.7-8-5.5-8-10.3V5.5z"/><path class="f" d="M12 2.5V12H4V5.5zM12 12h8c0 4.8-3.4 8.6-8 10.3z"/>',
+  '<ellipse cx="7" cy="6" rx="4" ry="1.6"/><path d="M3 6v12c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6V6M3 10c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6M3 14c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6"/><ellipse cx="17" cy="10" rx="4" ry="1.6"/><path d="M13 10v8c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6v-8M13 14c0 .9 1.8 1.6 4 1.6s4-.7 4-1.6"/>',
+  '<circle cx="12" cy="12" r="7.5"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/><circle class="f" cx="12" cy="12" r="1.3"/>',
+  '<path class="f" d="M5 2.5h1.6v9H5zM6.6 3.5H20l-3.2 3 3.2 3H6.6z"/><path d="M4 21.5v-5M8.5 21.5v-5M13 21.5v-5M17.5 21.5v-5"/><circle class="f" cx="4" cy="14.5" r="1.2"/><circle class="f" cx="8.5" cy="14.5" r="1.2"/><circle class="f" cx="13" cy="14.5" r="1.2"/><circle class="f" cx="17.5" cy="14.5" r="1.2"/>',
+  '<path class="f" d="M11.2 6.2C8.8 4.7 5.6 4.2 2 4.7v14.4c3.6-.4 6.8.1 9.2 1.6zM12.8 6.2c2.4-1.5 5.6-2 9.2-1.5v14.4c-3.6-.4-6.8.1-9.2 1.6z"/>',
 ];
-const WHO = k => `<svg class="who" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c10 0 15 7 15 17S59 40 50 40 35 31 35 21 40 4 50 4" fill="#16131d"/><path d="M33 24C32 8 40 1 50 1s18 7 17 23" fill="none" stroke="#16131d" stroke-width="4"/><rect x="29" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><rect x="63" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><path d="M43 35h14v10H43z" fill="#16131d"/><path d="M38 42l12 8 12-8 22 8c7 3 9 10 10 18l3 32H3l3-32c1-8 3-15 10-18z" fill="#f1efe8"/><path d="M38 42l-22 8C9 53 7 60 6 68l-3 32h20l1-50zM62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="${k.color}"/><path d="M62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="#0003"/></svg>`;
+const WHO = k => `<svg class="who" viewBox="0 0 100 100" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M50 4c10 0 15 7 15 17S59 40 50 40 35 31 35 21 40 4 50 4" fill="#16131d"/><path d="M33 24C32 8 40 1 50 1s18 7 17 23" fill="none" stroke="#16131d" stroke-width="4"/><rect x="29" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><rect x="63" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><path d="M43 35h14v10H43z" fill="#16131d"/><path d="M38 42l12 8 12-8 22 8c7 3 9 10 10 18l3 32H3l3-32c1-8 3-15 10-18z" fill="#f1efe8"/><path d="M38 42l-22 8C9 53 7 60 6 68l-3 32h20l1-50zM62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="${k.color}"/><path d="M62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="#0003"/>${k.logo ? `<image href="${k.logo}" x="42" y="54" width="16" height="16"/>` : ''}</svg>`;
+// Bố cục theo mẫu thẻ NUNU: khung SVG (frame.js) + chữ đặt theo % của ảnh mẫu 1024×1536
 function card(c, act = '', tag = '', tagl = '') {
   const p = player(c.pid), k = DATA.clubs[p.club], T = act ? 'button' : 'div', s = Core.stats(c);
-  return `<${T} class="card r${c.r}" ${act}><span class="fr"></span><span class="pn"><span class="ph2 ${p.photo2 ? 'on' : ''}">${p.photo2 ? `<img src="img/players/${p.id}-2.webp" alt="">` : k.logo ? `<img src="${k.logo}" alt="">` : ''}</span>${p.photo ? `<img class="pp" src="img/players/${p.id}.webp" alt="${p.name}">` : WHO(k) + (k.logo ? `<img class="lg" src="${k.logo}" alt="">` : `<span class="lg lgt">${p.club}</span>`)}</span>
-<span class="ovb"><i>${SEASON}</i><b>${Core.ovr(c)}</b><small>OVR</small></span><span class="rk">${RANKS[c.r]}</span>
-<span class="ln"><span>${LV[p.lane]}</span><span><img src="img/lanes/${LI[p.lane]}.png" alt="">${REG[k.region] || k.region}</span></span>
-<span class="cb">${k.name}</span><span class="nm"><span style="--l:${Math.max(6, p.name.length)}">${p.name}</span></span>
-<span class="sts">${s.map((v, i) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg><em>${STV[i]}</em><em class="c">${STN[i]}</em><b>${v}</b></span>`).join('')}</span>
-<span class="foot">AOG Winter ${SEASON}<span>ATG</span></span>${tag ? `<span class="tag">${tag}</span>` : ''}${tagl ? `<span class="tag l">${tagl}</span>` : ''}</${T}>`;
+  const ph2 = p.photo2 ? `<img src="img/players/${p.id}-2.webp" alt="">` : k.logo ? `<img class="lo" src="${k.logo}" alt="">` : '';
+  return `<${T} class="card r${c.r}" ${act}><svg class="cf" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardback"/></svg>
+<span class="ph"><span class="ph2">${ph2}</span>${p.photo ? `<img class="pp" src="img/players/${p.id}.webp" alt="${p.name}">` : WHO(k)}</span>
+<svg class="cf" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardfront"/></svg>
+<span class="yr">${SEASON}</span><span class="ov">${Core.ovr(c)}</span><span class="ovl">OVR</span><span class="rk">${RANKS[c.r]}</span>
+<span class="l1"><b>${LV[p.lane]}</b><i>${p.lane}</i></span><span class="l2"><img src="img/lanes/${LI[p.lane]}.png" alt=""><b>${REG[k.region] || k.region}</b><i>${k.region}</i></span>
+<span class="cb" style="--n:${k.name.length}">${k.name}</span><span class="nm" style="--l:${p.name.length}">${p.name}</span>
+<span class="sts">${s.map((v, i) => `<span><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[i]}</svg><em>${STV[i]}</em><em class="c">${STN[i]}</em><b>${v}</b></span>`).join('')}</span>
+<span class="fl">AOG Winter ${SEASON}</span><span class="fr2">${p.src ? 'Ảnh: ' + esc(p.src) : 'ATG · AoV Tactics &amp; Guides'}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${tagl ? `<span class="tag l">${tagl}</span>` : ''}</${T}>`;
 }
 const opts = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === String(v) ? 'selected' : ''}>${n}</option>`).join('');
 const clubO = Object.fromEntries(Object.entries(DATA.clubs).map(([k, c]) => [k, c.name]));
