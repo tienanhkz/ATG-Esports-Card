@@ -48,7 +48,7 @@ st.mat[3]=1; C.upgrade(st,co.id); assert.equal(C.team(st).ovr,78.6,'+1 OVR Coach
 // --- chợ thẻ, nguyên liệu, cửa hàng hệ thống
 st=C.newGame(); st.coin=1000;
 C.buyShop(st,0,20); assert.equal(st.mat[0],20); T(()=>C.buyShop(st,0,1),'còn mua'); T(()=>C.buyShop(st,2,1),'D và C');
-C.listMat(st,0,5,10); assert.equal(st.mat[0],15); C.unlist(st,st.market.find(m=>m.mine).lid); assert.equal(st.mat[0],20); T(()=>C.listMat(st,0,99,10));
+C.listMat(st,0,5,10); assert.equal(st.mat[0],15); C.unlist(st,st.market.find(m=>m.mine).lid); assert.equal(st.mat[0],20); assert.equal(C.matListed(st,0),0); let mm=C.listMat(st,0,4,3); assert.equal(mm.price,12); assert.equal(C.matListed(st,0),4); assert.equal(st.orders[0].status,'open'); C.unlist(st,mm.lid); assert.equal(st.orders[0].status,'cancel'); assert.equal(st.orders[1].status,'cancel'); T(()=>C.listMat(st,0,99,10));
 const lot=st.market.find(m=>m.mat), had=st.mat[lot.r]; C.buy(st,lot.lid); assert.equal(st.mat[lot.r],had+lot.n);
 const cm=st.market.find(m=>m.pid), got=C.buy(st,cm.lid); assert.deepEqual([got.b,got.u],[cm.b,cm.u]);
 C.endDay(st); assert.equal(C.shopLeft(st,0),20,'hạn mức mới mỗi ngày');
@@ -58,7 +58,7 @@ st.coin=0; st.packs={}; T(()=>C.openPack(st,'Basic'));
 st=C.newGame(); let m=C.today(st)[0]; st.pred[m.id]={win:m.sa>m.sb?m.a:m.b,lose:Math.min(m.sa,m.sb),heroes:m.picks.slice(0,5)};
 assert.equal(C.endDay(st)[0].o.total,20);
 while(!st.over){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); C.endDay(st)}
-for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid));
+for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
 T(()=>C.endDay(st)); console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;

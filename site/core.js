@@ -84,7 +84,7 @@ function coin(st, n, why) {
 }
 function newGame() {
   const st = { v: 2, cfg: clone(CFG0), seq: 1, coin: 0, day: 0, over: false, cards: [], squad: {}, packs: { Basic: 1 }, album: {}, owned: {}, ach: {},
-    mat: Array(8).fill(0), shopDay: { day: 0, n: [0, 0] },
+    mat: Array(8).fill(0), shopDay: { day: 0, n: [0, 0] }, orders: [],
     market: [], history: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
     stat: { packs: 0, evolved: 0, upgraded: 0, decomposed: 0, predCoin: 0, heroHit: 0, heroTry: 0, winHit: 0, winTry: 0, sold: 0 } };
   coin(st, st.cfg.startCoin, 'Vốn ban đầu');
@@ -229,19 +229,28 @@ function list(st, id, price) {
   const c = st.cards.find(c => c.id === id);
   if (!c || !free(st, c)) fail('Thẻ này không niêm yết được');
   okPrice(price);
-  st.market.push({ lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, price, seller: 'Bạn', day: st.day });
+  const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, n: 1, unit: price, price, seller: 'Bạn', day: st.day };
+  st.market.push(m); order(st, m);
+  return m;
 }
-function listMat(st, r, n, price) {
+// Lệnh của tôi: mỗi tin đăng bán là một lệnh, trạng thái open → sold | cancel | expired
+function order(st, m) { (st.orders ||= []).unshift({ lid: m.lid, pid: m.pid, mat: m.mat, r: m.r, u: m.u, n: m.n, unit: m.unit, price: m.price, day: st.day, status: 'open' }); st.orders.length = Math.min(st.orders.length, 120); }
+function close(st, m, status, got) { const o = (st.orders || []).find(o => o.lid === m.lid); if (o) { o.status = status; o.end = st.day; if (got != null) o.net = got; } }
+function listMat(st, r, n, unit) { // unit = đơn giá 1 nguyên liệu
   if (!Number.isInteger(n) || n < 1) fail('Số lượng phải từ 1');
   if (st.mat[r] < n) fail(`Chỉ có ${st.mat[r]} nguyên liệu ${RANKS[r]}`);
-  okPrice(price);
+  okPrice(unit); okPrice(unit * n);
   st.mat[r] -= n; // giữ lại trong lúc niêm yết
-  st.market.push({ lid: st.seq++, mine: 1, mat: 1, r, n, price, seller: 'Bạn', day: st.day });
+  const m = { lid: st.seq++, mine: 1, mat: 1, r, n, unit, price: unit * n, seller: 'Bạn', day: st.day };
+  st.market.push(m); order(st, m);
+  return m;
 }
+const matListed = (st, r) => st.market.filter(m => m.mine && m.mat && m.r === r).reduce((a, m) => a + m.n, 0);
 function unlist(st, lid) {
   const m = st.market.find(m => m.lid === lid && m.mine); if (!m) return;
   st.market.splice(st.market.indexOf(m), 1);
   if (m.mat) st.mat[m.r] += m.n;
+  close(st, m, 'cancel');
 }
 const net = (st, price) => price - Math.ceil(price * st.cfg.fee / 100);
 function avgPrice(st, pid, r) {
@@ -263,10 +272,10 @@ function tickMarket(st) {
       st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
       if (m.mine) {
         if (m.cid) drop(st, st.cards.find(c => c.id === m.cid));
-        coin(st, net(st, m.price), m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++;
+        coin(st, net(st, m.price), m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++; close(st, m, 'sold', net(st, m.price));
         log(st, `Bán ${what} giá ${m.price}, thực nhận ${net(st, m.price)} Coin`);
       }
-    } else if (m.mine) { if (m.mat) st.mat[m.r] += m.n; log(st, `${what} hết hạn niêm yết, đã về kho`); }
+    } else if (m.mine) { if (m.mat) st.mat[m.r] += m.n; close(st, m, 'expired'); log(st, `${what} hết hạn niêm yết, đã về kho`); }
   }
   st.history = st.history.slice(-400);
   st.market = []; // hết 24 giờ
@@ -312,5 +321,5 @@ function redeem(st, code) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + o / 100 * cfg.quickSell[i], 0);
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, lo, stats, ovr, newGame, openPack, packPool, rollRank, inSquad, listed, free,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, quickSell, setSquad, squadCards, coachCard, team, shopLeft, buyShop,
-  buy, list, listMat, unlist, net, avgPrice, avgMat, today, bestOf, endDay, redeem, packEV, log, floorOf, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, endDay, redeem, packEV, log, floorOf, setRandom: f => { rnd = f; } };
 }
