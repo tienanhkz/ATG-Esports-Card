@@ -36,7 +36,7 @@ def stats(c,i):
 COL={'RRQ':['#e2a02b','#17120a']}
 def color(path):
     im=Image.open(path).convert('RGBA').resize((64,64)); q={}
-    for r,g,b,a in im.getdata():
+    for r,g,b,a in im.get_flattened_data():
         if a<128: continue
         h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
         if s>.35 and v>.25: k=int(h*18); e=q.setdefault(k,[0,0,0,0]); e[0]+=1; e[1]+=r; e[2]+=g; e[3]+=b
@@ -44,7 +44,7 @@ def color(path):
     e=max(q.values()); return '#%02x%02x%02x'%tuple(x//e[0] for x in e[1:])
 clubs={}
 for c in ROSTER:
-    t=teams[c]; l=t.get('logo'); o={'name':t['name'],'wr':round(100*wr[c][0]/wr[c][1])}
+    t=teams[c]; l=t.get('logo'); o={'name':t['name'],'region':t['region'],'wr':round(100*wr[c][0]/wr[c][1])}
     if l:
         im=Image.open(R+l).convert('RGBA'); im.thumbnail((160,160)); im.save(f'{S}/img/teams/{c.lower()}.png'); o['logo']=f'img/teams/{c.lower()}.png'; o['color']=color(R+l)
     else: o['color']=COL[c][0]

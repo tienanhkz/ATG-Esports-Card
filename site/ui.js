@@ -19,13 +19,25 @@ const close = () => { $('#modal').hidden = true; };
 
 const logo = c => DATA.clubs[c].logo ? `<img src="${DATA.clubs[c].logo}" alt="">` : '';
 const him = (h, c = '') => `<img class="${c}" src="img/heroes/${h}.webp" alt="${esc(DATA.heroes[h].n)}" title="${esc(DATA.heroes[h].n)}">`;
+const REG = { VN: 'Việt Nam', TH: 'Thái Lan', TW: 'Đài Loan' }, SEASON = DATA.dates[0].slice(0, 4);
+// Icon 6 chỉ số, vẽ tay (nét 24×24)
+const ICO = [
+  'M4 4l11 11M15 15l-2 2m2-2l2-2M17 19l3 1-1-3M20 4L9 15M9 15l2 2m-2-2l-2-2M7 19l-3 1 1-3',
+  'M12 3l8 3v6c0 4.5-3.4 8-8 9.5C7.4 20 4 16.5 4 12V6zM12 3v18.5M4 12h16',
+  'M6 7a6 2.5 0 1 0 12 0 6 2.5 0 1 0-12 0M6 7v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5V7M6 12v5c0 1.4 2.7 2.5 6 2.5s6-1.1 6-2.5v-5',
+  'M5 12a7 7 0 1 0 14 0 7 7 0 1 0-14 0M12 2v5M12 17v5M2 12h5M17 12h5',
+  'M5 21V3M5 4h13l-3 4 3 4H5',
+  'M12 6c-2-1.5-5-2-9-1.5V19c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5V4.5C17 4 14 4.5 12 6zM12 6v14.5',
+];
+const WHO = k => `<svg class="who" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c10 0 15 7 15 17S59 40 50 40 35 31 35 21 40 4 50 4" fill="#16131d"/><path d="M33 24C32 8 40 1 50 1s18 7 17 23" fill="none" stroke="#16131d" stroke-width="4"/><rect x="29" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><rect x="63" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#16131d" stroke-width="2"/><path d="M43 35h14v10H43z" fill="#16131d"/><path d="M38 42l12 8 12-8 22 8c7 3 9 10 10 18l3 32H3l3-32c1-8 3-15 10-18z" fill="#f1efe8"/><path d="M38 42l-22 8C9 53 7 60 6 68l-3 32h20l1-50zM62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="${k.color}"/><path d="M62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="#0003"/></svg>`;
 function card(c, act = '', tag = '', tagl = '') {
   const p = player(c.pid), k = DATA.clubs[p.club], T = act ? 'button' : 'div', s = Core.stats(c);
-  return `<${T} class="card r${c.r}" ${act}><span class="in">
-<svg class="jer" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4c10 0 15 7 15 17S59 40 50 40 35 31 35 21 40 4 50 4" fill="#1b1b1f"/><path d="M33 24C32 8 40 1 50 1s18 7 17 23" fill="none" stroke="#1b1b1f" stroke-width="4"/><rect x="29" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#1b1b1f" stroke-width="2"/><rect x="63" y="17" width="8" height="15" rx="4" fill="${k.color}" stroke="#1b1b1f" stroke-width="2"/><path d="M43 35h14v10H43z" fill="#1b1b1f"/><path d="M38 42l12 8 12-8 22 8c7 3 9 10 10 18l3 32H3l3-32c1-8 3-15 10-18z" fill="#f1efe8"/><path d="M38 42l-22 8C9 53 7 60 6 68l-3 32h20l1-50zM62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="${k.color}"/><path d="M62 42l22 8c7 3 9 10 10 18l3 32H77l-1-50z" fill="#0003"/></svg>
-${k.logo ? `<img class="lg" src="${k.logo}" alt="">` : `<span class="lgt">${p.club}</span>`}
-<span class="ov">${Core.ovr(c)}<small>${RANKS[c.r]}</small><img src="img/lanes/${LI[p.lane]}.png" alt="${p.lane}"></span>
-<span class="ft"><b>${p.name}</b><span class="st">${STN.map(n => `<span>${n}</span>`).join('')}${s.map(v => `<i>${v}</i>`).join('')}</span></span></span>${tag ? `<span class="tag">${tag}</span>` : ''}${tagl ? `<span class="tag l">${tagl}</span>` : ''}</${T}>`;
+  return `<${T} class="card r${c.r}" ${act}><span class="fr"></span><span class="pn"><span class="ph2">${k.logo ? `<img src="${k.logo}" alt="">` : ''}</span>${WHO(k)}${k.logo ? `<img class="lg" src="${k.logo}" alt="">` : `<span class="lg lgt">${p.club}</span>`}</span>
+<span class="ovb"><i>${SEASON}</i><b>${Core.ovr(c)}</b><small>OVR</small></span><span class="rk">${RANKS[c.r]}</span>
+<span class="ln"><span>${LV[p.lane]}</span><span><img src="img/lanes/${LI[p.lane]}.png" alt="">${REG[k.region] || k.region}</span></span>
+<span class="cb">${k.name}</span><span class="nm"><span style="--l:${Math.max(6, p.name.length)}">${p.name}</span></span>
+<span class="sts">${s.map((v, i) => `<span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICO[i]}"/></svg><em>${STV[i]}</em><em class="c">${STN[i]}</em><b>${v}</b></span>`).join('')}</span>
+<span class="foot">AOG Winter ${SEASON}<span>ATG</span></span>${tag ? `<span class="tag">${tag}</span>` : ''}${tagl ? `<span class="tag l">${tagl}</span>` : ''}</${T}>`;
 }
 const opts = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === String(v) ? 'selected' : ''}>${n}</option>`).join('');
 const clubO = Object.fromEntries(Object.entries(DATA.clubs).map(([k, c]) => [k, c.name]));
