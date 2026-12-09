@@ -119,7 +119,7 @@ function render() {
 function stackModal(k) {
   const x = stacks().find(x => x.k === k); if (!x) return close();
   const c = x.cs[0], fr = x.cs.filter(c => Core.free(st, c)), a = Core.avgPrice(st, x.pid, x.r), p = player(x.pid), sq = x.cs.some(c => Core.inSquad(st, c));
-  modal(`<div class="two">${card(c)}<div class="acts"><h2>${p.name} ${RANKS[x.r]}</h2><div class="dim">${DATA.clubs[p.club].name}, ${LV[p.lane]}. Có ${x.cs.length} thẻ, ${fr.length} thẻ rảnh.</div>
+  modal(`<div class="two">${card(c)}<div class="acts"><h2>${p.name} ${RANKS[x.r]}</h2><div class="dim">${DATA.clubs[p.club].name}, ${LV[p.lane]}. Có ${x.cs.length} thẻ, ${fr.length} thẻ rảnh.${p.src ? ` Ảnh: ${esc(p.src)}.` : ''}</div>
 <button data-a="use" data-v="${c.id}" ${sq ? 'disabled' : ''}>${sq ? 'Đang trong đội hình' : 'Đưa vào đội hình'}</button>
 ${c.starter ? '<div class="dim">Thẻ tân thủ không bán, không ghép được.</div>' : `${x.r < 7 ? `<button class="pri" data-a="fuse" data-v="${k}" ${fr.length < 3 ? 'disabled' : ''}>Ghép 3 thẻ lên ${RANKS[x.r + 1]} (${Math.min(fr.length, 3)}/3)</button>` : ''}
 <button data-a="qs" data-v="${k}" ${fr.length ? '' : 'disabled'}>Quick Sell 1 thẻ, nhận ${st.cfg.quickSell[x.r]} Coin</button>

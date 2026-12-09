@@ -5,3 +5,6 @@
 - `node tools/check.mjs`: kiểm luật và mô phỏng kinh tế.
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage.
+
+## Nguồn ảnh tuyển thủ
+Ảnh trong `site/img/players/` lấy từ Liquipedia Commons (ảnh chụp tại APL 2026, SEA Games 33), trang file không ghi giấy phép. Nguồn từng ảnh ghi ở `site/img/players/credits.json` và hiện trong hộp chi tiết thẻ. Chủ ảnh yêu cầu thì gỡ bằng `--xoa`.

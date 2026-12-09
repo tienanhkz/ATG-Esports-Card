@@ -53,6 +53,9 @@ players=[{'id':f'{c}-{LANES[i]}','name':n,'club':c,'lane':LANES[i],'s':stats(c,i
 for p in players:  # ảnh tuyển thủ do tools/add_photo.py tạo
     for k,f in (('photo',''),('photo2','-2')):
         if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
+CRED=f'{S}/img/players/credits.json'
+for k,v in (json.load(open(CRED,encoding='utf8')) if os.path.exists(CRED) else {}).items():
+    next(p for p in players if p['id']==k)['src']=v
 dates=sorted({m['date'] for m in ms}); used=sorted({h for p in picks.values() for h in p})
 heroes={}
 for h in used:
