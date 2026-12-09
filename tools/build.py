@@ -1,0 +1,65 @@
+# Dựng site/data.js + ảnh từ kho ATG-Repository (chỉ đọc). Chạy: python tools/build.py
+import json, os, colorsys
+from PIL import Image
+R='E:/Gemini/ATG-Repository/'; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site')
+d=json.load(open(R+'data/esports.json',encoding='utf8')); H={h['slug']:h for h in json.load(open(R+'data/heroes.json',encoding='utf8'))}
+LANES=['DSL','JGL','MID','ADL','SUP']
+# Đội hình đá chính: vsgg.com/news/19930
+ROSTER={'SGP':'Nolan Yuu Fish Shin Khoa','FPL':'VIT ThanhDuy Sleepy Sindhu TheKhang','BOOM':'Emper Anne Failure DucTiep Tama',
+'BOX':'TriNguyen 08QT Peak Ciara Mapu','FPT':'HuyHoang Julius Maris BeTroc Yutan','GAM':'Kuga Yiuling Aliyah TienPhat PhuHoang',
+'TS':'Acacia Kaisa Boka TNhan Tlinhhh','1S':'Libr4 Stark Zet Sea Spiris','RRQ':'TKien Yang Tack4 Triet Karl'}
+teams={t['code']:t for t in d['teams']}; tid={t['id']:t['code'] for t in d['teams']}
+ms=[m for m in d['matches'] if m['tid']==1]; mid={m['id']:m for m in ms}
+games={m:[] for m in mid}; picks={}; wr={}
+for g in d['games']:
+    if g['mid'] not in mid: continue
+    games[g['mid']].append(g)
+    for t,p in ((g['bt'],g['bp']),(g['rt'],g['rp'])):
+        c=tid[t]; w=wr.setdefault(c,[0,0]); w[1]+=1; w[0]+=g['wt']==t
+        for i,h in enumerate(p): picks.setdefault((c,i),[]).append(h)
+# Bộ chỉ số gốc theo vị trí: DMG TNK FRM CTR SHT HPL, trung bình 50
+BASE=[[50,62,50,48,43,47],[54,44,56,56,48,42],[54,38,50,56,52,50],[66,36,62,44,42,50],[34,60,36,58,64,48]]
+uniq=[sorted(len(set(picks[(c,i)])) for c in ROSTER) for i in range(5)]
+def stats(c,i):
+    P=picks[(c,i)]; n=len(P); role=lambda r: sum(r in H.get(h,{}).get('roleIds',[]) for h in P)/n
+    b=list(map(float,BASE[i]))
+    def dev(v,f): # lệch so với các đội khác cùng vị trí
+        return v-sum(f(x) for x in ROSTER)/len(ROSTER)
+    rs=lambda x,names: sum(any(r in H.get(h,{}).get('roleIds',[]) for r in names) for h in picks[(x,i)])/len(picks[(x,i)])
+    tk=lambda x: rs(x,('tank','support','warrior')); dm=lambda x: rs(x,('assassin','mage','marksman'))
+    w=lambda x: wr[x][0]/wr[x][1]; hp=lambda x: len(set(picks[(x,i)]))
+    b[0]+=max(-7,min(7,20*dev(dm(c),dm))); b[1]+=max(-7,min(7,20*dev(tk(c),tk)))
+    b[3]+=22*dev(w(c),w); b[4]+=16*dev(w(c),w); b[5]+=max(-9,min(9,1.6*dev(hp(c),hp)))
+    k=sum(b)/6-50; b=[x-k for x in b]; r=[int(x) for x in b]
+    for j in sorted(range(6),key=lambda j:r[j]-b[j])[:300-sum(r)]: r[j]+=1
+    assert sum(r)==300,(c,i,r); return r
+COL={'RRQ':['#e2a02b','#17120a']}
+def color(path):
+    im=Image.open(path).convert('RGBA').resize((64,64)); q={}
+    for r,g,b,a in im.getdata():
+        if a<128: continue
+        h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255)
+        if s>.35 and v>.25: k=int(h*18); e=q.setdefault(k,[0,0,0,0]); e[0]+=1; e[1]+=r; e[2]+=g; e[3]+=b
+    if not q: return '#8a94a6'
+    e=max(q.values()); return '#%02x%02x%02x'%tuple(x//e[0] for x in e[1:])
+clubs={}
+for c in ROSTER:
+    t=teams[c]; l=t.get('logo'); o={'name':t['name'],'wr':round(100*wr[c][0]/wr[c][1])}
+    if l:
+        im=Image.open(R+l).convert('RGBA'); im.thumbnail((160,160)); im.save(f'{S}/img/teams/{c.lower()}.png'); o['logo']=f'img/teams/{c.lower()}.png'; o['color']=color(R+l)
+    else: o['color']=COL[c][0]
+    clubs[c]=o
+players=[{'id':f'{c}-{LANES[i]}','name':n,'club':c,'lane':LANES[i],'s':stats(c,i)} for c in ROSTER for i,n in enumerate(ROSTER[c].split())]
+dates=sorted({m['date'] for m in ms}); used=sorted({h for p in picks.values() for h in p})
+heroes={}
+for h in used:
+    a=R+f'heroes/avatars/{h}.webp'
+    if os.path.exists(a): Image.open(a).convert('RGB').resize((72,72)).save(f'{S}/img/heroes/{h}.webp',quality=80)
+    heroes[h]={'n':H.get(h,{}).get('name_vi') or h,'i':os.path.exists(a)}
+for l in ('dsl','rung','mid','ad','sp'): Image.open(R+f'img/lanes/lane-{l}.png').convert('RGBA').resize((64,64)).save(f'{S}/img/lanes/{l}.png')
+Image.open(R+'img/brand/atg-logo.webp').save(f'{S}/img/atg.webp')
+matches=[{'id':m['id'],'day':dates.index(m['date']),'date':m['date'],'time':m.get('time',''),'a':m['t1'],'b':m['t2'],'sa':m['s1'],'sb':m['s2'],'stage':m['stage'],
+ 'picks':sorted({h for g in games[m['id']] for h in g['bp']+g['rp']})} for m in sorted(ms,key=lambda m:(m['date'],m.get('time','')))]
+open(f'{S}/data.js','w',encoding='utf8').write('globalThis.DATA='+json.dumps({'clubs':clubs,'players':players,'heroes':heroes,'matches':matches,'dates':dates},ensure_ascii=False,separators=(',',':'))+';\n')
+print(len(players),len(matches),len(dates),'heroes',len(heroes),[h for h in heroes if not heroes[h]['i']],{c:clubs[c]['color'] for c in clubs})
+print({c:clubs[c]['wr'] for c in clubs}); print([(m['id'],len(m['picks'])) for m in matches if len(m['picks'])<10], {max(m['sa'],m['sb']) for m in matches},[p for p in players if p['club'] in('FPL','SGP')])
