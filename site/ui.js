@@ -9,10 +9,13 @@ const PK = { Basic: 'Tuyển thủ ngẫu nhiên', Premium: 'Tăng tỷ lệ th�
 const RC = ['#8d9299', '#c08a5c', '#dfe5ea', '#4aa3e0', '#ffe15a'];
 let OP = null; // gói đang mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', sel: '', sr: '0', sn: 1, sp: '' }; // tab con và form bán
-let st, tab = 'squad', F = { q: '', club: '', lane: '', r: '', sort: 'price' }, choice = { Position: 'JGL', Club: 'SGP' }, lastDay = null, evoSel = [];
+let st, tab = 'squad', F = { q: '', club: '', lane: '', r: '', sort: 'price' }, choice = { Position: 'JGL', Club: 'SGP' }, evoSel = [];
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
-if (!st || st.v !== 2) st = Core.newGame();
+if (!st || st.v < 2) st = Core.newGame();
+if (st.v === 2) { st.v = 3; st.date = Core.vnDate(); st.pred = {}; st.results = {}; delete st.over; } // bản cũ diễn lại AOG Winter: bỏ dự đoán cũ, giữ thẻ
 st.orders ||= [];
+// Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
+const SRC = 'https://raw.githubusercontent.com/tienanhkz/ATG-Repository/main/', LIVE_ERR = { e: '' };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const vn = d => d.split('-').reverse().join('/');
@@ -22,9 +25,9 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.className = 'on
 const modal = h => { $('#modal').innerHTML = `<div class="box" role="dialog" aria-modal="true">${h}</div>`; $('#modal').hidden = false; };
 const close = () => { $('#modal').hidden = true; };
 
-const logo = c => DATA.clubs[c].logo ? `<img src="${DATA.clubs[c].logo}" alt="">` : '';
+const logo = c => { const t = Core.live().teams[c]; return t?.logo ? `<img src="${SRC + t.logo}" alt="">` : DATA.clubs[c]?.logo ? `<img src="${DATA.clubs[c].logo}" alt="">` : ''; };
 const him = (h, c = '') => `<img class="${c}" src="img/heroes/${h}.webp" alt="${esc(DATA.heroes[h].n)}" title="${esc(DATA.heroes[h].n)}">`;
-const REG = { VN: 'Việt Nam', TH: 'Thái Lan', TW: 'Đài Loan' }, SEASON = DATA.dates[0].slice(0, 4);
+const REG = { VN: 'Việt Nam', TH: 'Thái Lan', TW: 'Đài Loan' }, SEASON = DATA.season;
 const ICO = [
   '<path d="M4 3c3 7 7.5 11 13.5 15M20 3c-3 7-7.5 11-13.5 15M15 15.5l3.5-3.5M9 15.5L5.5 12"/><circle cx="19" cy="19.5" r="1.8"/><circle cx="5" cy="19.5" r="1.8"/>',
   '<path d="M12 2.5l8 3v6.2c0 4.8-3.4 8.6-8 10.3-4.6-1.7-8-5.5-8-10.3V5.5z"/><path class="f" d="M12 2.5V12H4V5.5zM12 12h8c0 4.8-3.4 8.6-8 10.3z"/>',
@@ -74,13 +77,13 @@ const V = {
   squad() {
     const t = Core.team(st), co = Core.coachCard(st), b = st.packs.Basic || 0, n = Core.today(st).length;
     return `<div class="cta">${b ? `<button class="pri xl" data-a="open" data-v="Basic">${BOX}Mở Basic miễn phí${b > 1 ? ` (${b})` : ''}<span>›</span></button>` : `<button class="xl" data-a="tab" data-v="pack">${BOX}Cửa hàng Pack<span>›</span></button>`}
-<button class="xl ${b ? '' : 'pri'}" data-a="tab" data-v="pred">Dự đoán hôm nay<small>${st.over ? 'Mùa giải đã kết thúc' : `${n} trận · đúng đội thắng +${st.cfg.reward.win} Coin`}</small><span>›</span></button></div>
+<button class="xl ${b ? '' : 'pri'}" data-a="tab" data-v="pred">Dự đoán hôm nay<small>${n ? `${n} trận hôm nay` : 'Hôm nay không có trận'} · đúng đội thắng +${st.cfg.reward.win} Coin</small><span>›</span></button></div>
 <div class="sum"><div class="ovrb"><small>OVR</small><div class="big">${f1(t.ovr)}</div></div><div><b>Đội hình chính</b><div class="dim">${f1(t.base)} trung bình 5 tuyển thủ${co ? ` + ${f1(t.add)} từ Coach` : ', chưa có Coach'}</div></div><div class="bars">${t.s.map((v, i) => `<div class="bar">${STV[i]}<i style="--v:${Math.min(100, v / 1.6)}%"></i><b>${v}</b></div>`).join('')}</div></div>
 <div class="stage compact">${LANES.map(l => `<div class="slot">${card(curOf(l), `data-a="slot" data-v="${l}" aria-label="Đổi ${LV[l]}"`)}<div class="cap">${LV[l]}</div></div>`).join('')}</div>
 <div class="coarow"><span class="lbl">COACH</span>${co ? `<div class="cosm">${card(co, `data-a="slot" data-v="COA" aria-label="Đổi Coach"`)}</div><div><b class="cop">+${f1(t.add)} OVR</b><div class="dim">${esc(player(co.pid).name)} · ${st.cfg.coachPct}% OVR Coach cộng vào đội hình</div></div>` : `<button class="empty sm" data-a="slot" data-v="COA">+ Coach</button><div class="dim">Chưa có Coach. Mở Coach Pack để nhận thêm ${st.cfg.coachPct}% OVR Coach cho đội.</div>`}</div>
-<div class="cols"><div class="panel"><h3>Điểm danh</h3><p class="dim" style="margin:4px 0 12px">${st.streak} ngày liên tiếp. Mỗi ngày đấu nhận 1 Basic Pack, đủ 7 ngày thêm 1 Premium Pack.</p>
+<div class="cols"><div class="panel"><h3>Điểm danh</h3><p class="dim" style="margin:4px 0 12px">${st.streak} ngày liên tiếp. Mỗi ngày vào game nhận 1 Basic Pack, đủ 7 ngày liền thêm 1 Premium Pack.</p>
 <form data-form="code" class="row"><input id="code" placeholder="Giftcode, thử ATG2026" style="flex:1" aria-label="Giftcode"><button>Nhập</button></form></div>
-<div class="panel"><h3>Nhật ký</h3>${st.log.slice(0, 6).map(l => `<div class="dim" style="margin-top:6px">Ngày ${l.day + 1}: ${esc(l.t)}</div>`).join('')}</div></div>`;
+<div class="panel"><h3>Nhật ký</h3>${st.log.slice(0, 6).map(l => `<div class="dim" style="margin-top:6px">${l.date ? vn(l.date).slice(0, 5) : `Ngày ${l.day + 1}`}: ${esc(l.t)}</div>`).join('')}</div></div>`;
   },
   pack() {
     return `<h2>Cửa hàng Pack</h2><p>Mỗi Pack 3 thẻ. Hạng từng thẻ quay độc lập, rồi OVR gốc quay trong khoảng của hạng. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${Object.entries(st.cfg.packs).map(([n, P]) => {
@@ -148,16 +151,26 @@ const V = {
 <div class="panel scroll"><h3>Lịch sử</h3>${done.length ? tb(done) : '<p class="dim" style="margin:8px 0 0">Chưa có lệnh nào kết thúc.</p>'}</div>`;
   },
   pred() {
-    const R = st.cfg.reward, stage = s => s.replace('Group Stage - First Leg', 'Vòng bảng, lượt đi').replace('Group Stage - Second Leg', 'Vòng bảng, lượt về');
-    const past = lastDay ? `<div class="panel mt"><h3>Kết quả ngày ${vn(lastDay[0].m.date)}: +${lastDay.reduce((a, x) => a + x.o.total, 0)} Coin</h3>${lastDay.map(({ m, o }) => `<div class="row" style="margin-top:8px"><b>${m.a} ${m.sa}-${m.sb} ${m.b}</b>${o.skip ? '<span class="dim">Không dự đoán</span>' : `<span class="${o.win ? 'ok' : 'bad'}">Đội thắng +${o.win}</span><span class="${o.hero ? 'ok' : 'dim'}">Tướng +${o.hero}</span><span class="row hh">${(st.pred[m.id].heroes || []).map(h => him(h, o.hits.includes(h) ? 'hit' : 'miss')).join('')}</span>`}</div>`).join('')}</div>` : '';
-    if (st.over) return `${past}<h2>Mùa giải đã kết thúc</h2><p>Bạn kiếm được ${st.stat.predCoin} Coin từ dự đoán, OVR đội hình ${f1(Core.team(st).ovr)}.</p><button data-a="reset">Chơi lại từ đầu</button>`;
-    return `${past}<div class="row end"><div><h2>Trận đấu ngày ${vn(DATA.dates[st.day])}</h2><div class="dim">Diễn lại AOG Winter 2026 với kết quả thật. Đoán sai không mất Coin.</div></div><button class="pri" data-a="end">Chốt và xem kết quả</button></div>
-${Core.today(st).map(m => {
-      const p = st.pred[m.id] || {}, hs = p.heroes || [], w = (Core.bestOf(m) + 1) / 2;
-      return `<div class="panel mt"><div class="dim">${m.time}, BO${Core.bestOf(m)}, ${stage(m.stage)}</div><div class="vs">${[m.a, m.b].map(c => `<button class="${p.win === c ? 'on' : ''}" data-a="win" data-v="${m.id}|${c}">${logo(c)}${c}</button>`).join('<span>gặp</span>')}</div>
-<div class="row">${p.win ? `<span class="dim">${p.win} thắng</span>${Array.from({ length: w }, (_, i) => `<button class="${p.lose === i ? 'on' : ''}" data-a="lose" data-v="${m.id}|${i}">${w}-${i}</button>`).join('')}` : `<span class="dim">Chọn đội thắng (+${R.win}), đúng cả tỷ số được +${R.score}</span>`}<span class="row hh" style="margin-left:auto">${hs.map(h => him(h)).join('')}<button data-a="heroes" data-v="${m.id}">Chọn tướng ${hs.length}/${st.cfg.maxHeroes}</button></span></div></div>`;
-    }).join('')}
-<div class="dim">Đến nay: ${st.stat.predCoin} Coin, đúng đội thắng ${st.stat.winHit}/${st.stat.winTry}, đúng tướng ${st.stat.heroHit}/${st.stat.heroTry}. Dự đoán MVP chưa mở vì dữ liệu chưa có MVP.</div>`;
+    const R = st.cfg.reward, L = Core.live();
+    if (!L.ok) return `<h2>Dự đoán</h2><p class="dim">${LIVE_ERR.e ? `Không tải được lịch thi đấu: ${esc(LIVE_ERR.e)}. <button data-a="reload">Thử lại</button>` : 'Đang tải lịch thi đấu…'}</p>`;
+    const res = Object.entries(st.results).filter(([, r]) => r.m).sort((a, b) => b[1].m.date.localeCompare(a[1].m.date)).slice(0, 8);
+    const past = res.length ? `<div class="panel mt"><h3>Kết quả gần đây</h3>${res.map(([, r]) => `<div class="row" style="margin-top:8px"><span class="dim">${vn(r.m.date).slice(0, 5)}</span><b>${r.m.a} ${r.m.sa}-${r.m.sb} ${r.m.b}</b><span class="${r.win ? 'ok' : 'bad'}">Đội thắng +${r.win}</span><span class="${r.hero ? 'ok' : 'dim'}">Tướng +${r.hero}</span><span class="row hh">${r.heroes.map(h => him(h, r.hits.includes(h) ? 'hit' : 'miss')).join('')}</span></div>`).join('')}</div>` : '';
+    const wait = Core.pending(st);
+    const box = m => {
+      const p = st.pred[m.key] || {}, hs = p.heroes || [], w = (m.bo + 1) / 2, lk = Core.locked(m), r = st.results[m.key], dis = lk ? 'disabled' : '';
+      const head = `<div class="dim">${m.tour}, ${stage(m.stage)} · ${m.time || 'chưa có giờ'} · BO${m.bo}${m.done ? ` · <b class="ok">Kết thúc ${m.sa}-${m.sb}</b>` : lk ? ` · Đang đấu${m.sa + m.sb ? ` ${m.sa}-${m.sb}` : ''}, đã khóa dự đoán` : ''}</div>`;
+      const vs = `<div class="vs">${[m.a, m.b].map(c => `<button class="${p.win === c ? 'on' : ''} ${m.done ? ((c === m.a) === (m.sa > m.sb) ? 'won' : 'lost') : ''}" data-a="win" data-v="${m.key}|${c}" ${dis}>${logo(c)}${c}</button>`).join('<span>gặp</span>')}</div>`;
+      const sc = p.win ? `<span class="dim">${p.win} thắng</span>${Array.from({ length: w }, (_, i) => `<button class="${p.lose === i ? 'on' : ''}" data-a="lose" data-v="${m.key}|${i}" ${dis}>${w}-${i}</button>`).join('')}` : `<span class="dim">${lk ? 'Không dự đoán trận này' : `Chọn đội thắng (+${R.win}), đúng cả tỷ số được +${R.score}`}</span>`;
+      const st2 = r ? `<span class="ok">+${r.total} Coin</span>` : m.done && (p.win || hs.length) ? '<span class="dim">Đang tính thưởng</span>' : '';
+      return `<div class="panel mt">${head}${vs}<div class="row">${sc}${st2}<span class="row hh" style="margin-left:auto">${hs.map(h => him(h, r ? (r.hits.includes(h) ? 'hit' : 'miss') : '')).join('')}${lk ? '' : `<button data-a="heroes" data-v="${m.key}">Chọn tướng ${hs.length}/${st.cfg.maxHeroes}</button>`}</span></div></div>`;
+    };
+    const ms = Core.today(st), nd = Core.nextDay(st), next = nd ? Core.onDay(nd) : [];
+    const t = new Date(Date.parse(L.synced) + 7 * 36e5).toISOString(), sync = `${t.slice(11, 16)} ngày ${vn(t.slice(0, 10)).slice(0, 5)}`;
+    return `<div><h2>Trận hôm nay ${vn(st.date)}</h2><div class="dim">Lịch và kết quả thật từ Liquipedia, cập nhật mỗi đêm (lần gần nhất ${sync}). Dự đoán khóa khi trận bắt đầu, thưởng cộng sau khi có kết quả. Đoán sai không mất Coin.</div></div>
+${ms.length ? ms.map(box).join('') : `<p class="panel mt dim">Hôm nay không có trận.</p>`}
+${wait.length ? `<p class="dim mt">${wait.length} dự đoán ngày trước đang chờ kết quả.</p>` : ''}
+${next.length ? `<h3 class="mt">Trận sắp tới ${vn(nd)}</h3>${next.map(box).join('')}` : ''}${past}
+<div class="dim mt">Đến nay: ${st.stat.predCoin} Coin, đúng đội thắng ${st.stat.winHit}/${st.stat.winTry}, đúng tướng ${st.stat.heroHit}/${st.stat.heroTry}. Dự đoán MVP chưa mở vì dữ liệu chưa có MVP.</div>`;
   },
   album() {
     return `<h2>Album ${Object.keys(st.owned).length}/${DATA.players.length * 8} thẻ</h2><p>Bán, phân rã hay tiến hóa thẻ không làm mất tiến độ. Đủ 5 tuyển thủ và Coach một CLB nhận ${st.cfg.achClub} Pack, đủ 9 người một vị trí nhận ${st.cfg.achLane} Pack.</p><div class="scroll"><div class="alb"><div class="dim">CLB</div>${SLOTS.map(l => `<div class="dim">${LV[l]}${st.ach[l] ? ' ✓' : ''}</div>`).join('')}${Object.entries(DATA.clubs).map(([c, k]) => `<div><b>${k.name}</b>${st.ach[k.name] ? ' <span class="ok">✓</span>' : ''}</div>` + SLOTS.map(l => {
@@ -175,7 +188,7 @@ ${Core.today(st).map(m => {
 <div class="cols"><div class="panel scroll"><h3>Thẻ và nguyên liệu theo hạng</h3><table><tr><th>Rank<th class="n">Quick Sell<th class="n">Giá thẻ chuẩn<th class="n">Giá 1 nguyên liệu<th class="n">Thẻ đang có<th class="n">Nguyên liệu</tr>${RANKS.map((r, i) => `<tr><td>${r}<td class="n">${inp('quickSell.' + i, st.cfg.quickSell[i])}<td class="n">${inp('fair.' + i, st.cfg.fair[i])}<td class="n">${inp('matFair.' + i, st.cfg.matFair[i])}<td class="n">${st.cards.filter(c => c.r === i).length}<td class="n">${st.mat[i]}</tr>`).join('')}</table>
 <h3 class="mt">Cửa hàng nguyên liệu hệ thống</h3><table><tr><th>Hạng<th class="n">Giá<th class="n">Hạn mức/ngày</tr>${st.cfg.shop.map((s, r) => `<tr><td>${RANKS[r]}<td class="n">${inp(`shop.${r}.price`, s.price)}<td class="n">${inp(`shop.${r}.limit`, s.limit)}</tr>`).join('')}</table>
 <table class="mt"><tr><td>OVR tiến hóa = trung bình OVR gốc + <td class="n">${inp('evoBonus', st.cfg.evoBonus)}<tr><td>Tiến hóa tối đa tới hạng (0 = D, 7 = SSS)<td class="n">${inp('evoCap', st.cfg.evoCap)}<tr><td>% OVR Coach cộng vào đội<td class="n">${inp('coachPct', st.cfg.coachPct)}<tr><td>% chỉ số theo lối chơi riêng<td class="n">${inp('styleMix', st.cfg.styleMix)}</table></div>
-<div class="panel"><h3>Dòng Coin</h3><table>${Object.entries(st.flow).map(([k, v]) => `<tr><td>${k}<td class="n num ${v < 0 ? 'bad' : 'ok'}">${v > 0 ? '+' : ''}${v}</tr>`).join('')}<tr><td><b>Số dư</b><td class="n"><b>${st.coin}</b></tr></table><table style="margin:14px 0"><tr><td>Phí chợ %<td class="n">${inp('fee', st.cfg.fee)}<tr><td>Thưởng đúng đội<td class="n">${inp('reward.win', st.cfg.reward.win)}<tr><td>Thưởng đúng tỷ số<td class="n">${inp('reward.score', st.cfg.reward.score)}<tr><td>Thưởng mỗi tướng<td class="n">${inp('reward.hero', st.cfg.reward.hero)}</table><div class="row"><button data-a="gift">+1.000 Coin thử</button><button data-a="giftmat">+50 nguyên liệu mỗi hạng</button><button data-a="cfg0">Số gốc</button><button data-a="reset">Chơi lại từ đầu</button></div></div></div>
+<div class="panel"><h3>Dòng Coin</h3><table>${Object.entries(st.flow).map(([k, v]) => `<tr><td>${k}<td class="n num ${v < 0 ? 'bad' : 'ok'}">${v > 0 ? '+' : ''}${v}</tr>`).join('')}<tr><td><b>Số dư</b><td class="n"><b>${st.coin}</b></tr></table><table style="margin:14px 0"><tr><td>Phí chợ %<td class="n">${inp('fee', st.cfg.fee)}<tr><td>Thưởng đúng đội<td class="n">${inp('reward.win', st.cfg.reward.win)}<tr><td>Thưởng đúng tỷ số<td class="n">${inp('reward.score', st.cfg.reward.score)}<tr><td>Thưởng mỗi tướng<td class="n">${inp('reward.hero', st.cfg.reward.hero)}</table><div class="row"><button data-a="gift">+1.000 Coin thử</button><button data-a="giftmat">+50 nguyên liệu mỗi hạng</button><button data-a="cfg0">Số gốc</button><button data-a="nextday">Sang ngày mới (thử)</button><button data-a="reset">Chơi lại từ đầu</button></div></div></div>
 <details class="panel mt"><summary><b>Hạng sàn từng tuyển thủ</b> <span class="dim">(mặc định: 5 tuyển thủ đội thắng nhiều nhất bắt đầu từ B)</span></summary><div class="fls">${fls}</div></details>`;
   },
 };
@@ -189,7 +202,7 @@ function sellSum(n, p) {
 function render() {
   save();
   $('#coin').textContent = st.coin.toLocaleString('vi-VN') + ' Coin';
-  $('#day').innerHTML = `Ngày ${st.day + 1}/${DATA.dates.length}<br>AOG Winter`;
+  $('#day').innerHTML = `${vn(st.date)}<br>${Core.today(st)[0]?.tour || 'Ngày ' + (st.day + 1)}`;
   $('#nav').innerHTML = Object.entries(TABS).map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" data-a="tab" data-v="${k}">${n}${k === 'pack' && packCount() ? `<b>${packCount()}</b>` : ''}</button>`).join('');
   $('#main').innerHTML = V[tab]();
 }
@@ -217,9 +230,11 @@ function evoModal() {
 ${cand.length < 3 ? `<p class="bad">Mới có ${cand.length} thẻ ${RANKS[c0.r]}+${MAXU} rảnh. Cần 3 thẻ, mỗi thẻ tốn 15 nguyên liệu ${RANKS[c0.r]} để nâng lên +${MAXU}.</p>` : ''}
 <div class="row"><button class="pri" data-a="evogo" ${e && !e.err ? '' : 'disabled'}>Tiến hóa</button><button data-a="close">Đóng</button></div>`);
 }
+const stage = s => s.replace('Group Stage - First Leg', 'Vòng bảng, lượt đi').replace('Group Stage - Second Leg', 'Vòng bảng, lượt về').replace('Swiss Stage', 'Vòng Thụy Sĩ').replace('Playoffs', 'Playoff');
+const matchOf = k => { const d = k.slice(0, 10); return Core.onDay(d).find(m => m.key === k); };
 function heroModal(id) {
   const p = st.pred[id] ||= {}; p.heroes ||= [];
-  const m = DATA.matches.find(m => m.id === +id);
+  const m = matchOf(id); if (!m || Core.locked(m)) return close();
   modal(`<div class="row end"><h2>${m.a} gặp ${m.b}</h2><b id="hc">${p.heroes.length}/${st.cfg.maxHeroes} tướng</b></div><input id="hq" placeholder="Tìm tướng" style="width:100%"><div class="hs">${Object.entries(DATA.heroes).sort((a, b) => a[1].n.localeCompare(b[1].n, 'vi')).map(([h, x]) => `<button class="${p.heroes.includes(h) ? 'on' : ''}" data-a="hero" data-v="${id}|${h}" data-n="${esc(x.n.toLowerCase())}"><img src="img/heroes/${h}.webp" alt=""><span>${esc(x.n)}</span></button>`).join('')}</div><button class="pri" data-a="close" style="width:100%">Xong</button>`);
 }
 const reveal = c => modal(`<h2 style="text-align:center">Tiến hóa thành công</h2><div class="rev one"><div style="--i:0">${card(c, '', 'Mới')}</div></div><div class="row" style="justify-content:center"><button data-a="close">Đóng</button></div>`);
@@ -269,20 +284,20 @@ const A = {
   shop: v => { const [r, n] = v.split('|').map(Number); Core.buyShop(st, r, n); render(); toast(`+${n} nguyên liệu ${RANKS[r]}`); },
   buy: v => { const c = Core.buy(st, +v); render(); toast(c.mat ? `Đã mua ${c.n} nguyên liệu ${RANKS[c.r]}` : `Đã mua ${player(c.pid).name} ${rankTag(c)}`); },
   unlist: v => { Core.unlist(st, +v); render(); toast('Đã hủy lệnh, món hàng về kho'); },
-  win: v => { const [id, c] = v.split('|'), p = st.pred[id] ||= {}; if (p.win !== c) { p.win = c; delete p.lose; } render(); },
-  lose: v => { const [id, n] = v.split('|'); st.pred[id].lose = +n; render(); },
+  win: v => { const [id, c] = v.split(/\|(?=[^|]+$)/), p = st.pred[id] ||= {}; if (Core.locked(matchOf(id))) return render(); if (p.win !== c) { p.win = c; delete p.lose; } render(); },
+  lose: v => { const [id, n] = v.split(/\|(?=[^|]+$)/); if (!Core.locked(matchOf(id))) st.pred[id].lose = +n; render(); },
   heroes: heroModal,
   hero: (v, el) => {
-    const [id, h] = v.split('|'), a = st.pred[id].heroes, i = a.indexOf(h);
+    const [id, h] = v.split(/\|(?=[^|]+$)/), a = st.pred[id].heroes, i = a.indexOf(h);
     if (i >= 0) a.splice(i, 1); else if (a.length >= st.cfg.maxHeroes) return toast(`Tối đa ${st.cfg.maxHeroes} tướng`); else a.push(h);
     el.classList.toggle('on'); $('#hc').textContent = `${a.length}/${st.cfg.maxHeroes} tướng`; save();
   },
-  end: () => { lastDay = Core.endDay(st); render(); scrollTo(0, 0); toast(`Nhận ${lastDay.reduce((a, x) => a + x.o.total, 0)} Coin từ dự đoán`); },
+  nextday: () => { st.date = new Date(Date.parse(st.date) - 864e5).toISOString().slice(0, 10); newDay(); },
   gift: () => { st.coin += 1000; st.flow['Admin cấp'] = (st.flow['Admin cấp'] || 0) + 1000; render(); },
   giftmat: () => { st.mat = st.mat.map(n => n + 50); render(); },
   cfg0: () => { st.cfg = Core.clone(Core.CFG0); render(); },
   reset: () => modal('<h2>Chơi lại từ đầu?</h2><p>Toàn bộ thẻ, Coin, nguyên liệu và thông số đã sửa sẽ mất.</p><div class="row"><button class="pri" data-a="reset2">Chơi lại</button><button data-a="close">Giữ nguyên</button></div>'),
-  reset2: () => { st = Core.newGame(); lastDay = null; tab = 'squad'; close(); render(); },
+  reset2: () => { st = Core.newGame(); tab = 'squad'; close(); render(); },
 };
 const run = f => { try { f(); } catch (e) { toast(e.message); } };
 addEventListener('click', e => { if (e.target.id === 'modal') return A.close(); const b = e.target.closest('[data-a]'); if (b && !b.disabled) run(() => A[b.dataset.a](b.dataset.v, b)); });
@@ -318,5 +333,23 @@ addEventListener('change', e => {
   if (v >= 0) ks.reduce((o, k) => o[k], st.cfg)[l] = /^(quickSell|fair|matFair|reward|shop|floor|evo)|price$/.test(p) ? Math.round(v) : v;
   render();
 });
-render();
+function newDay() {
+  const g = Core.catchUp(st);
+  if (g) { Core.log(st, `Ngày mới ${vn(st.date)}: nhận 1 Basic Pack điểm danh`); toast('Ngày mới: nhận 1 Basic Pack điểm danh'); }
+  render();
+}
+function loadLive() {
+  LIVE_ERR.e = '';
+  fetch(SRC + 'data/esports.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
+    Core.setLive(j);
+    const out = Core.settleAll(st), n = out.reduce((a, x) => a + x.o.total, 0);
+    if (out.length) toast(`Có kết quả ${out.length} trận: nhận ${n} Coin từ dự đoán`);
+    render();
+  }).catch(e => { LIVE_ERR.e = e.message; render(); });
+}
+A.reload = loadLive;
+newDay();
+loadLive();
+// Để mở qua nửa đêm vẫn sang ngày mới
+setInterval(() => { if (Core.vnDate() !== st.date) newDay(); }, 60e3);
 }

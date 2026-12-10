@@ -67,8 +67,7 @@ for h in used:
     heroes[h]={'n':H.get(h,{}).get('name_vi') or h,'i':os.path.exists(a)}
 for l in ('dsl','rung','mid','ad','sp'): Image.open(R+f'img/lanes/lane-{l}.png').convert('RGBA').resize((64,64)).save(f'{S}/img/lanes/{l}.png')
 Image.open(R+'img/brand/atg-logo.webp').save(f'{S}/img/atg.webp')
-matches=[{'id':m['id'],'day':dates.index(m['date']),'date':m['date'],'time':m.get('time',''),'a':m['t1'],'b':m['t2'],'sa':m['s1'],'sb':m['s2'],'stage':m['stage'],
- 'picks':sorted({h for g in games[m['id']] for h in g['bp']+g['rp']})} for m in sorted(ms,key=lambda m:(m['date'],m.get('time','')))]
-open(f'{S}/data.js','w',encoding='utf8').write('globalThis.DATA='+json.dumps({'clubs':clubs,'players':players,'heroes':heroes,'matches':matches,'dates':dates},ensure_ascii=False,separators=(',',':'))+';\n')
-print(len(players),len(matches),len(dates),'heroes',len(heroes),[h for h in heroes if not heroes[h]['i']],{c:clubs[c]['color'] for c in clubs})
-print({c:clubs[c]['wr'] for c in clubs}); print([(m['id'],len(m['picks'])) for m in matches if len(m['picks'])<10], {max(m['sa'],m['sb']) for m in matches},[p for p in players if p['club'] in('FPL','SGP')])
+# Lịch và kết quả trận cho Dự đoán: game tải thẳng data/esports.json của repo ATG lúc chạy
+open(f'{S}/data.js','w',encoding='utf8').write('globalThis.DATA='+json.dumps({'clubs':clubs,'players':players,'heroes':heroes,'season':dates[0][:4]},ensure_ascii=False,separators=(',',':'))+';\n')
+print(len(players),len(dates),'heroes',len(heroes),[h for h in heroes if not heroes[h]['i']],{c:clubs[c]['color'] for c in clubs})
+print({c:clubs[c]['wr'] for c in clubs}); print([p for p in players if p['club'] in('FPL','SGP')])

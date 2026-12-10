@@ -1,7 +1,7 @@
 // node tools/check.mjs : kiểm luật + mô phỏng kinh tế trên dữ liệu thật
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert';
 for (const f of ['data.js','core.js']) vm.runInThisContext(fs.readFileSync(new URL('../site/'+f,import.meta.url),'utf8'));
-const C=Core; let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
+const C=Core; C.setLive(JSON.parse(fs.readFileSync('E:/Gemini/ATG-Repository/data/esports.json','utf8'))); const L=C.live(); let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
 const T=(f,m)=>assert.throws(f,e=>m?e.message.includes(m):true);
 // --- tân thủ, Pack, roll OVR, hạng sàn
 let st=C.newGame();
@@ -51,15 +51,20 @@ C.buyShop(st,0,20); assert.equal(st.mat[0],20); T(()=>C.buyShop(st,0,1),'còn mu
 C.listMat(st,0,5,10); assert.equal(st.mat[0],15); C.unlist(st,st.market.find(m=>m.mine).lid); assert.equal(st.mat[0],20); assert.equal(C.matListed(st,0),0); let mm=C.listMat(st,0,4,3); assert.equal(mm.price,12); assert.equal(C.matListed(st,0),4); assert.equal(st.orders[0].status,'open'); C.unlist(st,mm.lid); assert.equal(st.orders[0].status,'cancel'); assert.equal(st.orders[1].status,'cancel'); T(()=>C.listMat(st,0,99,10));
 const lot=st.market.find(m=>m.mat), had=st.mat[lot.r]; C.buy(st,lot.lid); assert.equal(st.mat[lot.r],had+lot.n);
 const cm=st.market.find(m=>m.pid), got=C.buy(st,cm.lid); assert.deepEqual([got.b,got.u],[cm.b,cm.u]);
-C.endDay(st); assert.equal(C.shopLeft(st,0),20,'hạn mức mới mỗi ngày');
+const b0=st.packs.Basic||0, d1=new Date(Date.parse(st.date)+864e5).toISOString().slice(0,10); assert.equal(C.catchUp(st,d1),1); assert.equal(st.packs.Basic,b0+1); assert.equal(st.date,d1); assert.equal(C.catchUp(st,d1),0,'cùng ngày không nhận lại'); assert.equal(C.shopLeft(st,0),20,'hạn mức mới mỗi ngày');
 T(()=>C.redeem(st,'constructor')); C.redeem(st,'atg2026'); T(()=>C.redeem(st,'ATG2026'));
 st.coin=0; st.packs={}; T(()=>C.openPack(st,'Basic'));
-// trả thưởng + chơi hết mùa
-st=C.newGame(); let m=C.today(st)[0]; st.pred[m.id]={win:m.sa>m.sb?m.a:m.b,lose:Math.min(m.sa,m.sb),heroes:m.picks.slice(0,5)};
-assert.equal(C.endDay(st)[0].o.total,20);
-while(!st.over){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); C.endDay(st)}
-for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
-T(()=>C.endDay(st)); console.log('Luật: OK');
+// dự đoán theo lịch thật: trả thưởng khi dữ liệu có kết quả, mỗi trận một lần
+st=C.newGame(); let m=L.played.filter(m=>m.picks.length).at(-1); st.date=m.date; assert(C.today(st).some(x=>x.key===m.key)); assert(C.locked(m));
+st.pred[m.key]={win:m.sa>m.sb?m.a:m.b,lose:Math.min(m.sa,m.sb),heroes:m.picks.slice(0,5)}; st.pred['2026-01-01|X|Y']={win:'X'};
+let out=C.settleAll(st); assert.equal(out.length,1); assert.equal(out[0].o.total,20); assert.equal(C.settleAll(st).length,0,'không trả hai lần');
+assert(!C.locked({date:'2099-01-01',time:'13:00',sa:0,sb:0})); const half={...m,a:'P1',b:'P2',done:false,sa:1,sb:1}; L.played.push(half); assert(C.locked(half)); st.pred[`${m.date}|P1|P2`]={win:'P1'}; assert.equal(C.settleAll(st).length,0,'trận đấu dở chưa trả thưởng'); L.played.pop(); delete st.pred[`${m.date}|P1|P2`]; assert.deepEqual(C.pending(st),['2026-01-01|X|Y']);
+// lịch dời ngày: dự đoán theo ngày cũ vẫn khớp trận đấu muộn hơn
+st.pred[`${m.date.slice(0,8)}01|${m.b}|${m.a}`]={win:m.a}; assert.equal(C.settleAll(st).length,1);
+// 40 ngày liền: chợ, lệnh, điểm danh
+let day=st.date; for(let i=0;i<40;i++){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); day=new Date(Date.parse(day)+864e5).toISOString().slice(0,10); C.catchUp(st,day)}
+assert.equal(st.streak,41); for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
+console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;
 console.log('Nâng 1 thẻ lên +5: 15 nguyên liệu cùng hạng =',RANKS(i=>`${i} ${15*D[i]}`),'Coin theo giá chuẩn nguyên liệu');
@@ -67,7 +72,7 @@ function RANKS(f){return C.RANKS.map((r,i)=>f(i).replace(/^\d+/,r)).join(', ')}
 console.log('Một lần tiến hóa: 3 thẻ + 45 nguyên liệu =',RANKS(i=>`${i} ${3*cfg.fair[i]+45*D[i]}`),'Coin');
 // đi từ D lên S chỉ bằng thẻ D và nguyên liệu D mua cửa hàng: mỗi tầng cần 3 thẻ tầng dưới đã +5
 let need=[1]; for(let r=4;r>0;r--) need.unshift(need[0]*3);
-console.log(`Một thẻ S từ toàn thẻ D: ${need[0]} thẻ D, ${need.slice(0,-1).reduce((a,n)=>a+n*15,0)} nguyên liệu (${need.slice(0,-1).map((n,i)=>`${n*15} ${C.RANKS[i]}`).join(', ')}), tổng ${need.slice(0,-1).reduce((a,n,i)=>a+n*(cfg.fair[i]+15*D[i]),0)} Coin theo giá chuẩn. Nguyên liệu D cửa hàng tối đa ${cfg.shop[0].limit}/ngày × ${DATA.dates.length} ngày = ${cfg.shop[0].limit*DATA.dates.length}`);
+console.log(`Một thẻ S từ toàn thẻ D: ${need[0]} thẻ D, ${need.slice(0,-1).reduce((a,n)=>a+n*15,0)} nguyên liệu (${need.slice(0,-1).map((n,i)=>`${n*15} ${C.RANKS[i]}`).join(', ')}), tổng ${need.slice(0,-1).reduce((a,n,i)=>a+n*(cfg.fair[i]+15*D[i]),0)} Coin theo giá chuẩn. Nguyên liệu D cửa hàng tối đa ${cfg.shop[0].limit}/ngày × 30 ngày = ${cfg.shop[0].limit*30}`);
 for(const t in cfg.packs){const P=cfg.packs[t];if(P.price)console.log(t,'Pack: phân rã ra trung bình',(3*P.odds.reduce((a,o)=>a+o/100,0)).toFixed(0),'nguyên liệu, trị giá',(3*P.odds.reduce((a,o,i)=>a+o/100*D[i],0)).toFixed(1),'Coin / giá',P.price)}
-const cs={}; let hit2=0,n=0; for(const m of DATA.matches){const t=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]).slice(0,5); if(t.length==5){hit2+=t.filter(x=>m.picks.includes(x)).length;n++} for(const x of m.picks)cs[x]=(cs[x]||0)+1}
+const cs={}; let hit2=0,n=0; for(const m of L.played.filter(m=>m.picks.length)){const t=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]).slice(0,5); if(t.length==5){hit2+=t.filter(x=>m.picks.includes(x)).length;n++} for(const x of m.picks)cs[x]=(cs[x]||0)+1}
 console.log(`Luôn chọn 5 tướng phổ biến nhất: trúng ${(hit2/n/5*100).toFixed(0)}%, ${(2*hit2/n).toFixed(1)} Coin/trận`);

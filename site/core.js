@@ -76,14 +76,14 @@ function seen(st, c) {
   check(DATA.clubs[p.club].name, DATA.players.filter(x => x.club === p.club), st.cfg.achClub);
   check(p.lane, DATA.players.filter(x => x.lane === p.lane), st.cfg.achLane);
 }
-function log(st, t) { st.log.unshift({ day: st.day, t }); st.log.length = Math.min(st.log.length, 60); }
+function log(st, t) { st.log.unshift({ day: st.day, date: st.date, t }); st.log.length = Math.min(st.log.length, 60); }
 function coin(st, n, why) {
   if (st.coin + n < 0) fail('Không đủ Coin');
   st.coin += n;
   st.flow[why] = (st.flow[why] || 0) + n;
 }
 function newGame() {
-  const st = { v: 2, cfg: clone(CFG0), seq: 1, coin: 0, day: 0, over: false, cards: [], squad: {}, packs: { Basic: 1 }, album: {}, owned: {}, ach: {},
+  const st = { v: 3, cfg: clone(CFG0), seq: 1, coin: 0, day: 0, date: vnDate(), cards: [], squad: {}, packs: { Basic: 1 }, album: {}, owned: {}, ach: {},
     mat: Array(8).fill(0), shopDay: { day: 0, n: [0, 0] }, orders: [],
     market: [], history: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
     stat: { packs: 0, evolved: 0, upgraded: 0, decomposed: 0, predCoin: 0, heroHit: 0, heroTry: 0, winHit: 0, winTry: 0, sold: 0 } };
@@ -281,11 +281,39 @@ function tickMarket(st) {
   st.market = []; // hết 24 giờ
 }
 
-/* Prediction: diễn lại AOG Winter 2026 theo từng ngày đấu */
-const today = st => st.over ? [] : DATA.matches.filter(m => m.day === st.day);
-const bestOf = m => Math.max(m.sa, m.sb) * 2 - 1;
-function settle(st, m) {
-  const p = st.pred[m.id]; if (!p) return null;
+/* Dự đoán theo lịch thật: data/esports.json của repo ATG, sync từ Liquipedia mỗi đêm */
+const vnDate = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10);
+const vnNow = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' ');
+let LIVE = { ok: false, teams: {}, tours: {}, played: [], upcoming: [] };
+const mkey = m => `${m.date}|${m.t1}|${m.t2}`;
+function setLive(j) {
+  const picks = {};
+  for (const g of j.games) (picks[g.mid] ||= new Set(), g.bp.concat(g.rp).forEach(h => h && picks[g.mid].add(h)));
+  const tours = Object.fromEntries(j.tournaments.map(t => [t.id, t.name]));
+  const one = (m, done) => ({ key: mkey(m), tid: m.tid, tour: tours[m.tid] || '', date: m.date, time: m.time || '', a: m.t1, b: m.t2, stage: m.stage, done,
+    bo: m.bo || (done ? Math.max(m.s1, m.s2) * 2 - 1 : 5), sa: m.s1, sb: m.s2, picks: done ? [...(picks[m.id] || [])] : [] });
+  LIVE = { ok: true, synced: j.syncedAt, teams: Object.fromEntries(j.teams.map(t => [t.code, { name: t.name, logo: t.logo, region: t.region }])), tours,
+    // Trận đang đấu dở (chưa đội nào đủ số ván thắng) chưa tính là kết thúc
+    played: j.matches.filter(m => m.date).map(m => one(m, !m.bo || Math.max(m.s1, m.s2) * 2 > m.bo)), upcoming: (j.upcoming || []).map(m => one(m, false)) };
+  return LIVE;
+}
+const byTime = (a, b) => (a.date + a.time).localeCompare(b.date + b.time);
+// Trận một ngày: trận đã đấu thay cho lịch cùng cặp đấu
+function onDay(d) {
+  const done = LIVE.played.filter(m => m.date === d), pair = m => [m.a, m.b].sort().join('|');
+  return done.concat(LIVE.upcoming.filter(m => m.date === d && !done.some(x => pair(x) === pair(m)))).sort(byTime);
+}
+const today = st => onDay(st.date);
+// Ngày gần nhất từ hôm nay còn trận chưa đấu
+const nextDay = st => (LIVE.upcoming.find(m => m.date > st.date) || {}).date;
+const locked = m => m.done || m.sa + m.sb > 0 || vnNow() >= `${m.date} ${m.time || '23:59'}`;
+// Kết quả của một dự đoán: cùng cặp đội, cùng giải, đấu từ ngày dự đoán trở đi (lịch có thể dời)
+function resultOf(key) {
+  const [d, a, b] = key.split('|'), pr = [a, b].sort().join('|');
+  return LIVE.played.filter(m => m.done && m.date >= d && [m.a, m.b].sort().join('|') === pr).sort(byTime)[0];
+}
+const bestOf = m => m.bo;
+function settle(st, p, m) {
   const won = m.sa > m.sb ? m.a : m.b, loser = Math.min(m.sa, m.sb), R = st.cfg.reward;
   const o = { win: 0, hero: 0, hits: [] };
   if (p.win) { st.stat.winTry++; if (p.win === won) { st.stat.winHit++; o.win = p.lose === loser ? R.score : R.win; } }
@@ -296,18 +324,30 @@ function settle(st, m) {
   if (o.total) coin(st, o.total, 'Dự đoán');
   return o;
 }
-function endDay(st) {
-  if (st.over) fail('Mùa giải đã kết thúc');
-  const ms = today(st), out = ms.map(m => ({ m, o: st.results[m.id] = settle(st, m) || { total: 0, skip: true, hits: [] } }));
-  tickMarket(st);
-  if (st.day + 1 >= DATA.dates.length) st.over = true;
-  else {
-    st.day++; st.streak++;
-    st.packs.Basic = (st.packs.Basic || 0) + 1;
-    if (st.streak % 7 === 0) { st.packs.Premium = (st.packs.Premium || 0) + 1; log(st, 'Điểm danh đủ 7 ngày: nhận thêm 1 Premium Pack'); }
+// Trả thưởng mọi dự đoán đã có kết quả; gọi mỗi lần tải dữ liệu mới
+function settleAll(st) {
+  if (!LIVE.ok) return [];
+  const out = [];
+  for (const [k, p] of Object.entries(st.pred)) {
+    if (st.results[k] || !(p.win || p.heroes?.length)) continue;
+    const m = resultOf(k); if (!m) continue;
+    const o = settle(st, p, m);
+    st.results[k] = { ...o, m: { a: m.a, b: m.b, sa: m.sa, sb: m.sb, date: m.date, tour: m.tour }, heroes: p.heroes || [], at: st.date };
+    out.push({ k, m, o });
   }
-  stockMarket(st, 26);
   return out;
+}
+const pending = st => Object.entries(st.pred).filter(([k, p]) => !st.results[k] && (p.win || p.heroes?.length) && k.slice(0, 10) < st.date).map(([k]) => k);
+// Sang ngày thật: điểm danh, chợ chạy theo số ngày đã qua (tối đa 7)
+function catchUp(st, d = vnDate()) {
+  if (!st.date || st.date >= d) return 0;
+  const gap = Math.round((Date.parse(d) - Date.parse(st.date)) / 864e5);
+  for (let i = 0; i < Math.min(gap, 7); i++) { tickMarket(st); st.day++; }
+  st.date = d; st.streak = gap === 1 ? st.streak + 1 : 1;
+  st.packs.Basic = (st.packs.Basic || 0) + 1;
+  if (st.streak % 7 === 0) { st.packs.Premium = (st.packs.Premium || 0) + 1; log(st, 'Điểm danh đủ 7 ngày: nhận thêm 1 Premium Pack'); }
+  stockMarket(st, 26);
+  return gap;
 }
 function redeem(st, code) {
   code = code.trim().toUpperCase();
@@ -321,5 +361,5 @@ function redeem(st, code) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + o / 100 * cfg.quickSell[i], 0);
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, lo, stats, ovr, newGame, openPack, packPool, rollRank, inSquad, listed, free,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, quickSell, setSquad, squadCards, coachCard, team, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, endDay, redeem, packEV, log, floorOf, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, log, floorOf, setRandom: f => { rnd = f; } };
 }
