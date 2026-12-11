@@ -18,6 +18,6 @@
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Dự đoán theo ngày thật
-- Lịch và kết quả lấy lúc chạy từ `data/esports.json` của repo ATG-Repository (raw GitHub). Workflow `sync-esports.yml` bên đó gọi Liquipedia mỗi đêm 23:30 giờ VN, dự phòng 09:00; mục `upcoming` là trận đã có 2 đội nhưng chưa đấu.
+- Lịch và kết quả lấy lúc chạy từ `data/esports.json` của web ATG TOOLS (https://atg-tools.pages.dev; file `_headers` bên đó chỉ cho phép https://tienanhkz.github.io, nên xem trên máy sẽ không tải được lịch). Workflow `sync-esports.yml` bên đó gọi Liquipedia mỗi đêm 23:30 giờ VN, dự phòng 09:00; mục `upcoming` là trận đã có 2 đội nhưng chưa đấu.
 - Dự đoán khóa khi tới giờ trận hoặc trận đã có ván. Thưởng cộng khi dữ liệu có kết quả trận đấu xong (đủ số ván thắng của BO); trận dời ngày vẫn khớp theo cặp đội.
 - Sang ngày mới theo giờ VN: nhận 1 Basic Pack, chợ chạy theo số ngày đã qua (tối đa 7). Admin có nút "Sang ngày mới (thử)".

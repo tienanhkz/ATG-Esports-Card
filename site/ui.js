@@ -15,7 +15,7 @@ if (!st || st.v < 2) st = Core.newGame();
 if (st.v === 2) { st.v = 3; st.date = Core.vnDate(); st.pred = {}; st.results = {}; delete st.over; } // bản cũ diễn lại AOG Winter: bỏ dự đoán cũ, giữ thẻ
 st.orders ||= [];
 // Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
-const SRC = 'https://raw.githubusercontent.com/tienanhkz/ATG-Repository/main/', LIVE_ERR = { e: '' };
+const SRC = 'https://atg-tools.pages.dev/', LIVE_ERR = { e: '' };
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const vn = d => d.split('-').reverse().join('/');
