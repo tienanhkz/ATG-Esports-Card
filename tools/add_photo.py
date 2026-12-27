@@ -16,7 +16,7 @@ OUT = os.path.join(ROOT, 'site', 'img', 'players')
 
 def find(q):
     src = open(os.path.join(ROOT, 'site', 'data.js'), encoding='utf8').read()
-    ps = json.loads(src[src.index('{'):src.rindex('}') + 1])['players']
+    d = json.loads(src[src.index('{'):src.rindex('}') + 1]); ps = d['players'] + d['vips']
     hit = [p for p in ps if q.lower() in (p['id'].lower(), p['name'].lower())]
     if len(hit) != 1: sys.exit(f'Không tìm thấy đúng 1 tuyển thủ "{q}"')
     return hit[0]

@@ -64,6 +64,12 @@ st.pred[`${m.date.slice(0,8)}01|${m.b}|${m.a}`]={win:m.a}; assert.equal(C.settle
 // 40 ngày liền: chợ, lệnh, điểm danh
 let day=st.date; for(let i=0;i<40;i++){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); day=new Date(Date.parse(day)+864e5).toISOString().slice(0,10); C.catchUp(st,day)}
 assert.equal(st.streak,41); for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
+// thẻ VIP: chỉ ra từ Champion Pack, thẻ thứ ba, không bán, không tiến hóa, không lẫn vào thành tựu và chợ
+st=C.newGame(); C.redeem(st,'TENACITY'); let cp=C.openPack(st,'Champion'); assert(!C.isVip(cp[0])&&!C.isVip(cp[1])&&C.isVip(cp[2])&&cp[2].r===C.VIP_R); T(()=>C.openPack(st,'Champion'),'Coin');
+const vc=st.cards.at(-1); T(()=>C.quickSell(st,vc.id)); T(()=>C.list(st,vc.id,500)); C.setSquad(st,vc.id); assert(C.team(st).ovr>50); T(()=>C.decompose(st,vc.id));
+st.coin=1e6; const seen={}; for(let i=0;i<300;i++){const c=C.openPack(st,'Champion')[2]; seen[c.pid]=(seen[c.pid]||0)+1; if(C.player(c.pid).fmvp) assert.equal(c.b,105); assert(c.b>=100&&c.b<=105)} assert.equal(Object.keys(seen).length,5); assert(!st.ach.Tenacity);
+for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.openPack(st,t).every(c=>!C.isVip(c))); assert(st.market.every(m=>!m.pid||!C.player(m.pid).vip));
+const v3=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)).slice(0,3); v3.forEach(c=>c.u=5); assert(C.evoPreview(st,v3.map(c=>c.id)).err.includes('VIP')); assert.equal(C.decompose(st,v3[0].id),6);
 console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;

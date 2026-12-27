@@ -23,3 +23,9 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Lịch và kết quả lấy lúc chạy từ `data/esports.json` của web ATG TOOLS (https://atg-tools.pages.dev; file `_headers` bên đó chỉ cho phép https://tienanhkz.github.io, nên xem trên máy sẽ không tải được lịch). Workflow `sync-esports.yml` bên đó gọi Liquipedia mỗi đêm 23:30 giờ VN, dự phòng 09:00; mục `upcoming` là trận đã có 2 đội nhưng chưa đấu.
 - Dự đoán khóa khi tới giờ trận hoặc trận đã có ván. Thưởng cộng khi dữ liệu có kết quả trận đấu xong (đủ số ván thắng của BO); trận dời ngày vẫn khớp theo cặp đội.
 - Sang ngày mới theo giờ VN: nhận 1 Basic Pack, chợ chạy theo số ngày đã qua (tối đa 7). Admin có nút "Sang ngày mới (thử)".
+
+## Thẻ VIP nhà vô địch
+- Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
+- Chỉ có trong Champion Pack (thẻ thứ ba chắc chắn là VIP, hạng S+). Nâng cấp và phân rã được, không bán, không tiến hóa. Giftcode `TENACITY` tặng 1 Champion Pack.
+- Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh lấy từ live chung kết của Garena RoV Thailand.
+- Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/style.css`.

@@ -3,6 +3,8 @@ import json, os, colorsys
 from PIL import Image
 R='E:/Gemini/ATG-Repository/'; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site')
 d=json.load(open(R+'data/esports.json',encoding='utf8')); H={h['slug']:h for h in json.load(open(R+'data/heroes.json',encoding='utf8'))}
+# Repo ATG đổi mã BOOM thành BME; game giữ BOOM vì mã nằm trong id thẻ của save cũ
+for t in d['teams']: t['code']={'BME':'BOOM'}.get(t['code'],t['code'])
 LANES=['DSL','JGL','MID','ADL','SUP']
 # Đội hình đá chính: vsgg.com/news/19930
 ROSTER={'SGP':'Nolan Yuu Fish Shin Khoa','FPL':'VIT ThanhDuy Sleepy Sindhu TheKhang','BOOM':'Emper Anne Failure DucTiep Tama',
@@ -42,9 +44,25 @@ def color(path):
         if s>.35 and v>.25: k=int(h*18); e=q.setdefault(k,[0,0,0,0]); e[0]+=1; e[1]+=r; e[2]+=g; e[3]+=b
     if not q: return '#8a94a6'
     e=max(q.values()); return '#%02x%02x%02x'%tuple(x//e[0] for x in e[1:])
+# Thẻ VIP: đội hình vô địch AIC 2026 (Liquipedia). Chỉ số lấy từ số trong trận AIC của Abao, so với người cùng vị trí
+VIP={'TEN':{'names':'SRY PogPog Fakeplayz Erez Difoxn','fmvp':'SRY','title':'AIC 2026'}}
+aic=json.load(open(R+'data/players.json',encoding='utf8')); F={k:i for i,k in enumerate(aic['fields'])}; per={}
+for g in aic['games']:
+    for side,rows in enumerate(g['rows']):
+        for x in rows:
+            m=g['dur']/60; e=per.setdefault((x[F['lane']],x[F['name']]),{'n':0,'v':[0]*5,'h':set()}); e['n']+=1; e['h'].add(x[F['hero']])
+            for j,v in enumerate((x[F['dmg']]/m,x[F['tkn']]/m,x[F['gold']]/m,x[F['cc']]/m,x[F['a']]+3*(g['win']==side))): e['v'][j]+=v
+def vstats(i,n):
+    peers={k[1]:[v/e['n'] for v in e['v']]+[len(e['h'])/e['n']**.5] for k,e in per.items() if k[0]==i and e['n']>=5}; b=list(map(float,BASE[i]))
+    for j in range(6):
+        c=[p[j] for p in peers.values()]; mu=sum(c)/len(c); sd=(sum((v-mu)**2 for v in c)/len(c))**.5 or 1
+        b[j]+=max(-8,min(8,5*(peers[n][j]-mu)/sd))
+    k=sum(b)/6-50; b=[x-k for x in b]; r=[int(x) for x in b]
+    for j in sorted(range(6),key=lambda j:r[j]-b[j])[:300-sum(r)]: r[j]+=1
+    return r
 clubs={}
-for c in ROSTER:
-    t=teams[c]; l=t.get('logo'); o={'name':t['name'],'region':t['region'],'wr':round(100*wr[c][0]/wr[c][1])}
+for c in [*ROSTER,*VIP]:
+    t=teams[c]; l=t.get('logo'); o={'name':t['name'],'region':t['region']} | ({'vip':1} if c in VIP else {'wr':round(100*wr[c][0]/wr[c][1])})
     if l:
         im=Image.open(R+l).convert('RGBA'); im.thumbnail((160,160)); im.save(f'{S}/img/teams/{c.lower()}.png'); o['logo']=f'img/teams/{c.lower()}.png'; o['color']=color(R+l)
     else: o['color']=COL[c][0]
@@ -53,12 +71,13 @@ players=[{'id':f'{c}-{LANES[i]}','name':n,'club':c,'lane':LANES[i],'s':stats(c,i
 # Thẻ Coach (Thẻ 2 tài liệu). Tên HLV mùa AOG Winter 2026: chỉ VSGG nêu HLV Davi của BOOM; đội khác điền khi có nguồn.
 COACH={'BOOM':'Davi'}
 players+=[{'id':f'{c}-COA','name':COACH.get(c,f'HLV {c}'),'club':c,'lane':'COA'} | ({} if c in COACH else {'tbd':1}) for c in ROSTER]
-for p in players:  # ảnh tuyển thủ do tools/add_photo.py tạo
+vips=[{'id':f'{c}-{LANES[i]}-V','name':n,'club':c,'lane':LANES[i],'s':vstats(i,n),'vip':v['title']} | ({'fmvp':1} if n==v['fmvp'] else {}) for c,v in VIP.items() for i,n in enumerate(v['names'].split())]
+for p in players+vips:  # ảnh tuyển thủ do tools/add_photo.py tạo
     for k,f in (('photo',''),('photo2','-2')):
         if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
 CRED=f'{S}/img/players/credits.json'
 for k,v in (json.load(open(CRED,encoding='utf8')) if os.path.exists(CRED) else {}).items():
-    next(p for p in players if p['id']==k)['src']=v
+    next(p for p in players+vips if p['id']==k)['src']=v
 dates=sorted({m['date'] for m in ms}); used=sorted({h for p in picks.values() for h in p})
 heroes={}
 for h in used:
@@ -68,6 +87,6 @@ for h in used:
 for l in ('dsl','rung','mid','ad','sp'): Image.open(R+f'img/lanes/lane-{l}.png').convert('RGBA').resize((64,64)).save(f'{S}/img/lanes/{l}.png')
 Image.open(R+'img/brand/atg-logo.webp').save(f'{S}/img/atg.webp')
 # Lịch và kết quả trận cho Dự đoán: game tải thẳng data/esports.json của repo ATG lúc chạy
-open(f'{S}/data.js','w',encoding='utf8').write('globalThis.DATA='+json.dumps({'clubs':clubs,'players':players,'heroes':heroes,'season':dates[0][:4]},ensure_ascii=False,separators=(',',':'))+';\n')
+open(f'{S}/data.js','w',encoding='utf8').write('globalThis.DATA='+json.dumps({'clubs':clubs,'players':players,'vips':vips,'heroes':heroes,'season':dates[0][:4]},ensure_ascii=False,separators=(',',':'))+';\n')
 print(len(players),len(dates),'heroes',len(heroes),[h for h in heroes if not heroes[h]['i']],{c:clubs[c]['color'] for c in clubs})
-print({c:clubs[c]['wr'] for c in clubs}); print([p for p in players if p['club'] in('FPL','SGP')])
+print({c:clubs[c].get('wr') for c in clubs}); print(vips)
