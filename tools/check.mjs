@@ -80,6 +80,19 @@ const v3=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)).slice(0,3); v3.forEach(c=>
   const got=new Set(); for(let i=0;i<300;i++){const o=C.openPack(t,'Legend'),c=o[2],p=C.player(c.pid); assert(p.leg&&c.r===6&&c.b===110+Math.min(5,Math.floor(p.cup/2))&&!C.player(o[0].pid).leg); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
   const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,115); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
   C.redeem(t,'LEGENDS'); C.redeem(t,'MUACU'); assert.equal(t.packs.Legend,1); }
+// nhiệm vụ ngày, cử người thi đấu, tổng tài sản, trang cá nhân
+{ const t=C.newGame(), next=()=>C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10)); t.coin=1e5;
+  T(()=>C.claim(t,'buy'),'chưa xong'); T(()=>C.claim(t,'constructor')); C.buy(t,t.market.find(m=>m.mat).lid); T(()=>C.claim(t,'buy'),'chưa xong');
+  C.buy(t,t.market.find(m=>m.pid).lid); let b=t.coin; assert.equal(C.claim(t,'buy'),5); assert.equal(t.coin,b+5); T(()=>C.claim(t,'buy'),'Đã nhận');
+  let sold=0; for(let i=0;i<20&&!sold;i++){C.openPack(t,'Basic'); const c=t.cards.find(c=>C.free(t,c)); C.list(t,c.id,1); next(); sold=C.daily(t).sell; assert.equal(C.daily(t).buy,0,'ngày mới làm lại');} assert.equal(C.claim(t,'sell'),5);
+  for(let i=0;i<200;i++){next(); const R=C.daily(t).rounds; assert.equal(R.length,4); assert.equal(R.filter(r=>r.team).length,1); assert.equal(new Set(R.map(r=>r.stat)).size,4,'mỗi vòng một chỉ số'); for(const r of R) assert(r.n>=1&&r.n<=5&&r.stat>=0&&r.stat<6&&r.min>=40&&r.min<=120&&(!r.team||r.n===5));}
+  const R=C.daily(t).rounds; R[0]={stat:4,min:90,n:2}; R[1]={stat:4,min:90,n:1}; assert.equal(C.roundPay(t,R[0]),54,'ví dụ đề bài: 90 × 2 × 3/10');
+  t.cards=t.cards.filter(c=>C.inSquad(t,c)); const add=(pid,b)=>{const c={id:t.seq++,pid,r:4,b,u:0};t.cards.push(c);return c.id}, x=add('SGP-SUP',95), y=add('SGP-SUP',94), z=add('FPT-SUP',95), w=add('SGP-ADL',50);
+  T(()=>C.send(t,0,[x]),'đúng 2'); T(()=>C.send(t,0,[x,y]),'Mỗi tuyển thủ'); T(()=>C.send(t,0,[x,w]),'không đạt'); b=t.coin; assert.equal(C.send(t,0,[x,z]),54); assert.equal(t.coin,b+54); T(()=>C.send(t,0,[x,z]),'đấu xong');
+  T(()=>C.send(t,1,[x]),'đã ra sân'); C.send(t,1,[y]); const tm=[0,0,0]; R[2]={stat:0,min:C.team(t).s[0]+1,n:5,team:true}; T(()=>C.send(t,2),'chưa đạt'); R[2].min--; C.send(t,2); next(); assert.equal(C.daily(t).used.length,0);
+  const a=C.assets(t); assert.equal(a.total,a.coin+a.cards+a.mats); assert.equal(C.cardVal(t,{pid:'SGP-SUP',r:4,u:2}),150); assert.equal(C.cardVal(t,{pid:'LEG-bang',r:6,u:0}),C.CFG0.packs.Legend.price);
+  t.mat[3]=5; const m0=C.assets(t).mats; C.listMat(t,3,5,8); assert.equal(C.assets(t).mats,m0,'đang niêm yết vẫn là tài sản');
+  C.setShow(t,0,x); C.setShow(t,3,x); assert.deepEqual(C.showcase(t).map(c=>c?.id),[undefined,undefined,undefined,x,undefined]); C.decompose(t,x); assert(C.showcase(t).every(c=>!c)); T(()=>C.setShow(t,5,y)); }
 console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;
@@ -90,5 +103,8 @@ console.log('Một lần tiến hóa: 3 thẻ + 45 nguyên liệu =',RANKS(i=>`$
 let need=[1]; for(let r=4;r>0;r--) need.unshift(need[0]*3);
 console.log(`Một thẻ S từ toàn thẻ D: ${need[0]} thẻ D, ${need.slice(0,-1).reduce((a,n)=>a+n*15,0)} nguyên liệu (${need.slice(0,-1).map((n,i)=>`${n*15} ${C.RANKS[i]}`).join(', ')}), tổng ${need.slice(0,-1).reduce((a,n,i)=>a+n*(cfg.fair[i]+15*D[i]),0)} Coin theo giá chuẩn. Nguyên liệu D cửa hàng tối đa ${cfg.shop[0].limit}/ngày × 30 ngày = ${cfg.shop[0].limit*30}`);
 for(const t in cfg.packs){const P=cfg.packs[t];if(P.price)console.log(t,'Pack: phân rã ra trung bình',(3*P.odds.reduce((a,o)=>a+o/100,0)).toFixed(0),'nguyên liệu, trị giá',(3*P.odds.reduce((a,o,i)=>a+o/100*D[i],0)).toFixed(1),'Coin / giá',P.price)}
+// thu nhập Thi đấu mỗi ngày theo trình độ kho thẻ (đi lần lượt từ vòng khó xuống, dùng gợi ý)
+for(const [n,r,k] of [['tân thủ',0,3],['kho B, 15 thẻ',2,10],['kho A, 25 thẻ',3,20],['kho S, 40 thẻ',4,35]]){let sum=0,win=0;const D0=400;for(let i=0;i<D0;i++){const t=C.newGame();const P=DATA.players.filter(p=>p.lane!=='COA');for(let j=0;j<k;j++)t.cards.push({id:t.seq++,pid:P[Math.floor(Math.random()*P.length)].id,r,b:C.lo(r)+2,u:0});for(const l of C.LANES){const c=t.cards.filter(c=>C.player(c.pid).lane===l).sort((a,b)=>b.b-a.b)[0];C.setSquad(t,c.id)}
+  const R=C.daily(t).rounds;for(const i of [3,2,1,0])if(C.canSend(t,R[i])){sum+=C.send(t,i,C.suggest(t,R[i]).map(c=>c.id));win++}}console.log('Thi đấu,',n+':',(win/D0).toFixed(1),'vòng/ngày,',(sum/D0).toFixed(0),'Coin/ngày')}
 const cs={}; let hit2=0,n=0; for(const m of L.played.filter(m=>m.picks.length)){const t=Object.keys(cs).sort((a,b)=>cs[b]-cs[a]).slice(0,5); if(t.length==5){hit2+=t.filter(x=>m.picks.includes(x)).length;n++} for(const x of m.picks)cs[x]=(cs[x]||0)+1}
 console.log(`Luôn chọn 5 tướng phổ biến nhất: trúng ${(hit2/n/5*100).toFixed(0)}%, ${(2*hit2/n).toFixed(1)} Coin/trận`);

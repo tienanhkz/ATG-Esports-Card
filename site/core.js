@@ -31,6 +31,8 @@ const CFG0 = {
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
   maxHeroes: 5,
+  quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ
+  pve: { pct: 30, rounds: [[40, 55], [60, 75], [80, 95], [100, 120]] }, // thưởng = chỉ số yêu cầu × số người × pct%; khoảng chỉ số yêu cầu từng vòng
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá thẻ +0 máy dùng trên chợ mô phỏng
@@ -210,6 +212,58 @@ function buyShop(st, r, n) {
   st.shopDay.n[r] += n; st.mat[r] += n;
 }
 
+/* Nhiệm vụ ngày và Cử người đi thi đấu: làm mới khi sang ngày */
+function daily(st) {
+  if (st.dq?.day !== st.day) {
+    const tm = Math.floor(rnd() * st.cfg.pve.rounds.length), left = [0, 1, 2, 3, 4, 5]; // mỗi ngày một vòng dành cho cả đội hình, các vòng khác chỉ số nhau
+    st.dq = { day: st.day, buy: 0, sell: 0, paid: {}, used: [], rounds: st.cfg.pve.rounds.map(([a, b], i) => ({ stat: left.splice(Math.floor(rnd() * left.length), 1)[0], min: a + 5 * Math.floor(rnd() * ((b - a) / 5 + 1)), n: i === tm ? 5 : 1 + Math.floor(rnd() * 5), team: i === tm })) };
+  }
+  return st.dq;
+}
+function claim(st, k) {
+  const q = daily(st);
+  if (!Object.hasOwn(st.cfg.quest, k) || q[k] < 1) fail('Nhiệm vụ chưa xong');
+  if (q.paid[k]) fail('Đã nhận thưởng nhiệm vụ này');
+  q.paid[k] = 1; coin(st, st.cfg.quest[k], 'Nhiệm vụ ngày');
+  return st.cfg.quest[k];
+}
+const roundPay = (st, r) => Math.round(r.min * r.n * st.cfg.pve.pct / 100);
+const whoOf = c => player(c.pid).who || c.pid;
+// Thẻ đủ chỉ số và chưa ra sân hôm nay, yếu nhất đứng trước
+const fit = (st, r) => st.cards.filter(c => !isCoach(c) && !listed(st, c) && !daily(st).used.includes(c.id) && stats(c, st.cfg)[r.stat] >= r.min).sort((a, b) => stats(a, st.cfg)[r.stat] - stats(b, st.cfg)[r.stat]);
+// Gợi ý người ra sân: mỗi tuyển thủ một thẻ, lấy thẻ vừa đủ để dành thẻ mạnh cho vòng khó
+const suggest = (st, r) => { const s = new Set(); return fit(st, r).filter(c => !s.has(whoOf(c)) && s.add(whoOf(c))).slice(0, r.n); };
+const canSend = (st, r) => !r.done && (r.team ? team(st).s[r.stat] >= r.min : suggest(st, r).length === r.n);
+function send(st, i, ids = []) {
+  const q = daily(st), r = q.rounds[i];
+  if (!r || r.done) fail('Vòng này đã đấu xong');
+  let cs;
+  if (r.team) { if (!canSend(st, r)) fail('Đội hình chưa đạt chỉ số yêu cầu'); cs = squadCards(st); }
+  else {
+    const ok = fit(st, r); cs = [...new Set(ids)].map(id => ok.find(c => c.id === id) || fail('Có thẻ không đạt yêu cầu hoặc đã ra sân hôm nay'));
+    if (cs.length !== r.n) fail(`Cần đúng ${r.n} tuyển thủ`);
+    if (new Set(cs.map(whoOf)).size !== r.n) fail('Mỗi tuyển thủ chỉ được một thẻ trong một vòng');
+    q.used.push(...cs.map(c => c.id));
+  }
+  r.done = cs.map(c => c.pid); coin(st, roundPay(st, r), 'Thi đấu');
+  return roundPay(st, r);
+}
+
+/* Tổng tài sản và trang cá nhân */
+// Giá trị một thẻ: giá chuẩn trên chợ theo hạng và mốc nâng; thẻ VIP, Legends không bán được nên lấy giá Pack chắc chắn ra nó
+const cardVal = (st, c) => Math.round((isVip(c) ? st.cfg.packs[player(c.pid).leg ? 'Legend' : 'Champion'].price : st.cfg.fair[c.r]) + st.cfg.fair[c.r] * c.u * .5);
+function assets(st) {
+  const cards = st.cards.reduce((a, c) => a + cardVal(st, c), 0), mats = st.mat.reduce((a, n, r) => a + (n + matListed(st, r)) * st.cfg.matFair[r], 0);
+  return { coin: st.coin, cards, mats, total: st.coin + cards + mats };
+}
+const SHOW = 5;
+const showcase = st => Array.from({ length: SHOW }, (_, i) => st.cards.find(c => c.id === st.show?.[i]) || null); // thẻ đã bán, phân rã thì ô tự trống
+function setShow(st, i, id) {
+  if (!(i >= 0 && i < SHOW)) fail('Không có ô này');
+  if (id) card(st, id);
+  st.show = showcase(st).map((c, j) => j === i ? id || null : c && c.id !== id ? c.id : null);
+}
+
 /* Marketplace mô phỏng: người mua và bán khác là máy. Một tin là thẻ (pid) hoặc lô nguyên liệu (mat) */
 const BOTS = ['hoang.aov', 'linhDSL', 'minh_jgl', 'TuanMid', 'ngocADL', 'QuanSP', 'baoFan', 'khanh.trade'];
 const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r] * m.n;
@@ -233,6 +287,7 @@ function buy(st, lid) {
   st.market.splice(st.market.indexOf(m), 1);
   st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
   if (m.mat) { st.mat[m.r] += m.n; return m; }
+  daily(st).buy++;
   return newCard(st, m.pid, m.r, { b: m.b, u: m.u });
 }
 const okPrice = p => Number.isInteger(p) && p >= 1 && p <= 999999 || fail('Giá phải là số nguyên từ 1');
@@ -274,7 +329,8 @@ function avgMat(st, r) {
   const h = st.history.filter(x => x.mat && x.r === r);
   return h.length ? { v: Math.round(h.reduce((a, x) => a + x.price / x.n, 0) / h.length * 10) / 10, n: h.length } : null;
 }
-function tickMarket(st) {
+function tickMarket(st) { // trả số thẻ của mình bán được
+  let sold = 0;
   for (const m of [...st.market]) {
     const q = m.price / fairOf(st, m);
     const p = q <= .8 ? .95 : q <= 1 ? .95 - (q - .8) * 1.5 : Math.max(.02, .65 - (q - 1) * 1.4);
@@ -282,7 +338,7 @@ function tickMarket(st) {
     if (rnd() < p * (m.mine ? 1 : .5)) {
       st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
       if (m.mine) {
-        if (m.cid) drop(st, st.cards.find(c => c.id === m.cid));
+        if (m.cid) { drop(st, st.cards.find(c => c.id === m.cid)); sold++; }
         coin(st, net(st, m.price), m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++; close(st, m, 'sold', net(st, m.price));
         log(st, `Bán ${what} giá ${m.price}, thực nhận ${net(st, m.price)} Coin`);
       }
@@ -290,6 +346,7 @@ function tickMarket(st) {
   }
   st.history = st.history.slice(-400);
   st.market = []; // hết 24 giờ
+  return sold;
 }
 
 /* Dự đoán theo lịch thật: data/esports.json của repo ATG, sync từ Liquipedia mỗi đêm */
@@ -353,7 +410,9 @@ const pending = st => Object.entries(st.pred).filter(([k, p]) => !st.results[k] 
 function catchUp(st, d = vnDate()) {
   if (!st.date || st.date >= d) return 0;
   const gap = Math.round((Date.parse(d) - Date.parse(st.date)) / 864e5);
-  for (let i = 0; i < Math.min(gap, 7); i++) { tickMarket(st); st.day++; }
+  let sold = 0;
+  for (let i = 0; i < Math.min(gap, 7); i++) { sold += tickMarket(st); st.day++; }
+  daily(st).sell = sold; // chợ chốt lệnh lúc sang ngày, nên thẻ bán được tính cho nhiệm vụ của ngày mới
   st.date = d; st.streak = gap === 1 ? st.streak + 1 : 1;
   st.packs.Basic = (st.packs.Basic || 0) + 1;
   if (st.streak % 7 === 0) { st.packs.Premium = (st.packs.Premium || 0) + 1; log(st, 'Điểm danh đủ 7 ngày: nhận thêm 1 Premium Pack'); }
@@ -372,5 +431,5 @@ function redeem(st, code) {
 const packEV = (cfg, t) => (cfg.packs[t].vip ? 2 : 3) * cfg.packs[t].odds.reduce((a, o, i) => a + o / 100 * cfg.quickSell[i], 0);
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, packPool, rollRank, inSquad, listed, free,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, quickSell, setSquad, squadCards, coachCard, team, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, log, floorOf, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, cardVal, assets, SHOW, showcase, setShow, log, floorOf, setRandom: f => { rnd = f; } };
 }

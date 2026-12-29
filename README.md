@@ -48,6 +48,12 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - OVR đội hình = trung bình 5 tuyển thủ + 10% OVR Coach. Tên HLV chỉ có BOOM (Davi, theo VSGG); đội khác điền vào `COACH` trong `tools/build.py`.
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
+## Nhiệm vụ ngày, Thi đấu, Trang cá nhân
+- Nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ, mỗi việc 5 Coin (`CFG0.quest`). Chợ chốt lệnh lúc sang ngày nên thẻ bán được tính cho ngày mới. Quick Sell và nguyên liệu không tính.
+- Cử người đi thi đấu: 4 vòng mỗi ngày, làm mới lúc 0 giờ giờ VN. Mỗi vòng cần 1–5 tuyển thủ (một vòng dành cho đội hình chính) có một chỉ số từ mức yêu cầu. Thưởng = chỉ số yêu cầu × số người × 3/10, vòng đội hình tính 5 người (`CFG0.pve`). Mỗi thẻ ra sân một vòng mỗi ngày.
+- Tổng tài sản = Coin + thẻ + nguyên liệu theo giá chuẩn (`fair`, `matFair`); thẻ VIP, Legends tính theo giá Champion, Legend Pack.
+- Trang cá nhân: tên hiển thị và 5 ô khoe thẻ, lưu trên máy người chơi (chưa có máy chủ nên người khác chưa xem được).
+
 ## Dự đoán theo ngày thật
 - Lịch và kết quả lấy lúc chạy từ `data/esports.json` của web ATG TOOLS (https://atg-tools.pages.dev; file `_headers` bên đó chỉ cho phép https://tienanhkz.github.io, nên xem trên máy sẽ không tải được lịch). Workflow `sync-esports.yml` bên đó gọi Liquipedia mỗi đêm 23:30 giờ VN, dự phòng 09:00; mục `upcoming` là trận đã có 2 đội nhưng chưa đấu.
 - Dự đoán khóa khi tới giờ trận hoặc trận đã có ván. Thưởng cộng khi dữ liệu có kết quả trận đấu xong (đủ số ván thắng của BO); trận dời ngày vẫn khớp theo cặp đội.
