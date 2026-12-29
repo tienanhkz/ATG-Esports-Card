@@ -1,5 +1,6 @@
 # Dựng site/data.js + ảnh từ kho ATG-Repository (chỉ đọc). Chạy: python tools/build.py
-import json, os, colorsys
+import json, os, sys, colorsys
+sys.stdout.reconfigure(encoding='utf-8')
 from PIL import Image
 R='E:/Gemini/ATG-Repository/'; S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','site')
 d=json.load(open(R+'data/esports.json',encoding='utf8')); H={h['slug']:h for h in json.load(open(R+'data/heroes.json',encoding='utf8'))}

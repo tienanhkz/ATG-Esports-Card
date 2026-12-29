@@ -1,5 +1,5 @@
 # Thêm ảnh tuyển thủ cho thẻ.
-#   python tools/add_photo.py <tuyển thủ> <ảnh>          ảnh chính: tách nền, cắt tới ngang ngực
+#   python tools/add_photo.py <tuyển thủ> <ảnh>          ảnh chính: tách nền rồi cắt tới ngang ngực; PNG đã tách nền thì dùng nguyên khung
 #   python tools/add_photo.py <tuyển thủ> <ảnh> --phu    ảnh phụ: ô xám nghiêng phía sau
 #   python tools/add_photo.py <tuyển thủ> --xoa          bỏ cả hai ảnh
 #   thêm --nguon "Liquipedia, APL 2026" để ghi nguồn ảnh (hiện ở hộp chi tiết thẻ)
@@ -46,11 +46,12 @@ def main():
             im = ImageOps.fit(ImageOps.grayscale(im).convert('RGB'), (480, 360), centering=(.5, .35))
             im.save(alt_f, quality=78)
         else:
-            from rembg import remove, new_session
-            im = remove(upscale(im).convert('RGB'), session=new_session('birefnet-portrait'))
-            l, t, r, b = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
-            w = r - l; h = min(b - t, round(w * 1.05))  # đầu tới ngang ngực, như mẫu thẻ NUNU
-            im = im.crop((l, t, r, t + h))
+            if im.mode != 'RGBA' or im.getchannel('A').getextrema()[0] > 0:  # ảnh đã tách nền thì giữ nguyên khung
+                from rembg import remove, new_session
+                im = remove(upscale(im).convert('RGB'), session=new_session('birefnet-portrait'))
+                l, t, r, b = im.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+                w = r - l; h = min(b - t, round(w * 1.05))  # đầu tới ngang ngực, như mẫu thẻ NUNU
+                im = im.crop((l, t, r, t + h))
             im.thumbnail((640, 640), Image.LANCZOS)
             im.save(main_f, quality=82)
     json.dump(dict(sorted(cred.items())), open(cf, 'w', encoding='utf8'), ensure_ascii=False, indent=1)

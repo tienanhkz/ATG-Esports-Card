@@ -17,7 +17,9 @@
 ## Nguồn ảnh tuyển thủ
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
 
-Ảnh trong `site/img/players/` lấy từ Liquipedia Commons (ảnh chụp tại APL 2026, SEA Games 33), trang file không ghi giấy phép. Nguồn từng ảnh ghi ở `site/img/players/credits.json` và hiện trong hộp chi tiết thẻ. Chủ ảnh yêu cầu thì gỡ bằng `--xoa`.
+Ảnh BOOM, BOX, FPL, Fish (SGP) và Tenacity lấy từ bộ "ATG - Ảnh tuyển thủ AIC 2026" trên Google Drive của ATG (ảnh gốc của Garena RoV Thailand, FPT Play; cần xin phép khi phát hành chính thức). PNG đã tách nền sẵn thì `add_photo.py` dùng nguyên khung.
+
+Ảnh còn lại trong `site/img/players/` lấy từ Liquipedia Commons (ảnh chụp tại APL 2026, SEA Games 33), trang file không ghi giấy phép. Nguồn từng ảnh ghi ở `site/img/players/credits.json` và hiện trong hộp chi tiết thẻ. Chủ ảnh yêu cầu thì gỡ bằng `--xoa`.
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Hạng sàn từng tuyển thủ sửa ở Admin; mặc định 5 tuyển thủ đội thắng nhiều nhất bắt đầu từ B.
@@ -35,5 +37,5 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 ## Thẻ VIP nhà vô địch
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
 - Chỉ có trong Champion Pack (thẻ thứ ba chắc chắn là VIP, hạng S+). Nâng cấp và phân rã được, không bán, không tiến hóa. Giftcode `TENACITY` tặng 1 Champion Pack.
-- Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh lấy từ live chung kết của Garena RoV Thailand.
+- Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/style.css`.
