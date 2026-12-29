@@ -54,7 +54,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhạc
-- Champion Pack phát E.P.I.C Lives On (AIC 2026, từ giây 132), Legend Pack phát Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. File `audio/champion.mp3`, `audio/legend.mp3`; bản đủ bài làm nhạc nền là `bg7`, `bg8`.
+- Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Club Unity, Coach Full On, Event Heroic Age, Elite Undaunted.
 - Nhạc nền còn lại (`site/bgm.js`, `bg1–6`): Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On của Kevin MacLeod, incompetech.com, CC BY 4.0. Phải giữ dòng ghi tên ở trang cá nhân.
 
 ## Admin
