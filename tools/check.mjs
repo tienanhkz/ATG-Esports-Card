@@ -1,7 +1,8 @@
 // node tools/check.mjs : kiểm luật + mô phỏng kinh tế trên dữ liệu thật
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert';
 for (const f of ['data.js','core.js']) vm.runInThisContext(fs.readFileSync(new URL('../site/'+f,import.meta.url),'utf8'));
-const C=Core; C.setLive(JSON.parse(fs.readFileSync('E:/Gemini/ATG-Repository/data/esports.json','utf8'))); const L=C.live(); let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
+const F='E:/Gemini/ATG-Repository/data/esports.json'; // máy không có repo ATG thì lấy bản đang chạy trên web
+const C=Core; C.setLive(fs.existsSync(F)?JSON.parse(fs.readFileSync(F,'utf8')):await (await fetch('https://atg-tools.pages.dev/data/esports.json')).json()); const L=C.live(); let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
 const T=(f,m)=>assert.throws(f,e=>m?e.message.includes(m):true);
 // --- tân thủ, Pack, roll OVR, hạng sàn
 let st=C.newGame();

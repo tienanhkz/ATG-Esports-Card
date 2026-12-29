@@ -1,9 +1,11 @@
 # ATG Esports Card (bản chơi thử)
-- `site/`: web tĩnh. `core.js` là luật, `ui.js` là giao diện, `data.js` do máy sinh ra, đừng sửa tay.
+- `site/`: web tĩnh. `core.js` là luật, `ui.js` là giao diện (`style.css`; khung thẻ ở `card.css`, màn mở Pack ở `open.css`), `data.js` do máy sinh ra, đừng sửa tay.
 - `python tools/build.py`: dựng lại dữ liệu từ E:/Gemini/ATG-Repository (chỉ đọc). Đội hình khai báo ở `ROSTER`.
 - `python tools/add_photo.py <tên hoặc mã tuyển thủ> <ảnh>`: thêm ảnh thẻ (tự làm nét ảnh nhỏ, tách nền, cắt tới ngang ngực). Thêm `--phu` cho ảnh xám phía sau, `--xoa` để bỏ ảnh. Ảnh nằm ở `site/img/players/`, chưa có ảnh thì thẻ hiện hình áo đấu.
 - `node tools/check.mjs`: kiểm luật và mô phỏng kinh tế.
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
+- Giữ nguyên `?v=dev` ở `index.html` và `ui.js`: lúc đăng web, workflow tự thay bằng mã commit để người chơi nhận bản mới ngay.
+- Màu hạng dùng chung là biến `--k` của `.r0`–`.r7` trong `style.css` (thanh tỷ lệ Pack, Album, bảng nguyên liệu).
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage.
 
 ## Màn mở thẻ (`site/open.js`)
@@ -40,4 +42,4 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
 - Chỉ có trong Champion Pack (thẻ thứ ba chắc chắn là VIP, hạng S+). Nâng cấp và phân rã được, không bán, không tiến hóa. Giftcode `TENACITY` tặng 1 Champion Pack.
 - Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
-- Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/style.css`.
+- Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.

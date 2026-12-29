@@ -1,0 +1,36 @@
+/* mở Pack: cảnh 3D ở open.js, đây là lớp HTML nằm trên */
+#op{position:fixed;inset:0;z-index:25;background:#050507;overflow:hidden;outline:0;user-select:none;-webkit-user-select:none}
+#op[hidden]{display:none}
+.opening{overflow:hidden}.opening>:is(header,nav,main){visibility:hidden}
+#op canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.opk[hidden],.hero[hidden]{display:none}.busy .hero .tag{visibility:hidden}
+.opk,.hero{position:absolute;left:0;top:0;will-change:transform;cursor:pointer}
+.opk{width:var(--pw)}.opk .pack{filter:none}
+.pkw,.pkm{position:absolute;inset:0;-webkit-mask:var(--m) center/100% 100%;mask:var(--m) center/100% 100%;overflow:hidden}
+.pkw{background:#fff;opacity:0}
+.pks,.hs{position:absolute;inset:-10%;opacity:0;background:linear-gradient(115deg,transparent 38%,#8fd0ff 44%,#fff 50%,#5aa8ff 55%,transparent 62%)}
+.hero{width:var(--hw);aspect-ratio:2/3;perspective:1500px}
+.h3{position:absolute;inset:0;transform-style:preserve-3d;will-change:transform}
+.hb,.hf{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.hf{transform:rotateY(180deg)}
+.hw{position:absolute;inset:0;width:100%;height:100%}
+.hs0{position:absolute;inset:0;overflow:hidden;pointer-events:none;clip-path:polygon(12% 1.8%,88% 1.8%,97.6% 8%,97.6% 91%,86% 98.2%,12% 97%,2.3% 90%,3.8% 8%)}
+.ofl{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.oph{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(3vw,16px) 14px;text-shadow:0 2px 6px #000a;background:linear-gradient(#000a,transparent)}
+.oph h2{margin:0 auto 0 0;font-size:clamp(20px,5.6vw,26px)}.oph>*{white-space:nowrap}
+.oph button{background:#0009;border-color:#ffffff40}
+.octr{font:800 26px/1 var(--disp);color:var(--y)}
+.osnd{display:grid;place-items:center;padding:0;width:44px}.osnd path:not(:first-child){fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.osnd[aria-pressed=true] .off,.osnd[aria-pressed=false] .on{display:none}
+.oskip{display:none}.busy .oskip{display:block}
+@media(max-width:480px){.oph{gap:8px}.oph button{padding:0 10px}.oph .osnd{padding:0}.busy .octr{display:none}}
+.obot{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:12px;padding:12px 16px max(18px,env(safe-area-inset-bottom));transition:opacity .25s,transform .25s}
+.busy .obot{opacity:0;transform:translateY(16px);pointer-events:none}
+.oths{display:none;gap:12px}.torn .oths{display:flex}
+.oth{width:clamp(56px,11.5vh,104px);aspect-ratio:2/3;min-height:0;padding:0;border:0;background:none;filter:brightness(.72);transition:transform .2s,filter .2s}
+#op .oth:is(.on,:hover){transform:translateY(-6px);filter:none;background:none}
+.oth.on::after{content:"";display:block;height:3px;margin-top:4px;background:var(--y);border-radius:2px}
+#op .opb{justify-content:center}#op .opb button{min-width:128px}#op .opb button:not(.pri){background:#0009;border-color:#ffffff50}
+/* filter và ánh foil vẽ lại cả thẻ mỗi khung hình, nên bỏ trong lúc diễn */
+#op .card,#op .card .nm,#op .card .pp{filter:none}#op .oth .foil,.lite .foil{display:none}
+.osay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+@media(prefers-reduced-motion:reduce){.obot,.oth{transition:none}}
