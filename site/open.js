@@ -1,6 +1,7 @@
 // Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua hầm tối hé dần khu vực, vị trí, CLB.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
 import * as T from './lib/fx.js';
+import { sfx, stop, wake, hush, prepare, isMuted, setMuted } from './sound.js';
 const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const FONT = 'Barlow,"Be Vietnam Pro",sans-serif';
@@ -229,33 +230,36 @@ function mood(c) { // màu sân khấu theo hạng thẻ đang ngửa; null = s�
 }
 const big = c => c.r >= HIGH || !!S.o.info(c).title;
 const nums = (t, c, at) => { const n = w.q === 3 ? 1 : 5, k = { a: 0 }; t.to(k, { a: n, duration: n === 1 ? .1 : .7, ease: `steps(${n})`, onUpdate: () => { if (S.led[1] !== k.a / n) drawLed(c, k.a / n); } }, at); };
+const cue = (t, at, n, o) => t.add(() => sfx(n, o), at); // tiếng n ở giây at của phim
+const cheer = c => { sfx('win', { gain: c.r > HIGH ? 1 : .8 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
 const white = () => el.querySelectorAll('.hw');
 
 function burst() { // xé Pack
   if (S.torn) return; S.torn = true; ui();
-  if (calm.matches || !w) { enter(); el.classList.remove('busy'); return ui(); }
+  if (calm.matches || !w) { enter(); sfx('thud'); el.classList.remove('busy'); return ui(); }
   gsap.killTweensOf([view, pk]); pk.o = 1; const t = run(gsap.timeline());
   t.to('.opk .pkw', { opacity: 1, duration: .45, ease: 'power2.in' }, 0).to(pk, { s: 1.06, duration: .5, ease: 'power2.out' }, 0)
     .fromTo('.opk .pks', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .42, ease: 'power1.inOut', repeat: 2 }, .5)
     .to(view, { shake: .05, duration: 1, ease: 'power2.in' }, .6).to(pk, { s: 1.16, duration: .8, ease: 'elastic.in(1,.45)' }, .7)
     .to(w.nova.scale, { x: .62, y: .62, duration: .5, ease: 'expo.out' }, 1.45).to(pk, { o: 0, duration: .18 }, 1.5)
     .to(view, { z: PACK.z + 3.6, ty: PACK.y, y: PACK.y, duration: 1.05, ease: 'power3.in' }, 1.3).to(w.nova.scale, { x: 1.7, y: 1.7, duration: .8, ease: 'power2.in' }, 1.75);
-  flash(t, 2.15, .22, .75); t.add(enter, 2.38); t.fromTo(view, { z: () => rest.z + 7 }, { z: () => rest.z, duration: 1.1, ease: 'power3.out', immediateRender: false }, 2.39); drop(t, 2.45);
+  cue(t, 0, 'charge'); cue(t, 2.17, 'boom'); flash(t, 2.15, .22, .75); t.add(enter, 2.38); t.fromTo(view, { z: () => rest.z + 7 }, { z: () => rest.z, duration: 1.1, ease: 'power3.out', immediateRender: false }, 2.39); drop(t, 2.45);
 }
 function enter() { show('arena'); view.shake = 0; toRest(); fire('haze'); mount(0, false); mood(null); drawLed(null, 0); }
-function drop(t, at) { t.fromTo(hero, { y: 5, o: 0 }, { y: 0, o: 1, duration: .6, ease: 'bounce.out', immediateRender: false }, at).fromTo(hero, { r: -200 }, { r: 0, duration: .75, ease: 'power3.out', immediateRender: false }, at); }
+function drop(t, at) { cue(t, at, 'whoosh', { gain: .5 }); cue(t, at + .22, 'thud'); t.fromTo(hero, { y: 5, o: 0 }, { y: 0, o: 1, duration: .6, ease: 'bounce.out', immediateRender: false }, at).fromTo(hero, { r: -200 }, { r: 0, duration: .75, ease: 'power3.out', immediateRender: false }, at); }
 
 function shown(i) { S.f[i] = true; S.say.textContent = S.o.info(S.cs[i]).say; }
 function flip(i = S.cur) {
   if (S.f[i]) return; const c = S.cs[i];
-  if (calm.matches || !w) { mount(i, true); shown(i); mood(c); drawLed(c, 1); return ui(); }
+  if (calm.matches || !w) { mount(i, true); shown(i); mood(c); drawLed(c, 1); sfx('flip'); land(c); return ui(); }
   if (big(c)) return walkout(i);
-  const t = run(gsap.timeline());
+  const t = run(gsap.timeline()); cue(t, .06, 'flip'); cue(t, .26, 'card' + c.r);
   t.to(hero, { s: 1.12, duration: .16, ease: 'power2.out' }, 0).to(white(), { opacity: .9, duration: .16 }, .04).to(hero, { r: 180, duration: .55, ease: 'back.out(1.5)' }, .08)
     .add(() => { mood(c); drawLed(c, 0); shown(i); }, .22).to(white(), { opacity: 0, duration: .45 }, .28).to(hero, { s: 1, duration: .4, ease: 'back.out(2)' }, .3); nums(t, c, .3);
 }
 function walkout(i) {
   const c = S.cs[i], f = S.o.info(c), t = run(gsap.timeline()), L = f.title ? ['title', 'flag', 'lane', 'logo'] : ['flag', 'lane', 'logo'], T0 = 2.25, ST = .85, out = T0 + L.length * ST;
+  cue(t, 0, 'dash', { gain: .7 }); cue(t, .56, 'boom'); cue(t, .7, 'fire'); L.forEach((_, j) => cue(t, T0 + j * ST, 'beat' + (j + 4 - L.length))); cue(t, out - .05, 'dash'); cue(t, out + .74, 'boom', { gain: .8 }); cue(t, out + .9, 'spin');
   t.to(hero, { s: 1.1, duration: .25 }, 0).to(white(), { opacity: 1, duration: .3, ease: 'power2.in' }, 0).to(view, { z: HERO.z + 4, y: HERO.y, ty: HERO.y, duration: .55, ease: 'power3.in' }, .1); flash(t, .4, .2, .9);
   t.add(() => { show('tun'); hero.o = 0; paint(['line'], S.col.ln); paint(['side'], S.col.p2); blankScr(); w.scr.scale.setScalar(1); Object.assign(view, { x: 0, y: 2.5, ty: 2.5, z: 13, roll: 0 }); fire('fire'); fire('smoke'); }, .62)
     .to(view, { z: 9.5, duration: 1.05, ease: 'none' }, .63).to(view, { z: -6, duration: T0 + .15 - 1.68, ease: 'power2.inOut' }, 1.68).to(view, { z: END + 24, duration: L.length * ST, ease: 'none' }, T0 + .15).fromTo(view, { shake: .06 }, { shake: 0, duration: .9, immediateRender: false }, .7);
@@ -266,20 +270,23 @@ function walkout(i) {
     .fromTo(view, { z: HERO.z + 5.5, y: HERO.y + .6, ty: HERO.y, x: -2.6, roll: .05 }, { z: () => rest.z, y: () => rest.y, ty: () => rest.ty, x: 0, roll: 0, duration: 1.7, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo(hero, { r: -900, s: .8 }, { r: 180, s: 1, duration: 1.75, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo('.hero .hs', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .5, repeat: 2, ease: 'power1.inOut', immediateRender: false }, A + .3)
-    .to(hero, { s: 1.09, duration: .14, ease: 'power2.out' }, A + 1.6).add(() => { shown(i); fire('fan'); fire('conf'); }, A + 1.66).to(white(), { opacity: 0, duration: .7, ease: 'power2.out' }, A + 1.68).to(hero, { s: 1, duration: .7, ease: 'elastic.out(1,.55)' }, A + 1.74)
+    .to(hero, { s: 1.09, duration: .14, ease: 'power2.out' }, A + 1.6).add(() => { shown(i); cheer(c); fire('fan'); fire('conf'); }, A + 1.66).to(white(), { opacity: 0, duration: .7, ease: 'power2.out' }, A + 1.68).to(hero, { s: 1, duration: .7, ease: 'elastic.out(1,.55)' }, A + 1.74)
     .fromTo(view, { shake: .09 }, { shake: 0, duration: .6, immediateRender: false }, A + 1.66);
   nums(t, c, A + 1.95);
 }
 function go(i) { // đổi thẻ đang đứng giữa
-  if (i === S.cur) return; const up = S.f[i], c = S.cs[i], set = () => { mount(i, up); mood(up ? c : null); drawLed(up ? c : null, up ? 1 : 0); };
+  if (i === S.cur) return; const up = S.f[i], c = S.cs[i], set = () => { mount(i, up); mood(up ? c : null); drawLed(up ? c : null, up ? 1 : 0); }; stop(.4); hum();
   if (calm.matches || !w) { set(); return ui(); }
-  const t = run(gsap.timeline()); t.to(hero, { s: .3, y: -3, o: 0, duration: .24, ease: 'power2.in' }, 0).add(set, .25); up ? t.fromTo(hero, { s: .3, y: -3, o: 0 }, { s: 1, y: 0, o: 1, duration: .45, ease: 'back.out(1.6)', immediateRender: false }, .26) : drop(t, .26);
+  const t = run(gsap.timeline()); t.to(hero, { s: .3, y: -3, o: 0, duration: .24, ease: 'power2.in' }, 0).add(set, .25); if (up) cue(t, 0, 'whoosh', { gain: .5 }); up ? t.fromTo(hero, { s: .3, y: -3, o: 0 }, { s: 1, y: 0, o: 1, duration: .45, ease: 'back.out(1.6)', immediateRender: false }, .26) : drop(t, .26);
 }
 const nextUp = () => { for (let k = 1; k <= S.cs.length; k++) { const i = (S.cur + k) % S.cs.length; if (!S.f[i]) return i; } return -1; };
 function all() { // Lật nhanh: thẻ thường ngửa luôn, thẻ cao nhất còn úp được diễn trọn
   const left = S.cs.map((_, i) => i).filter(i => !S.f[i]), best = left.reduce((a, b) => S.o.rate(S.cs[b]) > S.o.rate(S.cs[a]) ? b : a); left.forEach(i => { if (i !== best) S.f[i] = true; });
   if (best !== S.cur) { mount(best, false); mood(null); drawLed(null, 0); } flip(best);
 }
+const hum = () => sfx('hum', { loop: true });
+// Bỏ qua: tới thẳng cuối đoạn, chỉ giữ tiếng của kết quả
+function skip() { if (!tl) return; const was = S.f[S.cur]; stop(); hush(() => tl.progress(1)); hum(); S.f[S.cur] && !was ? land(S.cs[S.cur]) : sfx('thud'); }
 const next = () => !S.torn ? burst() : !S.f[S.cur] ? flip() : nextUp() >= 0 ? go(nextUp()) : 0;
 
 /* ---------- lớp HTML ---------- */
@@ -303,26 +310,27 @@ function vivid(im) {
 }
 const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); S.o.close(); } };
 
-export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
+export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
 // Dựng lớp HTML và cảnh 3D một lần; vẽ thử đủ ba cảnh để shader và ảnh nạp xong trước khi mở Pack, nhờ vậy lúc diễn không khựng
 export function build() {
   if (el) return;
   el = document.createElement('div'); el.id = 'op'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mở Pack'); el.tabIndex = -1; el.hidden = true; document.body.append(el);
   el.innerHTML = `<canvas></canvas><div class="opk" data-o="next"></div><div class="hero" data-o="next"><div class="h3">${['hb', 'hf'].map(k => `<div class="${k}"><div class="hc"></div><svg class="hw" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardwhite"/></svg></div>`).join('')}</div><div class="hs0"><i class="hs"></i></div></div><div class="ofl"></div>
-<div class="oph"><h2></h2><b class="octr num"></b><button class="oskip" data-o="skip">Bỏ qua</button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="row opb"></div></div><p class="osay" role="status"></p>`;
+<div class="oph"><h2></h2><b class="octr num"></b><button class="oskip" data-o="skip">Bỏ qua</button><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="row opb"></div></div><p class="osay" role="status"></p>`;
   try { w = world($('canvas')); } catch (e) { console.warn('Không dựng được cảnh 3D, mở thẻ kiểu đơn giản', e); w = null; }
   el.addEventListener('click', e => {
-    const a = e.target.closest('[data-o]')?.dataset.o; if (!a) return;
-    if (a === 'x') return S.o.close(); if (a === 'skip') return tl?.progress(1); if (tl) return;
+    const a = e.target.closest('[data-o]')?.dataset.o; if (!a) return; wake();
+    if (a === 'x') return S.o.close(); if (a === 'skip') return skip(); if (a === 'snd') { setMuted(!isMuted()); snd(); return hum(); } if (tl) return;
     if (a === 'next') next(); else if (a === 'all') all(); else if (a[0] === 't') go(+a[1]);
   });
-  if (!w) return;
+  prepare(); if (!w) return;
   S = { scene: '' }; layout(); drawLed(null, 0); w.fx.forEach(f => f.userData.fx.uT.value = .5);
   for (const k of GROUPS) { GROUPS.forEach(g => w[g].visible = g === k); w.cam.position.set(0, 3, k === 'tun' ? 13 : rest.z); w.cam.lookAt(0, 3, -20); w.q < 2 ? w.comp.render(0) : w.r.render(w.sc, w.cam); }
 }
+const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());
 export function play(o) {
   close();
-  build();
+  build(); snd(); wake(); prepare().then(() => { if (!el.hidden && S.o === o) hum(); });
   S = { o, cs: o.cs, f: o.cs.map(() => false), cur: 0, torn: false, q: {}, scene: '', led: null, h3: $('.h3'), th: $('.oths'), say: $('.osay') };
   S.say.textContent = ''; S.th.innerHTML = ''; $('.oph h2').textContent = o.title; o.cs.forEach(c => { const i = o.info(c); pic(i.logo); pic(i.laneIcon); });
   const u = `img/packs/${o.type.toLowerCase()}.webp`; $('.opk').innerHTML = `${o.pack}<i class="pkw" style="--m:url(${u})"></i><i class="pkm" style="--m:url(${u})"><i class="pks"></i></i>`;
