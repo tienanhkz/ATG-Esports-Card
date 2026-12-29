@@ -1,7 +1,7 @@
 // Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua hầm tối hé dần khu vực, vị trí, CLB.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
-import * as T from './lib/fx.js';
-import { sfx, stop, wake, hush, prepare, isMuted, setMuted } from './sound.js';
+import * as T from './lib/fx.js?v=dev';
+import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music } from './sound.js?v=dev';
 const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const FONT = 'Barlow,"Be Vietnam Pro",sans-serif';
@@ -231,19 +231,19 @@ function mood(c) { // màu sân khấu theo hạng thẻ đang ngửa; null = s�
 const big = c => c.r >= HIGH || !!S.o.info(c).title;
 const nums = (t, c, at) => { const n = w.q === 3 ? 1 : 5, k = { a: 0 }; t.to(k, { a: n, duration: n === 1 ? .1 : .7, ease: `steps(${n})`, onUpdate: () => { if (S.led[1] !== k.a / n) drawLed(c, k.a / n); } }, at); };
 const cue = (t, at, n, o) => t.add(() => sfx(n, o), at); // tiếng n ở giây at của phim
-const cheer = c => { sfx('win', { gain: c.r > HIGH ? 1 : .8 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
+const cheer = c => { sfx('win', { gain: c.r > HIGH ? 1 : .8 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); music('stage', { delay: 3.4, chorus: true }); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
 const white = () => el.querySelectorAll('.hw');
 
 function burst() { // xé Pack
   if (S.torn) return; S.torn = true; ui();
-  if (calm.matches || !w) { enter(); sfx('thud'); el.classList.remove('busy'); return ui(); }
+  if (calm.matches || !w) { enter(); sfx('thud'); music('stage'); el.classList.remove('busy'); return ui(); }
   gsap.killTweensOf([view, pk]); pk.o = 1; const t = run(gsap.timeline());
   t.to('.opk .pkw', { opacity: 1, duration: .45, ease: 'power2.in' }, 0).to(pk, { s: 1.06, duration: .5, ease: 'power2.out' }, 0)
     .fromTo('.opk .pks', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .42, ease: 'power1.inOut', repeat: 2 }, .5)
     .to(view, { shake: .05, duration: 1, ease: 'power2.in' }, .6).to(pk, { s: 1.16, duration: .8, ease: 'elastic.in(1,.45)' }, .7)
     .to(w.nova.scale, { x: .62, y: .62, duration: .5, ease: 'expo.out' }, 1.45).to(pk, { o: 0, duration: .18 }, 1.5)
     .to(view, { z: PACK.z + 3.6, ty: PACK.y, y: PACK.y, duration: 1.05, ease: 'power3.in' }, 1.3).to(w.nova.scale, { x: 1.7, y: 1.7, duration: .8, ease: 'power2.in' }, 1.75);
-  cue(t, 0, 'charge'); cue(t, 2.17, 'boom'); flash(t, 2.15, .22, .75); t.add(enter, 2.38); t.fromTo(view, { z: () => rest.z + 7 }, { z: () => rest.z, duration: 1.1, ease: 'power3.out', immediateRender: false }, 2.39); drop(t, 2.45);
+  cue(t, 0, 'charge'); cue(t, 2.17, 'boom'); t.add(() => music(null, { fade: 1.2 }), .9).add(() => music('stage'), 2.17); flash(t, 2.15, .22, .75); t.add(enter, 2.38); t.fromTo(view, { z: () => rest.z + 7 }, { z: () => rest.z, duration: 1.1, ease: 'power3.out', immediateRender: false }, 2.39); drop(t, 2.45);
 }
 function enter() { show('arena'); view.shake = 0; toRest(); fire('haze'); mount(0, false); mood(null); drawLed(null, 0); }
 function drop(t, at) { cue(t, at, 'whoosh', { gain: .5 }); cue(t, at + .22, 'thud'); t.fromTo(hero, { y: 5, o: 0 }, { y: 0, o: 1, duration: .6, ease: 'bounce.out', immediateRender: false }, at).fromTo(hero, { r: -200 }, { r: 0, duration: .75, ease: 'power3.out', immediateRender: false }, at); }
@@ -259,7 +259,7 @@ function flip(i = S.cur) {
 }
 function walkout(i) {
   const c = S.cs[i], f = S.o.info(c), t = run(gsap.timeline()), L = f.title ? ['title', 'flag', 'lane', 'logo'] : ['flag', 'lane', 'logo'], T0 = 2.25, ST = .85, out = T0 + L.length * ST;
-  cue(t, 0, 'dash', { gain: .7 }); cue(t, .56, 'boom'); cue(t, .7, 'fire'); L.forEach((_, j) => cue(t, T0 + j * ST, 'beat' + (j + 4 - L.length))); cue(t, out - .05, 'dash'); cue(t, out + .74, 'boom', { gain: .8 }); cue(t, out + .9, 'spin');
+  t.add(() => music(null, { fade: .5 }), 0); cue(t, 0, 'dash', { gain: .7 }); cue(t, .56, 'boom'); cue(t, .7, 'fire'); L.forEach((_, j) => cue(t, T0 + j * ST, 'beat' + (j + 4 - L.length))); cue(t, out - .05, 'dash'); cue(t, out + .74, 'boom', { gain: .8 }); cue(t, out + .9, 'spin');
   t.to(hero, { s: 1.1, duration: .25 }, 0).to(white(), { opacity: 1, duration: .3, ease: 'power2.in' }, 0).to(view, { z: HERO.z + 4, y: HERO.y, ty: HERO.y, duration: .55, ease: 'power3.in' }, .1); flash(t, .4, .2, .9);
   t.add(() => { show('tun'); hero.o = 0; paint(['line'], S.col.ln); paint(['side'], S.col.p2); blankScr(); w.scr.scale.setScalar(1); Object.assign(view, { x: 0, y: 2.5, ty: 2.5, z: 13, roll: 0 }); fire('fire'); fire('smoke'); }, .62)
     .to(view, { z: 9.5, duration: 1.05, ease: 'none' }, .63).to(view, { z: -6, duration: T0 + .15 - 1.68, ease: 'power2.inOut' }, 1.68).to(view, { z: END + 24, duration: L.length * ST, ease: 'none' }, T0 + .15).fromTo(view, { shake: .06 }, { shake: 0, duration: .9, immediateRender: false }, .7);
@@ -310,7 +310,7 @@ function vivid(im) {
 }
 const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); S.o.close(); } };
 
-export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
+export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
 // Dựng lớp HTML và cảnh 3D một lần; vẽ thử đủ ba cảnh để shader và ảnh nạp xong trước khi mở Pack, nhờ vậy lúc diễn không khựng
 export function build() {
   if (el) return;
@@ -330,7 +330,7 @@ export function build() {
 const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());
 export function play(o) {
   close();
-  build(); snd(); wake(); prepare().then(() => { if (!el.hidden && S.o === o) hum(); });
+  build(); snd(); wake(); music('wait'); prepare().then(() => { if (!el.hidden && S.o === o) hum(); });
   S = { o, cs: o.cs, f: o.cs.map(() => false), cur: 0, torn: false, q: {}, scene: '', led: null, h3: $('.h3'), th: $('.oths'), say: $('.osay') };
   S.say.textContent = ''; S.th.innerHTML = ''; $('.oph h2').textContent = o.title; o.cs.forEach(c => { const i = o.info(c); pic(i.logo); pic(i.laneIcon); });
   const u = `img/packs/${o.type.toLowerCase()}.webp`; $('.opk').innerHTML = `${o.pack}<i class="pkw" style="--m:url(${u})"></i><i class="pkm" style="--m:url(${u})"><i class="pks"></i></i>`;

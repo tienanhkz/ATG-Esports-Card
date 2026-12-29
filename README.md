@@ -4,7 +4,7 @@
 - `python tools/add_photo.py <tên hoặc mã tuyển thủ> <ảnh>`: thêm ảnh thẻ (tự làm nét ảnh nhỏ, tách nền, cắt tới ngang ngực). Thêm `--phu` cho ảnh xám phía sau, `--xoa` để bỏ ảnh. Ảnh nằm ở `site/img/players/`, chưa có ảnh thì thẻ hiện hình áo đấu.
 - `node tools/check.mjs`: kiểm luật và mô phỏng kinh tế.
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
-- Giữ nguyên `?v=dev` ở `index.html` và `ui.js`: lúc đăng web, workflow tự thay bằng mã commit để người chơi nhận bản mới ngay.
+- Giữ nguyên `?v=dev` ở `index.html` và các file JS: lúc đăng web, workflow tự thay bằng mã commit để người chơi nhận bản mới ngay.
 - Màu hạng dùng chung là biến `--k` của `.r0`–`.r7` trong `style.css` (thanh tỷ lệ Pack, Album, bảng nguyên liệu).
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage.
 
@@ -15,6 +15,8 @@
 - Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Biểu tượng Liên Quân vẽ bằng nét vector ngay trong đó (theo ảnh Tiến Anh gửi 29/12/2026), bản quyền của Garena/Tencent.
 - Tiếng ở `site/sound.js`: tự tổng hợp bằng Web Audio, không có file âm thanh. Công thức từng tiếng ở `R`, độ to ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
 - Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
+
+- Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
 ## Nguồn ảnh tuyển thủ
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).

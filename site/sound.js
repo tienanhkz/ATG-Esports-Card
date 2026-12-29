@@ -1,4 +1,5 @@
-// Tiếng cho màn mở thẻ. Tự tổng hợp bằng Web Audio, không có file âm thanh nào: dựng sẵn từng tiếng lúc rảnh rồi phát lại.
+// Tiếng cho màn mở thẻ. Tự tổng hợp bằng Web Audio, không có file âm thanh nào: dựng sẵn từng tiếng lúc rảnh rồi phát lại. Nhạc nền ở music.js.
+import { compose, FROM } from './music.js?v=dev';
 const SR = 44100, KEY = 'atg-card-muted', BUF = {}, live = new Set();
 let ctx, out, ready, muted = false, quiet = false;
 try { muted = localStorage.getItem(KEY) === '1'; } catch {}
@@ -49,7 +50,7 @@ export const render = async n => { const [d, wet, f] = R[n], a = new OfflineAudi
   if (n !== 'hum') for (const c of [0, 1]) { const x = B.getChannelData(c); for (let i = 0; i < m; i++) x[x.length - 1 - i] *= i / m; } // vuốt đuôi cho khỏi lụp bụp
   return B; };
 export const names = Object.keys(R);
-export const prepare = () => ready ||= (async () => { for (const n of names) BUF[n] = await render(n); })().catch(e => console.warn('Không dựng được âm thanh', e));
+export const prepare = () => ready ||= (async () => { for (const n of names) BUF[n] = await render(n); for (const n of ['wait', 'stage']) { BUF[n] = await compose(n); if (want?.name === n && !bed) music(n); } })().catch(e => console.warn('Không dựng được âm thanh', e));
 const LEVEL = { hum: .14, tap: .5, charge: .85, boom: .52, whoosh: 1.7, thud: .7, flip: .8, card0: .8, card1: .8, card2: .85, fire: .8, dash: .95, spin: 1.5, win: .8, crowd: 2.1, sparks: 1.1 }, BEAT = .62;
 // Đầu ra: nén rồi bo đỉnh, nhiều tiếng chồng nhau cũng không rè
 export function master(c) {
@@ -68,6 +69,13 @@ export function sfx(n, { gain = 1, loop = false } = {}) {
   if (muted || quiet || !ctx || !BUF[n]) return; const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = BUF[n]; s.loop = loop; g.gain.value = (LEVEL[n] ?? BEAT) * gain; s.connect(g).connect(out); s.start(); const v = { s, g, n }; live.add(v); s.onended = () => live.delete(v);
 }
 export function stop(d = .12) { if (!ctx) return; for (const v of live) { v.g.gain.setTargetAtTime(0, ctx.currentTime, d / 3); v.s.stop(ctx.currentTime + d * 2); } live.clear(); }
+// Nhạc nền chạy riêng, stop() của tiếng hiệu ứng không đụng tới. want nhớ đoạn cần phát để vào tiếp khi dựng xong hoặc bật tiếng lại
+const BED = .5; let want = null, bed = null;
+const lift = (d = .3) => { if (!bed) return; const { s, g } = bed, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, d / 3); s.stop(t + d * 2); bed = null; };
+export function music(name, { delay = 0, chorus = false, fade = .3 } = {}) {
+  want = name && { name }; lift(fade); if (!name || muted || !ctx || !BUF[name]) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + delay; s.buffer = BUF[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BED, t + (delay || name === 'wait' ? .25 : .02)); s.connect(g).connect(out); s.start(t, chorus ? FROM.chorus : 0); bed = { s, g };
+}
 export const hush = f => { quiet = true; try { f(); } finally { quiet = false; } }; // tua phim: không để mọi tiếng nổ cùng lúc
 export const isMuted = () => muted;
-export function setMuted(v) { muted = v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch {} if (v) stop(); else wake(); }
+export function setMuted(v) { muted = v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch {} if (v) { stop(); lift(.12); } else { wake(); if (want) music(want.name); } }
