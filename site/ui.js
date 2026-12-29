@@ -7,7 +7,7 @@ const SLOTS = [...LANES, 'COA'];
 const TABS = { squad: 'Đội hình', pred: 'Dự đoán', pack: 'Pack', inv: 'Kho thẻ', market: 'Chợ', album: 'Album', admin: 'Admin' };
 const PK = { Champion: '2 thẻ thường + 1 thẻ VIP nhà vô địch AIC 2026', Basic: 'Tuyển thủ ngẫu nhiên', Premium: 'Tăng tỷ lệ thẻ cấp cao', Position: 'Theo vị trí bạn chọn', Club: 'Theo CLB bạn chọn', Coach: 'Thẻ Huấn luyện viên', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Tỷ lệ thẻ cấp cao lớn nhất' };
 const RC = ['#8d9299', '#c08a5c', '#dfe5ea', '#4aa3e0', '#ffe15a'];
-let OP = null; // gói đang mở
+let OP = null; // các thẻ của Pack vừa mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', sel: '', sr: '0', sn: 1, sp: '' }; // tab con và form bán
 let st, tab = 'squad', F = { q: '', club: '', lane: '', r: '', sort: 'price' }, choice = { Position: 'JGL', Club: 'SGP' }, evoSel = [];
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
@@ -240,22 +240,24 @@ function heroModal(id) {
   modal(`<div class="row end"><h2>${m.a} gặp ${m.b}</h2><b id="hc">${p.heroes.length}/${st.cfg.maxHeroes} tướng</b></div><input id="hq" placeholder="Tìm tướng" style="width:100%"><div class="hs">${Object.entries(DATA.heroes).sort((a, b) => a[1].n.localeCompare(b[1].n, 'vi')).map(([h, x]) => `<button class="${p.heroes.includes(h) ? 'on' : ''}" data-a="hero" data-v="${id}|${h}" data-n="${esc(x.n.toLowerCase())}"><img src="img/heroes/${h}.webp" alt=""><span>${esc(x.n)}</span></button>`).join('')}</div><button class="pri" data-a="close" style="width:100%">Xong</button>`);
 }
 const reveal = c => modal(`<h2 style="text-align:center">Tiến hóa thành công</h2><div class="rev one"><div style="--i:0">${card(c, '', 'Mới')}</div></div><div class="row" style="justify-content:center"><button data-a="close">Đóng</button></div>`);
-// Mở Pack: xé gói → 3 thẻ úp → lật từng thẻ hoặc Lật nhanh → So với đội hình. Kết quả đã chốt lúc mở, lật chỉ là hiển thị.
-const BACK = '<div class="cback"><b>ATG</b><small>ESPORTS CARD</small></div>';
-function openModal(just = []) {
-  const { cs, type } = OP, k = OP.f.filter(Boolean).length, left = 3 - k, own = st.packs[type] || 0, price = st.cfg.packs[type].price;
-  const again = own ? `<button data-a="open" data-v="${type}">Mở tiếp (còn ${own})</button>` : type !== 'Event' && st.coin >= price ? `<button data-a="open" data-v="${type}">Mua thêm ${price} Coin</button>` : '';
-  modal(`<div class="opn ${OP.torn ? 'torn' : ''}"><div class="row end"><h2>Mở ${type} Pack</h2><b class="ctr num">${k} / 3</b></div>
-${OP.torn ? '' : `<div class="tear" aria-hidden="true">${packArt(type, 't1')}${packArt(type, 't2')}</div>`}
-<div class="flips">${cs.map((c, i) => `<div class="flip ${OP.f[i] && !just.includes(i) ? 'on' : ''} ${c.r >= 3 ? 'hi' : ''}" style="--i:${i}" ${OP.f[i] ? '' : `role="button" tabindex="0" data-a="flip" data-v="${i}" aria-label="Lật thẻ ${i + 1}"`}><div class="fi"><div class="fb">${BACK}</div><div class="ff">${card(c, '', c.isNew ? 'Mới' : '')}</div></div></div>`).join('')}</div>
-<div class="row opb">${left ? `<button data-a="flipall">Lật nhanh (${left})</button><button class="pri" data-a="flipnext">Lật thẻ tiếp</button>` : `${again}<button class="pri" data-a="cmp">So với đội hình</button>`}</div></div>`);
-  OP.torn = true;
-  if (just.length) setTimeout(() => just.forEach(i => document.querySelector(`.flip[style="--i:${i}"]`)?.classList.add('on')), 30);
+// Mở Pack: màn 3D ở open.js. Kết quả đã chốt lúc mở, lật chỉ là hiển thị.
+const back = c => `<div class="card r${c.r}${player(c.pid).vip ? ' vip' : ''}"><svg class="cf" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardrear"/></svg></div>`;
+const about = c => {
+  const p = player(c.pid), k = DATA.clubs[p.club], co = p.lane === 'COA', ovr = Core.ovr(c), rank = RANKS[c.r];
+  return { ovr, rank, region: k.region, regionName: REG[k.region] || k.region, lane: co ? 'HLV' : LV[p.lane], laneIcon: co ? '' : `img/lanes/${LI[p.lane]}.png`, logo: k.logo, club: k.name,
+    stats: co ? null : Core.stats(c, st.cfg).map((v, i) => [STN[i], v]), note: ['CỘNG VÀO OVR ĐỘI', '+' + f1(ovr * st.cfg.coachPct / 100)],
+    title: p.vip ? [p.vip, p.fmvp ? 'FMVP' : 'VÔ ĐỊCH'] : null, say: `${p.name}, hạng ${rank}, OVR ${ovr}${c.isNew ? ', thẻ mới' : ''}` };
+};
+const again = type => { const own = st.packs[type] || 0, price = st.cfg.packs[type].price; return own ? `<button data-a="open" data-v="${type}">Mở tiếp (còn ${own})</button>` : type !== 'Event' && st.coin >= price ? `<button data-a="open" data-v="${type}">Mua thêm ${price} Coin</button>` : ''; };
+const stageJs = () => import('./open.js');
+function showPack(type, cs) {
+  OP = cs;
+  stageJs().then(m => m.play({ type, cs, title: `${type} Pack`, pack: packArt(type), back, info: about, card: (c, small) => card(c, '', !small && c.isNew ? 'Mới' : ''), rate: c => (player(c.pid).vip ? 1e3 : 0) + c.r * 100 + Core.ovr(c), done: () => `${again(type)}<button class="pri" data-a="cmp">So với đội hình</button>`, close: A.close }))
+    .catch(e => { console.error(e); modal(`<h2>${type} Pack</h2><div class="rev">${cs.map((c, i) => `<div style="--i:${i}">${card(c, '', c.isNew ? 'Mới' : '')}</div>`).join('')}</div><div class="row opb">${again(type)}<button class="pri" data-a="cmp">So với đội hình</button></div>`); });
 }
-function flip(is) { is = is.filter(i => !OP.f[i]); if (!is.length) return; is.forEach(i => OP.f[i] = true); openModal(is); }
 function cmpModal() {
   const t = Core.team(st);
-  modal(`<div class="row end"><h2>So với đội hình</h2><span class="dim">OVR đội hiện tại <b>${f1(t.ovr)}</b></span></div><div class="cmpl"><div class="cmh dim"><span>Thẻ mới</span><span></span><span>Đang dùng</span></div>${OP.cs.map(c => {
+  modal(`<div class="row end"><h2>So với đội hình</h2><span class="dim">OVR đội hiện tại <b>${f1(t.ovr)}</b></span></div><div class="cmpl"><div class="cmh dim"><span>Thẻ mới</span><span></span><span>Đang dùng</span></div>${OP.map(c => {
     const l = player(c.pid).lane, cur = curOf(l), live = st.cards.find(x => x.id === c.id), d = Core.ovr(c) - (cur ? Core.ovr(cur) : 0), on = cur && cur.id === c.id;
     const nt = l === 'COA' ? t.base + Core.ovr(c) * st.cfg.coachPct / 100 : t.ovr + (Core.ovr(c) - (cur ? Core.ovr(cur) : 0)) / 5;
     return `<div class="cmp"><div class="cw">${card(c)}</div><div class="cmid"><div class="dim">${LV[l]}</div><b class="dl ${on ? 'dim' : d > 0 ? 'ok' : d < 0 ? 'bad' : 'dim'}">${on ? 'Đang dùng' : `${d > 0 ? '+' : ''}${d} OVR`}</b>${on ? '' : `<div class="dim">Đội: ${f1(t.ovr)} → <b class="${nt > t.ovr ? 'ok' : nt < t.ovr ? 'bad' : ''}">${f1(nt)}</b></div><button class="${d > 0 ? 'pri' : ''}" data-a="use2" data-v="${c.id}" ${live ? '' : 'disabled'}>Đưa vào đội hình</button>`}</div><div class="cw">${cur && !on ? card(cur) : `<div class="empty sm">${on ? '' : 'Trống'}</div>`}</div></div>`;
@@ -265,12 +267,9 @@ const A = {
   tab: v => { tab = v; close(); render(); scrollTo(0, 0); },
   u: v => { const [k, x] = v.split('|'); U[k] = x; if (k === 'sk' || k === 'sel' || k === 'sr') { U.sn = 1; U.sp = ''; } render(); },
   go: v => { const [mk, kind, x] = v.split('|'); tab = 'market'; U.mk = mk; if (mk === 'buy') { U.mb = kind; U.sr = x; } else { U.sk = kind; if (kind === 'mat') U.sr = x; else U.sel = x; U.sn = 1; U.sp = ''; } close(); render(); scrollTo(0, 0); },
-  close: () => { close(); render(); },
-  open: v => { const cs = Core.openPack(st, v, choice[v]); render(); OP = { cs, type: v, f: [false, false, false], torn: false }; openModal(); },
-  flip: v => flip([+v]),
-  flipnext: () => flip([OP.f.indexOf(false)]),
-  flipall: () => flip([0, 1, 2]),
-  cmp: cmpModal,
+  close: () => { close(); if ($('#op')) stageJs().then(m => m.close()); render(); },
+  open: v => { const cs = Core.openPack(st, v, choice[v]); render(); showPack(v, cs); },
+  cmp: () => { stageJs().then(m => m.close()); cmpModal(); },
   use2: v => { Core.setSquad(st, +v); render(); cmpModal(); toast('Đã vào đội hình'); },
   odds: n => { const P = st.cfg.packs[n]; modal(`<div class="row end"><h2>Tỷ lệ ${n} Pack</h2><button data-a="close">Đóng</button></div><div class="oddm"><div class="pkbig">${packArt(n)}</div><div><table><tr><th>Hạng<th class="n">Tỷ lệ mỗi thẻ<th class="n">OVR gốc</tr>${P.odds.map((o, i) => `<tr><td><span class="rd r${i}"></span><b>${RANKS[i]}</b><td class="n num">${o}%<td class="n num dim">${Core.lo(i)}–${Core.lo(i) + 5}</tr>`).join('')}</table><p class="dim mt" style="margin-top:12px">${P.vip ? '2 thẻ đầu' : '3 thẻ, mỗi thẻ'} quay hạng độc lập. ${P.vip ? `Thẻ thứ ba chắc chắn là 1 trong ${DATA.vips.length} tuyển thủ Tenacity bản VIP (chia đều), hạng ${RANKS[Core.VIP_R]}, OVR gốc ${Core.lo(Core.VIP_R)}–${Core.lo(Core.VIP_R) + 5}, SRY (FMVP) luôn ${Core.lo(Core.VIP_R) + 5}.` : n === 'Coach' ? 'Chỉ ra thẻ Coach.' : 'Tuyển thủ có hạng sàn cao hơn hạng quay ra thì không rút được.'} Giá ${P.price ? P.price + ' Coin' : 'không bán'}. Quick Sell kỳ vọng ${Core.packEV(st.cfg, n).toFixed(1)} Coin.</p></div></div>`); },
   slot: l => modal(`<div class="row end"><h2>Chọn ${LV[l]}</h2><button data-a="close">Đóng</button></div><div class="grid">${stacks().filter(x => player(x.pid).lane === l).map(x => card(pickOne(x), `data-a="use" data-v="${pickOne(x).id}"`, x.cs.some(c => Core.inSquad(st, c)) ? 'Đang dùng' : '')).join('') || (l === 'COA' ? '<p>Chưa có thẻ Coach. Mở Coach Pack ở tab Pack.</p>' : '')}</div>`),
@@ -350,6 +349,8 @@ function loadLive() {
   }).catch(e => { LIVE_ERR.e = e.message; render(); });
 }
 A.reload = loadLive;
+if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
+addEventListener('load', () => (globalThis.requestIdleCallback || setTimeout)(() => stageJs().then(m => m.build()).catch(() => {}))); // dựng sẵn màn mở thẻ
 newDay();
 loadLive();
 // Để mở qua nửa đêm vẫn sang ngày mới

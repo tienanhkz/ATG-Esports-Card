@@ -6,6 +6,13 @@
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage.
 
+## Màn mở thẻ (`site/open.js`)
+- Nhịp phim theo FC Online: hầm neon chứa Pack → chớp sáng → sân khấu, lật từng thẻ. Thẻ hạng A trở lên và thẻ VIP đi qua hầm tối hé dần khu vực, vị trí, CLB rồi mới hiện (ngưỡng `HIGH`). Không dùng hình hay âm thanh của FC Online.
+- Cảnh vẽ bằng Three.js (MIT), nhịp bằng GSAP (giấy phép miễn phí), gói chung trong `site/lib/fx.js`; dựng lại theo lệnh ở đầu `tools/fx-lib.js`.
+- Tự đo tốc độ và hạ chất lượng theo 4 bậc. Trình duyệt tắt tăng tốc phần cứng thì vào thẳng bản nhẹ; không có WebGL hoặc máy bật giảm chuyển động thì lật thẻ đơn giản.
+- Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Logo AOV `site/img/aov.webp` lấy từ Liquipedia Commons, bản quyền của Garena/Tencent.
+- Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
+
 ## Nguồn ảnh tuyển thủ
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
 

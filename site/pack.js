@@ -1,5 +1,5 @@
 // Bao bì Pack: ảnh túi foil img/packs/<loại>.webp (khung 626×1060) + chữ ATG đặt chồng bằng SVG.
-globalThis.packArt = (type, cls = '') => `<svg class="pack ${cls}" viewBox="0 0 626 1060" aria-hidden="true">
+globalThis.packArt = type => `<svg class="pack" viewBox="0 0 626 1060" aria-hidden="true">
 <image href="img/packs/${type.toLowerCase()}.webp" width="626" height="1060"/>
 <g class="pktx"><text x="313" y="172" text-anchor="middle" font-size="34">ATG ESPORTS CARD</text>
 <image href="img/atg.webp" x="92" y="436" width="168" height="168" style="clip-path:circle(50%)"/>

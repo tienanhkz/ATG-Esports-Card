@@ -36,6 +36,19 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
 <path fill="url(#hatch)" d="M150 66H415L430 80H150Z"/>
 <path fill="none" style="stroke:var(--ln)" stroke-width="1.5" opacity=".55" d="M150 84H415L437 102H640L662 84H880"/>
 </symbol>
+<symbol id="cardrear" viewBox="0 0 1024 1536">
+<path style="fill:var(--trim)" d="M128 27H430L452 45H625L648 27H900L1000 127V800L984 816V1392L880 1510H593L576 1493H128L23 1388V1012L39 996V118Z"/>
+<path style="fill:var(--p0)" d="M134 41H426L448 59H629L652 41H894L986 133V794L970 810V1386L874 1496H599L582 1479H134L37 1382V1018L53 1002V124Z"/>
+<path fill="#111114" stroke="#ffd23f" stroke-width="2" d="M144 58H420L442 76H635L658 58H888L970 140V788L954 804V1378L866 1480H606L589 1463H140L51 1374V1024L67 1008V136Z"/>
+<path fill="#ffd23f" opacity=".1" d="M512 150L960 768 512 1386 64 768Z"/><path fill="#111114" d="M512 262L874 768 512 1274 150 768Z"/>
+<path fill="none" stroke="#ffd23f" stroke-width="5" opacity=".9" d="M512 262L874 768 512 1274 150 768Z"/><path fill="none" stroke="#ffd23f" stroke-width="2" opacity=".45" d="M512 206L916 768 512 1330 108 768Z"/>
+<path fill="url(#hatch)" d="M67 136L144 58H420L67 540ZM954 804V1378L866 1480H606L954 1000Z"/>
+<path fill="#ffd23f" d="M512 330L530 366 512 402 494 366ZM512 1134L530 1170 512 1206 494 1170Z"/>
+<rect x="60" y="560" width="904" height="416" fill="#111114"/><path fill="#ffd23f" d="M60 556H964V562H60ZM60 974H964V980H60Z"/>
+<image href="img/aov.webp" x="152" y="598" width="720" height="340"/>
+<path fill="url(#gShade)" d="M144 58H420L442 76H635L658 58H888L970 140V788L954 804V1378L866 1480H606L589 1463H140L51 1374V1024L67 1008V136Z"/>
+</symbol>
+<symbol id="cardwhite" viewBox="0 0 1024 1536"><path fill="#fff" d="M128 27H430L452 45H625L648 27H900L1000 127V800L984 816V1392L880 1510H593L576 1493H128L23 1388V1012L39 996V118Z"/></symbol>
 <symbol id="cardfront" viewBox="0 0 1024 1536">
 <path style="fill:var(--p0)" opacity=".93" d="M92 88H300L345 133V275L302 318H92Z"/>
 <path fill="url(#hatch)" d="M76 136L92 124V304L76 316Z"/>
