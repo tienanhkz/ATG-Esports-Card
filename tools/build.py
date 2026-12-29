@@ -78,7 +78,8 @@ for p in players+vips:  # ảnh tuyển thủ do tools/add_photo.py tạo
         if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
 CRED=f'{S}/img/players/credits.json'
 for k,v in (json.load(open(CRED,encoding='utf8')) if os.path.exists(CRED) else {}).items():
-    next(p for p in players+vips if p['id']==k)['src']=v
+    p=next(p for p in players+vips if p['id']==k); p['src']=v
+    if 'ĐTDV' in v: p['photo']=2 # chân dung cắt từ bảng cấm chọn, vai bị cắt thẳng: thẻ làm mờ mép vai (.pp.bust)
 dates=sorted({m['date'] for m in ms}); used=sorted({h for p in picks.values() for h in p})
 heroes={}
 for h in used:
