@@ -25,11 +25,11 @@
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
 - Mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
-- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Hạng SS, OVR gốc 110 + nửa số cúp (tối đa 115). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: BronzeV, ĐạtKòiii.
+- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Hạng SS, OVR gốc 110 + nửa số cúp (tối đa 115). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: HLV Davi (BOOM).
 - Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
 
 ## Nguồn ảnh tuyển thủ
-120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
+Ảnh HLV lấy từ cảnh quay có hiện tên trong live. 120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
 
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
 
