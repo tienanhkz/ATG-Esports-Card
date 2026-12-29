@@ -8,10 +8,10 @@ d=json.load(open(R+'data/esports.json',encoding='utf8')); H={h['slug']:h for h i
 # Repo ATG đổi mã BOOM thành BME; game giữ BOOM vì mã nằm trong id thẻ của save cũ
 for t in d['teams']: t['code']={'BME':'BOOM'}.get(t['code'],t['code'])
 LANES=['DSL','JGL','MID','ADL','SUP']
-# Đội hình đá chính: vsgg.com/news/19930
+# Đội hình đá chính: vsgg.com/news/19930; RRQ và Flash theo chuyển nhượng 09/2026 (Maris, Gray về RRQ, Bridget về Flash)
 ROSTER={'SGP':'Nolan Yuu Fish Shin Khoa','FPL':'VIT ThanhDuy Sleepy Sindhu TheKhang','BOOM':'Emper Anne Failure DucTiep Tama',
-'BOX':'TriNguyen 08QT Peak Ciara Mapu','FPT':'HuyHoang Julius Maris BeTroc Yutan','GAM':'Kuga Yiuling Aliyah TienPhat PhuHoang',
-'TS':'Acacia Kaisa Boka TNhan Tlinhhh','1S':'Libr4 Stark Zet Sea Spiris','RRQ':'TKien Yang Tack4 Triet Karl'}
+'BOX':'TriNguyen 08QT Peak Ciara Mapu','FPT':'HuyHoang Julius Bridget BeTroc Yutan','GAM':'Kuga Yiuling Aliyah TienPhat PhuHoang',
+'TS':'Acacia Kaisa Boka TNhan Tlinhhh','1S':'Libr4 Stark Zet Sea Spiris','RRQ':'TKien Gray Maris Triet Karl'}
 teams={t['code']:t for t in d['teams']}; tid={t['id']:t['code'] for t in d['teams']}
 ms=[m for m in d['matches'] if m['tid']==1]; mid={m['id']:m for m in ms}
 games={m:[] for m in mid}; picks={}; wr={}
