@@ -45,6 +45,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite, Champion, Legend 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin: thẻ thứ ba có 15% (`top`) nổ ra bản VIP, Legends, còn lại là thẻ thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach.
+- Tab Nâng cấp gom nâng cấp, tiến hóa và phân rã (chọn nhiều thẻ một lượt). Đội hình nhận lúc đầu là thẻ thường, bán và phân rã được khi không còn trong đội hình.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
 - Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
 - Hình nguyên liệu tám bậc vẽ bằng SVG ở `site/mat.js`, gọi `matArt(bậc)`.

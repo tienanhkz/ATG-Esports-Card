@@ -77,7 +77,6 @@ const rollBase = r => lo(r) + Math.floor(rnd() * 6);
 
 function newCard(st, pid, r, o = {}) {
   const c = { id: st.seq++, pid, r, b: o.b ?? rollBase(r), u: o.u ?? 0 };
-  if (o.starter) c.starter = true;
   st.cards.push(c); seen(st, c);
   return c;
 }
@@ -105,7 +104,7 @@ function newGame() {
     market: [], history: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
     stat: { packs: 0, evolved: 0, upgraded: 0, decomposed: 0, predCoin: 0, heroHit: 0, heroTry: 0, winHit: 0, winTry: 0, sold: 0 } };
   coin(st, st.cfg.startCoin, 'Vốn ban đầu');
-  for (const l of LANES) st.squad[l] = newCard(st, pick(DATA.players.filter(p => p.lane === l && !floorOf(st, p.id))).id, 0, { starter: true }).id;
+  for (const l of LANES) st.squad[l] = newCard(st, pick(DATA.players.filter(p => p.lane === l && !floorOf(st, p.id))).id, 0).id;
   stockMarket(st, 26);
   log(st, 'Nhận đội hình tân thủ và 1 Basic Pack điểm danh');
   return st;
@@ -149,7 +148,7 @@ function openPack(st, type, choice) {
 /* Kho thẻ */
 const inSquad = (st, c) => Object.values(st.squad).includes(c.id);
 const listed = (st, c) => st.market.some(m => m.cid === c.id);
-const free = (st, c) => !c.starter && !c.lock && !inSquad(st, c) && !listed(st, c);
+const free = (st, c) => !c.lock && !inSquad(st, c) && !listed(st, c);
 const card = (st, id) => st.cards.find(c => c.id === id) || fail('Không tìm thấy thẻ');
 function drop(st, c) { st.cards.splice(st.cards.indexOf(c), 1); }
 const upCost = c => c.u + 1; // D+0 → D+1 tốn 1, D+4 → D+5 tốn 5; tổng lên +5 là 15
@@ -167,7 +166,7 @@ function evoPreview(st, ids) {
   const cs = [...new Set(ids)].map(id => card(st, id));
   if (cs.length !== 3) return { err: 'Chọn đủ 3 thẻ khác nhau' };
   const r = cs[0].r, coach = isCoach(cs[0]);
-  if (cs.some(c => !free(st, c))) return { err: 'Thẻ tân thủ, đang dùng, đang bán hoặc bị khóa không ghép được' };
+  if (cs.some(c => !free(st, c))) return { err: 'Thẻ đang dùng, đang bán hoặc bị khóa không ghép được' };
   const top = [...new Set(cs.filter(isVip).map(c => c.pid))]; // có thẻ đặc biệt thì kết quả luôn là thẻ đó, hai thẻ thường làm nguyên liệu
   if (top.length > 1) return { err: 'Mỗi lần chỉ ghép được một thẻ VIP hoặc Legends, trừ khi trùng người' };
   if (cs.some(c => c.r !== r)) return { err: 'Ba thẻ phải cùng hạng' };
