@@ -18,9 +18,20 @@
 
 - Hầm hé thông tin: cổng đá khắc `crest`, vách ô thoi và xoáy sáng vẽ bằng shader, màu theo hạng thẻ đặt ở `dye()`; bảng thông tin vẽ ở `teaser()`.
 - Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
-- Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
+- Nhạc AIC 2026 (E.P.I.C LIVES ON): nhúng trình phát YouTube chính thức (`AIC` trong `open.js`), chỉ hiện từ 1000×600 trở lên; không chép file nhạc vào repo vì có bản quyền.
+- Nhạc nền ở `site/music.js` (khi không phát nhạc AIC): tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
+
+## Thẻ theo mùa và Legends
+- Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.
+- Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
+- Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
+- Mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
+- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Hạng SS, OVR gốc 110 + nửa số cúp (tối đa 115). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: BronzeV, ĐạtKòiii.
+- Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
 
 ## Nguồn ảnh tuyển thủ
+120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
+
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
 
 Ảnh BOOM, BOX, FPL, Fish (SGP) và Tenacity lấy từ bộ "ATG - Ảnh tuyển thủ AIC 2026" trên Google Drive của ATG (ảnh gốc của Garena RoV Thailand, FPT Play; cần xin phép khi phát hành chính thức). PNG đã tách nền sẵn thì `add_photo.py` dùng nguyên khung.

@@ -71,6 +71,14 @@ const vc=st.cards.at(-1); T(()=>C.quickSell(st,vc.id)); T(()=>C.list(st,vc.id,50
 st.coin=1e6; const seen={}; for(let i=0;i<300;i++){const c=C.openPack(st,'Champion')[2]; seen[c.pid]=(seen[c.pid]||0)+1; if(C.player(c.pid).fmvp) assert.equal(c.b,105); assert(c.b>=100&&c.b<=105)} assert.equal(Object.keys(seen).length,5); assert(!st.ach.Tenacity);
 for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.openPack(st,t).every(c=>!C.isVip(c))); assert(st.market.every(m=>!m.pid||!C.player(m.pid).vip));
 const v3=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)).slice(0,3); v3.forEach(c=>c.u=5); assert(C.evoPreview(st,v3.map(c=>c.id)).err.includes('VIP')); assert.equal(C.decompose(st,v3[0].id),6);
+// thẻ theo mùa: Season Pack đúng mùa đã chọn, Pack thường chỉ ra mùa hiện tại, thưởng bộ tính riêng từng mùa
+{ const t=C.newGame(); t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Season',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Season','X'),'mùa');
+  for(const k of ['Basic','Elite','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k).every(c=>!C.player(c.pid).ss&&!C.player(c.pid).leg));
+  assert(t.ach['Saigon Phantom Xuân 2025']&&t.ach['DSL Đông 2025']); assert.equal(DATA.past.length,144); for(const p of DATA.past) if(p.s) assert.equal(p.s.reduce((a,b)=>a+b),300,p.id);
+  // Legends: chỉ ra ở thẻ thứ ba của Legend Pack, hạng SS, OVR gốc theo số cúp, không bán, không tiến hóa
+  const got=new Set(); for(let i=0;i<300;i++){const o=C.openPack(t,'Legend'),c=o[2],p=C.player(c.pid); assert(p.leg&&c.r===6&&c.b===110+Math.min(5,Math.floor(p.cup/2))&&!C.player(o[0].pid).leg); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
+  const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,115); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
+  C.redeem(t,'LEGENDS'); C.redeem(t,'MUACU'); assert.equal(t.packs.Legend,1); }
 console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;

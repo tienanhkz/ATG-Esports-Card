@@ -1,5 +1,5 @@
 // Khung thẻ vẽ theo mẫu thẻ NUNU (toạ độ pixel của ảnh mẫu 1024×1536).
-// Màu lấy từ biến CSS của từng Rank (--p0 --p1 --p2 --ln --trim), xem style.css.
+// Màu lấy từ biến CSS của từng Rank (--p0 --p1 --p2 --ln --trim), xem card.css.
 // Lớp VIP phủ thêm lên khung thường: tia sáng, vòng nguyệt quế, vương miện, viền vàng đôi
 function VIP() {
   const P = (r, a) => [512 + r * Math.cos(a), 600 + r * Math.sin(a)].map(n => n.toFixed(0)).join(' ');
@@ -16,6 +16,18 @@ function VIP() {
 <path style="fill:var(--p0)" stroke="url(#gGold)" stroke-width="4" d="M75 462H292L318 488V562L292 588H75Z"/>
 <path fill="url(#gGold)" d="M954 830L880 900V914L954 846ZM954 866L904 912V926L954 882ZM67 700L118 752V738L67 684Z"/>
 </symbol>`;
+}
+// Hoa văn theo mùa: xuân là cánh hoa, đông là bông tuyết. Thẻ Legends: biểu tượng Liên Quân lớn giữa quầng sáng và tàn lửa
+function THEME() {
+  const spot = i => [110 + (i * 331) % 800, 170 + (i * 197) % 700], deg = i => (i * 67) % 360;
+  const petal = Array.from({ length: 16 }, (_, i) => { const [x, y] = spot(i); return `<path transform="translate(${x} ${y}) rotate(${deg(i)}) scale(${(1.1 + i % 4 * .45).toFixed(2)})" d="M0 0C16 -22 44 -20 52 -4L44 2L52 8C42 22 14 20 0 0Z" opacity="${(.3 + i % 3 * .18).toFixed(2)}"/>`; }).join('');
+  const arm = [0, 60, 120, 180, 240, 300].map(a => `<path transform="rotate(${a})" d="M0 0V-46M0 -20L-13 -33M0 -20L13 -33M0 -34L-8 -42M0 -34L8 -42"/>`).join('');
+  const flake = Array.from({ length: 13 }, (_, i) => { const [x, y] = spot(i); return `<g transform="translate(${x} ${y}) rotate(${deg(i)}) scale(${(.55 + i % 4 * .3).toFixed(2)})" opacity="${(.3 + i % 3 * .2).toFixed(2)}">${arm}</g>`; }).join('');
+  const P = (r, a) => [512 + r * Math.cos(a), 560 + r * Math.sin(a)].map(n => n.toFixed(0)).join(' '), ray = Array.from({ length: 48 }, (_, i) => { const a = i * Math.PI / 24, w = [.012, .03, .018][i % 3]; return `<path d="M${P(330, a)}L${P(1100, a - w)}L${P(1100, a + w)}Z"/>`; }).join('');
+  const ember = Array.from({ length: 40 }, (_, i) => { const [x, y] = spot(i * 3 + 1), r = 2 + i % 4 * 2; return `<path d="M${x} ${y - r * 2}l${r} ${r * 2}-${r} ${r * 2}-${r}-${r * 2}z" opacity="${(.35 + i % 5 * .13).toFixed(2)}"/>`; }).join('');
+  return `<symbol id="spring" viewBox="0 0 1024 1536"><g fill="#ffb3d4">${petal}</g></symbol><symbol id="winter" viewBox="0 0 1024 1536"><g fill="none" stroke="#d9f1ff" stroke-width="5" stroke-linecap="round">${flake}</g></symbol>
+<radialGradient id="gLeg" gradientUnits="userSpaceOnUse" cx="512" cy="560" r="720"><stop offset="0" stop-color="#ffe9a6" stop-opacity=".95"/><stop offset=".42" stop-color="#c98a1c" stop-opacity=".55"/><stop offset="1" stop-color="#5a1206" stop-opacity=".1"/></radialGradient>
+<symbol id="legback" viewBox="0 0 1024 1536"><g clip-path="url(#cVip)"><circle cx="512" cy="560" r="700" fill="url(#gLeg)" opacity=".5"/><g fill="url(#gLeg)">${ray}</g><g transform="translate(512 560) scale(.68)" opacity=".5"><use href="#aovh"/><use href="#aovh" transform="rotate(180)"/></g><g fill="none" stroke="url(#gGold)"><circle cx="512" cy="560" r="330" stroke-width="5" opacity=".8"/><circle cx="512" cy="560" r="352" stroke-width="2" opacity=".6" stroke-dasharray="4 14"/></g><g fill="#ffd977">${ember}</g></g></symbol>`;
 }
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3cf"/><stop offset=".28" stop-color="#d9b77a"/><stop offset=".5" stop-color="#f7e2b0"/><stop offset=".74" stop-color="#b8915a"/><stop offset="1" stop-color="#f5ddb0"/></linearGradient>
@@ -68,4 +80,4 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
 <path fill="none" style="stroke:var(--ln)" stroke-width="1.5" opacity=".6" d="M96 1428H362L380 1440H905"/>
 <path fill="none" style="stroke:var(--ln)" stroke-width="3" opacity=".8" d="M160 1484H290"/>
 </symbol>
-${VIP()}</defs></svg>`);
+${VIP()}${THEME()}</defs></svg>`);

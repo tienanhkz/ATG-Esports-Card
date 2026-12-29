@@ -70,12 +70,13 @@ export function sfx(n, { gain = 1, loop = false } = {}) {
 }
 export function stop(d = .12) { if (!ctx) return; for (const v of live) { v.g.gain.setTargetAtTime(0, ctx.currentTime, d / 3); v.s.stop(ctx.currentTime + d * 2); } live.clear(); }
 // Nhạc nền chạy riêng, stop() của tiếng hiệu ứng không đụng tới. want nhớ đoạn cần phát để vào tiếp khi dựng xong hoặc bật tiếng lại
-const BED = .5; let want = null, bed = null;
+const BED = .5; let want = null, bed = null, outside = false; // outside: bài AIC đang phát từ YouTube, nhạc tự viết nhường chỗ
 const lift = (d = .3) => { if (!bed) return; const { s, g } = bed, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, d / 3); s.stop(t + d * 2); bed = null; };
 export function music(name, { delay = 0, chorus = false, fade = .3 } = {}) {
-  want = name && { name }; lift(fade); if (!name || muted || !ctx || !BUF[name]) return;
+  want = name && { name }; lift(fade); if (!name || outside || muted || !ctx || !BUF[name]) return;
   const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + delay; s.buffer = BUF[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BED, t + (delay || name === 'wait' ? .25 : .02)); s.connect(g).connect(out); s.start(t, chorus ? FROM.chorus : 0); bed = { s, g };
 }
+export const yieldBed = v => { if (outside === v) return; outside = v; v ? lift(.8) : want && music(want.name); };
 export const hush = f => { quiet = true; try { f(); } finally { quiet = false; } }; // tua phim: không để mọi tiếng nổ cùng lúc
 export const isMuted = () => muted;
 export function setMuted(v) { muted = v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch {} if (v) { stop(); lift(.12); } else { wake(); if (want) music(want.name); } }
