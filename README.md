@@ -18,8 +18,7 @@
 
 - Hầm hé thông tin: cổng đá khắc `crest`, vách ô thoi và xoáy sáng vẽ bằng shader, màu theo hạng thẻ đặt ở `dye()`; bảng thông tin vẽ ở `teaser()`.
 - Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
-- Nhạc AIC 2026 (E.P.I.C LIVES ON): nhúng trình phát YouTube chính thức (`AIC` trong `open.js`), chỉ hiện từ 1000×600 trở lên; không chép file nhạc vào repo vì có bản quyền.
-- Nhạc nền ở `site/music.js` (khi không phát nhạc AIC): tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
+- Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
 ## Thẻ theo mùa và Legends
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.

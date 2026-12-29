@@ -1,7 +1,7 @@
 // Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua cổng đá và hầm năng lượng, hé dần khu vực, vị trí, CLB.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
 import * as T from './lib/fx.js?v=dev';
-import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music, yieldBed } from './sound.js?v=dev';
+import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music } from './sound.js?v=dev';
 const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60, CY0 = 2.6;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const FONT = 'Barlow,"Be Vietnam Pro",sans-serif';
@@ -332,22 +332,6 @@ function all() { // Lật nhanh: thẻ thường ngửa luôn, thẻ cao nhất 
 const hum = () => sfx('hum', { loop: true });
 // Bỏ qua: tới thẳng cuối đoạn, chỉ giữ tiếng của kết quả
 function skip() { if (!tl) return; const was = S.f[S.cur]; stop(); hush(() => tl.progress(1)); hum(); S.f[S.cur] && !was ? land(S.cs[S.cur]) : sfx('thud'); }
-// Nhạc AIC 2026: nhúng trình phát YouTube của kênh Liên Quân Mobile eSports-Garena (không chép file nhạc vì có bản quyền).
-// Chỉ hiện khi màn hình đủ rộng để khung không che thẻ (YouTube đòi khung từ 200px); không phát được thì giữ nhạc tự viết ở music.js. Vào từ giây 132, ngay trước đoạn được nghe lại nhiều nhất
-const AIC = 'SWm4tSE3j9I', YT = 'https://www.youtube-nocookie.com'; let yt, ytWait, aicOn = true; try { aicOn = localStorage.getItem('atg-aic') !== '0'; } catch {}
-const ytSay = (func, ...args) => yt?.contentWindow?.postMessage(JSON.stringify({ event: 'command', func, args }), YT);
-function aicStop() { clearTimeout(ytWait); yt = null; $('.aic').replaceChildren(); $('.aic').hidden = true; yieldBed(false); }
-function aicPlay() {
-  const wide = innerWidth >= 1000 && innerHeight >= 600; $('.oaic').hidden = !wide; $('.oaic').setAttribute('aria-pressed', aicOn);
-  if (!wide || !aicOn || isMuted() || !navigator.onLine) return yt && aicStop(); if (yt) return;
-  yt = Object.assign(document.createElement('iframe'), { width: 260, height: 200, title: 'E.P.I.C LIVES ON, nhạc chính thức AIC 2026', allow: 'autoplay; encrypted-media', referrerPolicy: 'strict-origin-when-cross-origin', src: `${YT}/embed/${AIC}?autoplay=1&start=132&enablejsapi=1&playsinline=1&rel=0&loop=1&playlist=${AIC}&origin=${encodeURIComponent(location.origin)}` });
-  yt.onload = () => { yt?.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: 1 }), YT); }; $('.aic').replaceChildren(yt); $('.aic').hidden = false; ytWait = setTimeout(aicStop, 9000);
-}
-addEventListener('message', e => {
-  if (e.origin !== YT || !yt || e.source !== yt.contentWindow) return; let d; try { d = JSON.parse(e.data); } catch { return; }
-  if (d.event === 'onError') return aicStop(); const s = d.event === 'onStateChange' ? d.info : d.info?.playerState;
-  if (s === 1) { clearTimeout(ytWait); ytSay('setVolume', 60); yieldBed(true); } else if (s === 2) yieldBed(false);
-});
 const next = () => !S.torn ? burst() : !S.f[S.cur] ? flip() : nextUp() >= 0 ? go(nextUp()) : 0;
 
 /* ---------- lớp HTML ---------- */
@@ -371,18 +355,17 @@ function vivid(im) {
 }
 const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); S.o.close(); } };
 
-export function close(again) { if (!el || el.hidden) return; if (again !== true) aicStop(); cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
+export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
 // Dựng lớp HTML và cảnh 3D một lần; vẽ thử đủ ba cảnh để shader và ảnh nạp xong trước khi mở Pack, nhờ vậy lúc diễn không khựng
 export function build() {
   if (el) return;
   el = document.createElement('div'); el.id = 'op'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mở Pack'); el.tabIndex = -1; el.hidden = true; document.body.append(el);
   el.innerHTML = `<canvas></canvas><div class="opk" data-o="next"></div><div class="hero" data-o="next"><div class="h3">${['hb', 'hf'].map(k => `<div class="${k}"><div class="hc"></div><svg class="hw" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardwhite"/></svg></div>`).join('')}</div><div class="hs0"><i class="hs"></i></div></div><div class="ofl"></div>
-<div class="oph"><h2></h2><b class="octr num"></b><button class="oskip" data-o="skip">Bỏ qua</button><button class="oaic" data-o="aic" hidden>Nhạc AIC</button><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="aic" hidden></div><div class="obot"><div class="oths"></div><div class="row opb"></div></div><p class="osay" role="status"></p>`;
+<div class="oph"><h2></h2><b class="octr num"></b><button class="oskip" data-o="skip">Bỏ qua</button><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="row opb"></div></div><p class="osay" role="status"></p>`;
   try { w = world($('canvas')); } catch (e) { console.warn('Không dựng được cảnh 3D, mở thẻ kiểu đơn giản', e); w = null; }
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-o]')?.dataset.o; if (!a) return; wake();
-    if (a === 'x') return S.o.close(); if (a === 'skip') return skip(); if (a === 'aic') { aicOn = !aicOn; try { localStorage.setItem('atg-aic', aicOn ? '1' : '0'); } catch {} aicOn ? aicPlay() : aicStop(); return $('.oaic').setAttribute('aria-pressed', aicOn); }
-    if (a === 'snd') { setMuted(!isMuted()); snd(); aicPlay(); return hum(); } if (tl) return;
+    if (a === 'x') return S.o.close(); if (a === 'skip') return skip(); if (a === 'snd') { setMuted(!isMuted()); snd(); return hum(); } if (tl) return;
     if (a === 'next') next(); else if (a === 'all') all(); else if (a[0] === 't') go(+a[1]);
   });
   prepare(); if (!w) return;
@@ -391,7 +374,7 @@ export function build() {
 }
 const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());
 export function play(o) {
-  close(true);
+  close();
   build(); snd(); wake(); music('wait'); prepare().then(() => { if (!el.hidden && S.o === o) hum(); });
   S = { o, cs: o.cs, f: o.cs.map(() => false), cur: 0, torn: false, q: {}, scene: '', led: null, h3: $('.h3'), th: $('.oths'), say: $('.osay') };
   S.say.textContent = ''; S.th.innerHTML = ''; $('.oph h2').textContent = o.title; o.cs.forEach(c => { const i = o.info(c); pic(i.logo); pic(i.laneIcon); });
@@ -400,6 +383,6 @@ export function play(o) {
   gsap.set($('.ofl'), { opacity: 0 }); layout(); Object.assign(view, { x: 0, y: 3, ty: tall ? 2.6 : 2.95, z: roomZ(), roll: 0, shake: 0 });
   if (w) { w.nova.scale.setScalar(.001); w.fx.forEach(f => f.userData.fx.uT.value = -1); const im = pic(u), c = () => { const v = vivid(im); paint(['wallL', 'wallR', 'neon', 'neon2'], v); }; im.complete && im.naturalWidth ? c() : im.addEventListener('load', c, { once: true }); }
   if (!calm.matches && w) { gsap.from(view, { z: view.z + 4, duration: .9, ease: 'power3.out' }); gsap.from(pk, { s: .6, o: 0, duration: .7, ease: 'back.out(1.6)' }); }
-  aicPlay(); el.focus({ preventScroll: true }); ui(); el.addEventListener('keydown', onKey); addEventListener('resize', layout); last = performance.now(); raf = requestAnimationFrame(frame);
+  el.focus({ preventScroll: true }); ui(); el.addEventListener('keydown', onKey); addEventListener('resize', layout); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 if (new URLSearchParams(location.search).has('fx')) globalThis.FX = { get w() { return w; }, get tl() { return tl; }, get S() { return S; }, view, hero, Q, layout, frame, gsap }; // soi cảnh khi chỉnh: ?fx
