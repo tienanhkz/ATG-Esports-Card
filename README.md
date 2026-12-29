@@ -24,7 +24,8 @@
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
-- Mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
+- Hiện chỉ mở mùa Đông 2026. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, ví dụ `['S26']`; Season Pack, chợ, album, bộ lọc và Giftcode `MUACU` tự bật theo.
+- Khi mở, mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
 - Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), lên S+ trở đi phải tiến hóa. Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: HLV Davi (BOOM).
 - Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
 

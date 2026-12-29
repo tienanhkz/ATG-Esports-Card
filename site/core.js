@@ -28,6 +28,7 @@ const CFG0 = {
     Event:    { price: 0,  odds: [18, 28, 31, 20, 3] }, // không bán
     Elite:    { price: 50, odds: [0, 22, 38, 34, 6] },
   },
+  seasons: [], // mùa cũ đang mở, ví dụ ['S26', 'W25', 'S25']; để trống là chỉ có mùa hiện tại
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
@@ -131,6 +132,7 @@ function drawFrom(st, pool, r) {
   return [pick(ok).id, r];
 }
 function openPack(st, type, choice) {
+  if (type === 'Season' && choice && !st.cfg.seasons.includes(choice)) fail('Mùa này chưa mở');
   const P = st.cfg.packs[type], pool = packPool(type, choice);
   if (!pool.length) fail('Chưa chọn vị trí, CLB hoặc mùa');
   if (st.packs[type] > 0) st.packs[type]--;
@@ -275,8 +277,9 @@ function setShow(st, i, id) {
 const BOTS = ['hoang.aov', 'linhDSL', 'minh_jgl', 'TuanMid', 'ngocADL', 'QuanSP', 'baoFan', 'khanh.trade'];
 const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r] * m.n;
 function stockMarket(st, n) {
+  const past = DATA.past.filter(p => st.cfg.seasons.includes(p.ss));
   for (let i = 0; i < n; i++) {
-    const r0 = rnd() < .04 ? 5 : rollRank([22, 26, 26, 19, 7]), [pid, r] = drawFrom(st, rnd() < .35 ? DATA.past : DATA.players, r0), u = rnd() < .2 ? 1 + Math.floor(rnd() * MAXU) : 0;
+    const r0 = rnd() < .04 ? 5 : rollRank([22, 26, 26, 19, 7]), [pid, r] = drawFrom(st, past.length && rnd() < .35 ? past : DATA.players, r0), u = rnd() < .2 ? 1 + Math.floor(rnd() * MAXU) : 0;
     const m = { lid: st.seq++, pid, r, b: rollBase(r), u, seller: pick(BOTS), day: st.day };
     m.price = Math.max(st.cfg.quickSell[r] + 1, Math.round(fairOf(st, m) * (.75 + rnd() * .75)));
     st.market.push(m);
@@ -426,6 +429,7 @@ function redeem(st, code) {
   code = code.trim().toUpperCase();
   const g = Object.hasOwn(st.cfg.giftcodes, code) ? st.cfg.giftcodes[code] : fail('Giftcode không tồn tại');
   if (st.codes[code]) fail('Giftcode đã dùng');
+  if (g.pack === 'Season' && !st.cfg.seasons.length) fail('Giftcode này dành cho thẻ mùa cũ, hiện chưa mở');
   st.codes[code] = 1;
   if (g.coin) coin(st, g.coin, 'Giftcode');
   if (g.pack) st.packs[g.pack] = (st.packs[g.pack] || 0) + 1;

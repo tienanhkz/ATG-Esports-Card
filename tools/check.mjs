@@ -74,7 +74,10 @@ st.coin=1e6; const seen={}; for(let i=0;i<900;i++){const c=C.openPack(st,'Champi
 for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.openPack(st,t).every(c=>!C.isVip(c))); assert(st.market.every(m=>!m.pid||!C.player(m.pid).vip));
 { const vs=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)), v1=vs[0], v2=vs.find(c=>c.pid!==v1.pid); v1.u=v2.u=5; const n=[mk('SGP-JGL',4,90,5),mk('SGP-MID',4,90,5)]; assert(C.evoPreview(st,[v1.id,v2.id,n[0].id]).err.includes('VIP')); const e=C.evolve(st,[v1.id,...n.map(c=>c.id)]); assert(e.pid===v1.pid&&e.r===5&&C.isVip(e),'tiến hóa giữ thẻ VIP'); assert.equal(C.decompose(st,v2.id),6); }
 // thẻ theo mùa: Season Pack đúng mùa đã chọn, Pack thường chỉ ra mùa hiện tại, thưởng bộ tính riêng từng mùa
-{ const t=C.newGame(); t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Season',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Season','X'),'mùa');
+// mùa cũ đang đóng: không mở Pack, không lên chợ, không nhận Giftcode mùa cũ
+{ const t=C.newGame(); t.coin=1e6; assert.deepEqual(C.CFG0.seasons,[]); T(()=>C.openPack(t,'Season','S26'),'chưa mở'); T(()=>C.openPack(t,'Season'),'mùa'); T(()=>C.redeem(t,'MUACU'),'chưa mở'); assert(!t.codes.MUACU&&t.coin===1e6);
+  for(let i=0;i<60;i++){assert(t.market.every(m=>!m.pid||!C.player(m.pid).ss),'chợ chỉ có mùa hiện tại'); C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10));} }
+{ const t=C.newGame(); t.cfg.seasons=['S26','W25','S25']; t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Season',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Season','X'),'chưa mở');
   for(const k of ['Basic','Elite','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k).every(c=>!C.player(c.pid).ss&&!C.player(c.pid).leg));
   assert(t.ach['Saigon Phantom Xuân 2025']&&t.ach['DSL Đông 2025']); assert.equal(DATA.past.length,144); for(const p of DATA.past) if(p.s) assert(Math.abs(p.s.reduce((a,b)=>a+b)-300)<1e-6,p.id);
   // Legends: chỉ ra ở thẻ thứ ba của Legend Pack, hạng S, OVR gốc theo số cúp, không bán, không tiến hóa
