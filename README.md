@@ -45,11 +45,12 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
-- OVR đội hình = trung bình 5 tuyển thủ + 10% OVR Coach. Tên HLV chỉ có BOOM (Davi, theo VSGG); đội khác điền vào `COACH` trong `tools/build.py`.
+- Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
+- Hình nguyên liệu tám bậc vẽ bằng SVG ở `site/mat.js`, gọi `matArt(bậc)`.
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhiệm vụ ngày, Thi đấu, Trang cá nhân
-- Nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ, mỗi việc 5 Coin (`CFG0.quest`). Chợ chốt lệnh lúc sang ngày nên thẻ bán được tính cho ngày mới. Quick Sell và nguyên liệu không tính.
+- Nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ, mỗi việc 5 Coin (`CFG0.quest`). Đăng bán là tính, không đợi có người mua. Quick Sell và nguyên liệu không tính.
 - Cử người đi thi đấu: 4 vòng mỗi ngày, làm mới lúc 0 giờ giờ VN. Mỗi vòng cần 1–5 tuyển thủ (một vòng dành cho đội hình chính) có OVR từ mức yêu cầu; vòng đội hình xét OVR đội hình gồm cả Coach. Thưởng = OVR yêu cầu × số người × 3/10, vòng đội hình tính 5 người (`CFG0.pve`). Mỗi thẻ ra sân một vòng mỗi ngày.
 - Tổng tài sản = Coin + thẻ + nguyên liệu theo giá chuẩn (`fair`, `matFair`); thẻ VIP, Legends tính theo giá Champion, Legend Pack.
 - Trang cá nhân: tên hiển thị và 5 ô khoe thẻ, lưu trên máy người chơi (chưa có máy chủ nên người khác chưa xem được).

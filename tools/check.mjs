@@ -46,7 +46,7 @@ for(const k in hit) assert(Math.abs(hit[k]/3000-1/3)<.04,'quay đều '+k);
 // --- Coach và OVR đội hình
 st=C.newGame(); for(const l of C.LANES){const x=mk(`SGP-${l}`,2,70);C.setSquad(st,x.id)} assert.equal(C.team(st).ovr,70);
 const co=mk('SGP-COA',3,85); C.setSquad(st,co.id); assert.equal(C.team(st).ovr,78.5,'ví dụ tài liệu 70 + 10% × 85');
-st.mat[3]=1; C.upgrade(st,co.id); assert.equal(C.team(st).ovr,78.6,'+1 OVR Coach = +0,1 đội'); assert.equal(C.stats(co),null);
+st.mat[3]=1; C.upgrade(st,co.id); assert.equal(C.team(st).ovr,78.6,'+1 OVR Coach = +0,1 đội'); { const k=C.stats(co), t=C.team(st), c0=st.squad.COA; assert(k.length===6&&k[4]===Math.max(...k),'HLV mạnh Chỉ huy'); delete st.squad.COA; const t0=C.team(st); st.squad.COA=c0; assert(t.s.every((v,i)=>Math.abs(v-t0.s[i]-k[i]/10)<=1)&&t0.cs.every(v=>!v),'mỗi chỉ số đội cộng 10% chỉ số HLV'); }
 // --- chợ thẻ, nguyên liệu, cửa hàng hệ thống
 st=C.newGame(); st.coin=1000;
 C.buyShop(st,0,20); assert.equal(st.mat[0],20); T(()=>C.buyShop(st,0,1),'còn mua'); T(()=>C.buyShop(st,2,1),'D và C');
@@ -76,7 +76,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
 // thẻ theo mùa: Season Pack đúng mùa đã chọn, Pack thường chỉ ra mùa hiện tại, thưởng bộ tính riêng từng mùa
 { const t=C.newGame(); t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Season',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Season','X'),'mùa');
   for(const k of ['Basic','Elite','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k).every(c=>!C.player(c.pid).ss&&!C.player(c.pid).leg));
-  assert(t.ach['Saigon Phantom Xuân 2025']&&t.ach['DSL Đông 2025']); assert.equal(DATA.past.length,144); for(const p of DATA.past) if(p.s) assert.equal(p.s.reduce((a,b)=>a+b),300,p.id);
+  assert(t.ach['Saigon Phantom Xuân 2025']&&t.ach['DSL Đông 2025']); assert.equal(DATA.past.length,144); for(const p of DATA.past) if(p.s) assert(Math.abs(p.s.reduce((a,b)=>a+b)-300)<1e-6,p.id);
   // Legends: chỉ ra ở thẻ thứ ba của Legend Pack, hạng S, OVR gốc theo số cúp, không bán, không tiến hóa
   const got=new Set(); t.coin=1e7; for(let i=0;i<1500;i++){const o=C.openPack(t,'Legend'),c=o[2],p=C.player(c.pid); if(!p.leg)continue; assert(c.r===4&&c.b===90+Math.min(5,Math.floor(p.cup/2))&&!C.player(o[0].pid).leg); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
   const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,95); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
@@ -85,7 +85,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
 { const t=C.newGame(), next=()=>C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10)); t.coin=1e5;
   T(()=>C.claim(t,'buy'),'chưa xong'); T(()=>C.claim(t,'constructor')); C.buy(t,t.market.find(m=>m.mat).lid); T(()=>C.claim(t,'buy'),'chưa xong');
   C.buy(t,t.market.find(m=>m.pid).lid); let b=t.coin; assert.equal(C.claim(t,'buy'),5); assert.equal(t.coin,b+5); T(()=>C.claim(t,'buy'),'Đã nhận');
-  let sold=0; for(let i=0;i<20&&!sold;i++){C.openPack(t,'Basic'); const c=t.cards.find(c=>C.free(t,c)); C.list(t,c.id,1); next(); sold=C.daily(t).sell; assert.equal(C.daily(t).buy,0,'ngày mới làm lại');} assert.equal(C.claim(t,'sell'),5);
+  T(()=>C.claim(t,'sell'),'chưa xong'); C.list(t,t.cards.find(c=>C.free(t,c)).id,1); assert.equal(C.claim(t,'sell'),5,'đăng bán là nhận'); T(()=>C.claim(t,'sell'),'Đã nhận'); next(); assert(!C.daily(t).buy&&!C.daily(t).sell,'ngày mới làm lại');
   for(let i=0;i<200;i++){next(); const R=C.daily(t).rounds; assert.equal(R.length,4); assert.equal(R.filter(r=>r.team).length,1); for(const r of R) assert(r.n>=1&&r.n<=5&&r.min>=50&&r.min<=110&&(!r.team||r.n===5));}
   const R=C.daily(t).rounds; R[0]={min:90,n:2}; R[1]={min:90,n:1}; assert.equal(C.roundPay(t,R[0]),54,'ví dụ đề bài: 90 × 2 × 3/10');
   t.cards=t.cards.filter(c=>C.inSquad(t,c)); const add=(pid,b)=>{const c={id:t.seq++,pid,r:4,b,u:0};t.cards.push(c);return c.id}, x=add('SGP-SUP',95), y=add('SGP-SUP',94), z=add('FPT-SUP',95), w=add('SGP-ADL',50);

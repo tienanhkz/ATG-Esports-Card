@@ -12,6 +12,7 @@ const LANE_W = {
   MID: [1.30, 0.80, 0.95, 1.15, 0.90, 0.90],
   ADL: [1.40, 0.70, 1.25, 0.85, 0.85, 0.95],
   SUP: [0.70, 1.20, 0.65, 1.25, 1.30, 0.90],
+  COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
   packV: 3, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
@@ -31,7 +32,7 @@ const CFG0 = {
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
   maxHeroes: 5,
-  quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ
+  quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ
   pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
@@ -40,7 +41,7 @@ const CFG0 = {
   shop: [{ price: 2, limit: 20 }, { price: 4, limit: 10 }], // cửa hàng hệ thống chỉ bán nguyên liệu D, C
   evoBonus: 10, evoCap: 7, // OVR gốc mới = trung bình làm tròn xuống + 10; tiến hóa tối đa tới SSS
   styleMix: 40,            // % lệch theo lối chơi riêng của tuyển thủ, còn lại theo hồ sơ vị trí
-  coachPct: 10,            // % OVR Coach cộng vào OVR đội hình
+  coachPct: 10,            // % mỗi chỉ số của Coach cộng thẳng vào chỉ số đội; OVR đội hình tăng theo cùng tỷ lệ
   floor: {},               // hạng sàn từng tuyển thủ, điền ở dưới theo dữ liệu
   giftcodes: { ATG2026: { coin: 30, pack: 'Premium' }, AOGWINTER: { pack: 'Event' }, TENACITY: { pack: 'Champion' }, LEGENDS: { pack: 'Legend' }, MUACU: { pack: 'Season' } },
   achClub: 'Premium', achLane: 'Elite',
@@ -48,6 +49,12 @@ const CFG0 = {
 // Hạng sàn mặc định: vinh danh đội có tỷ lệ thắng cao nhất AOG Winter 2026, bắt đầu từ B
 { const top = Object.entries(DATA.clubs).filter(c => c[1].wr).sort((a, b) => b[1].wr - a[1].wr)[0][0];
   for (const p of DATA.players) if (p.club === top && p.lane !== 'COA') CFG0.floor[p.id] = 2; }
+
+// Lối chơi của HLV: không có số trận riêng nên lấy lối chơi trung bình 5 tuyển thủ của đội mùa đó, nhân 3 độ lệch cho rõ nét
+for (const list of [DATA.players, DATA.past]) for (const p of list) if (p.lane === 'COA') {
+  const t = list.filter(x => x.s && x.club === p.club && x.ss === p.ss && x.lane !== 'COA');
+  p.s = [0, 1, 2, 3, 4, 5].map(i => t.length ? 50 + 3 * (t.reduce((a, x) => a + x.s[i], 0) / t.length - 50) : 50);
+}
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const ALL = Object.fromEntries([...DATA.players, ...DATA.past, ...DATA.vips, ...DATA.legends].map(p => [p.id, p])), player = id => ALL[id];
@@ -58,8 +65,7 @@ const isCoach = c => player(c.pid).lane === 'COA';
 const lo = r => 50 + r * 10;                       // OVR gốc thấp nhất của hạng
 const ovr = c => c.b + c.u;
 const stats = (c, cfg = CFG0) => {
-  const p = player(c.pid); if (p.lane === 'COA') return null;
-  const m = cfg.styleMix / 100;
+  const p = player(c.pid), m = cfg.styleMix / 100;
   return LANE_W[p.lane].map((w, i) => Math.round(ovr(c) * ((1 - m) * w + m * p.s[i] / 50)));
 };
 const fail = m => { throw new Error(m); };
@@ -195,10 +201,10 @@ function setSquad(st, id) {
 }
 function squadCards(st) { return LANES.map(l => st.cards.find(c => c.id === st.squad[l])); }
 const coachCard = st => st.cards.find(c => c.id === st.squad.COA) || null;
-// OVR đội hình = trung bình OVR hiện tại 5 tuyển thủ + 10% OVR hiện tại của Coach
+// Chỉ số đội = trung bình 5 tuyển thủ + 10% từng chỉ số của Coach (cs); OVR đội hình cũng tăng 10% OVR Coach
 function team(st) {
-  const cs = squadCards(st), co = coachCard(st), base = cs.reduce((a, c) => a + ovr(c), 0) / 5, add = co ? ovr(co) * st.cfg.coachPct / 100 : 0;
-  return { base, add, ovr: Math.round((base + add) * 10) / 10, s: [0, 1, 2, 3, 4, 5].map(i => Math.round(cs.reduce((a, c) => a + stats(c, st.cfg)[i], 0) / 5)) };
+  const cs = squadCards(st), co = coachCard(st), base = cs.reduce((a, c) => a + ovr(c), 0) / 5, add = co ? ovr(co) * st.cfg.coachPct / 100 : 0, k = co ? stats(co, st.cfg).map(v => v * st.cfg.coachPct / 100) : [0, 0, 0, 0, 0, 0];
+  return { base, add, ovr: Math.round((base + add) * 10) / 10, cs: k.map(Math.round), s: k.map((v, i) => Math.round(cs.reduce((a, c) => a + stats(c, st.cfg)[i], 0) / 5 + v)) };
 }
 
 /* Nguyên liệu: cửa hàng hệ thống (D, C có hạn mức ngày) */
@@ -297,7 +303,7 @@ function list(st, id, price) {
   if (!c || !free(st, c) || isVip(c)) fail('Thẻ này không niêm yết được');
   okPrice(price);
   const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, n: 1, unit: price, price, seller: 'Bạn', day: st.day };
-  st.market.push(m); order(st, m);
+  st.market.push(m); order(st, m); daily(st).sell++; // đăng bán là xong nhiệm vụ, không đợi có người mua
   return m;
 }
 // Lệnh của tôi: mỗi tin đăng bán là một lệnh, trạng thái open → sold | cancel | expired
@@ -330,8 +336,7 @@ function avgMat(st, r) {
   const h = st.history.filter(x => x.mat && x.r === r);
   return h.length ? { v: Math.round(h.reduce((a, x) => a + x.price / x.n, 0) / h.length * 10) / 10, n: h.length } : null;
 }
-function tickMarket(st) { // trả số thẻ của mình bán được
-  let sold = 0;
+function tickMarket(st) {
   for (const m of [...st.market]) {
     const q = m.price / fairOf(st, m);
     const p = q <= .8 ? .95 : q <= 1 ? .95 - (q - .8) * 1.5 : Math.max(.02, .65 - (q - 1) * 1.4);
@@ -339,7 +344,7 @@ function tickMarket(st) { // trả số thẻ của mình bán được
     if (rnd() < p * (m.mine ? 1 : .5)) {
       st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
       if (m.mine) {
-        if (m.cid) { drop(st, st.cards.find(c => c.id === m.cid)); sold++; }
+        if (m.cid) drop(st, st.cards.find(c => c.id === m.cid));
         coin(st, net(st, m.price), m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++; close(st, m, 'sold', net(st, m.price));
         log(st, `Bán ${what} giá ${m.price}, thực nhận ${net(st, m.price)} Coin`);
       }
@@ -347,7 +352,6 @@ function tickMarket(st) { // trả số thẻ của mình bán được
   }
   st.history = st.history.slice(-400);
   st.market = []; // hết 24 giờ
-  return sold;
 }
 
 /* Dự đoán theo lịch thật: data/esports.json của repo ATG, sync từ Liquipedia mỗi đêm */
@@ -411,9 +415,7 @@ const pending = st => Object.entries(st.pred).filter(([k, p]) => !st.results[k] 
 function catchUp(st, d = vnDate()) {
   if (!st.date || st.date >= d) return 0;
   const gap = Math.round((Date.parse(d) - Date.parse(st.date)) / 864e5);
-  let sold = 0;
-  for (let i = 0; i < Math.min(gap, 7); i++) { sold += tickMarket(st); st.day++; }
-  daily(st).sell = sold; // chợ chốt lệnh lúc sang ngày, nên thẻ bán được tính cho nhiệm vụ của ngày mới
+  for (let i = 0; i < Math.min(gap, 7); i++) { tickMarket(st); st.day++; }
   st.date = d; st.streak = gap === 1 ? st.streak + 1 : 1;
   st.packs.Basic = (st.packs.Basic || 0) + 1;
   if (st.streak % 7 === 0) { st.packs.Premium = (st.packs.Premium || 0) + 1; log(st, 'Điểm danh đủ 7 ngày: nhận thêm 1 Premium Pack'); }
