@@ -8,8 +8,9 @@ const T=(f,m)=>assert.throws(f,e=>m?e.message.includes(m):true);
 let st=C.newGame();
 for(const c of st.cards){assert.equal(c.r,0);assert(c.b>=50&&c.b<=55);assert.equal(c.u,0);assert.equal(C.floorOf(st,c.pid),0)}
 assert.equal(C.team(st).add,0);
-const ev={Basic:7.98,Premium:13.83,Position:13.83,Club:13.83,Coach:13.83,Event:15.63,Elite:26.4};
+const ev={Basic:6.666,Premium:10.38,Position:10.38,Club:10.38,Coach:10.38,Event:12.54,Elite:17.64};
 for(const k in ev) assert(Math.abs(C.packEV(C.CFG0,k)-ev[k])<.001,k);
+for(const k in C.CFG0.packs) assert(Math.abs(C.CFG0.packs[k].odds.reduce((a,b)=>a+b)-100)<1e-9,'tổng tỷ lệ '+k);
 T(()=>C.quickSell(st,st.cards[0].id)); T(()=>C.list(st,st.cards[0].id,5)); T(()=>C.decompose(st,st.cards[0].id));
 const fl=Object.keys(st.cfg.floor); assert.equal(fl.length,5);
 st.coin=1e7; const N=20000,cnt=[0,0,0,0,0],ovrOk=new Set();

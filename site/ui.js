@@ -28,6 +28,7 @@ try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!st || st.v < 2) st = Core.newGame();
 if (st.v === 2) { st.v = 3; st.date = Core.vnDate(); st.pred = {}; st.results = {}; delete st.over; } // bản cũ diễn lại AOG Winter: bỏ dự đoán cũ, giữ thẻ
 st.orders ||= [];
+if (st.cfg.packV !== Core.CFG0.packV) { st.cfg.packV = Core.CFG0.packV; st.cfg.packs = {}; } // giá và tỷ lệ Pack đã đổi: bỏ bảng cũ trong save
 for (const g of ['packs', 'giftcodes']) st.cfg[g] = { ...Core.clone(Core.CFG0[g]), ...st.cfg[g] }; // save cũ nhận thêm Pack và Giftcode mới
 // Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
 const SRC = 'https://atg-tools.pages.dev/', LIVE_ERR = { e: '' };

@@ -14,17 +14,18 @@ const LANE_W = {
   SUP: [0.70, 1.20, 0.65, 1.25, 1.30, 0.90],
 };
 const CFG0 = {
+  packV: 2, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
   packs: {
-    Champion: { price: 250, odds: [0, 10, 25, 45, 20], vip: 1 }, // 2 thẻ thường + 1 thẻ VIP chắc chắn
-    Legend:   { price: 400, odds: [0, 10, 25, 45, 20], vip: 2 }, // 2 thẻ thường + 1 thẻ Legends
-    Season:   { price: 20, odds: [15, 25, 30, 27, 3] }, // tuyển thủ một mùa cũ
-    Basic:    { price: 10, odds: [40, 30, 20, 9.5, .5] },
-    Premium:  { price: 20, odds: [15, 25, 30, 27, 3] },
-    Position: { price: 30, odds: [15, 25, 30, 27, 3] },
-    Club:     { price: 30, odds: [15, 25, 30, 27, 3] },
-    Coach:    { price: 20, odds: [15, 25, 30, 27, 3] },
-    Event:    { price: 0,  odds: [15, 25, 30, 22, 8] }, // không bán
-    Elite:    { price: 50, odds: [0, 10, 25, 45, 20] },
+    Champion: { price: 500, odds: [0, 22, 38, 34, 6], vip: 1 }, // 2 thẻ thường + 1 thẻ VIP chắc chắn
+    Legend:   { price: 1200, odds: [0, 22, 38, 34, 6], vip: 2 }, // 2 thẻ thường + 1 thẻ Legends
+    Season:   { price: 20, odds: [22, 32, 30, 15, 1] }, // tuyển thủ một mùa cũ
+    Basic:    { price: 10, odds: [45, 32, 18, 4.9, .1] },
+    Premium:  { price: 20, odds: [22, 32, 30, 15, 1] },
+    Position: { price: 30, odds: [22, 32, 30, 15, 1] },
+    Club:     { price: 30, odds: [22, 32, 30, 15, 1] },
+    Coach:    { price: 20, odds: [22, 32, 30, 15, 1] },
+    Event:    { price: 0,  odds: [18, 28, 31, 20, 3] }, // không bán
+    Elite:    { price: 50, odds: [0, 22, 38, 34, 6] },
   },
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
