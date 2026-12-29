@@ -72,9 +72,17 @@ export function stop(d = .12) { if (!ctx) return; for (const v of live) { v.g.ga
 // Nhạc nền chạy riêng, stop() của tiếng hiệu ứng không đụng tới. want nhớ đoạn cần phát để vào tiếp khi dựng xong hoặc bật tiếng lại
 const BED = .5; let want = null, bed = null;
 const lift = (d = .3) => { if (!bed) return; const { s, g } = bed, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, d / 3); s.stop(t + d * 2); bed = null; };
+// Pack có bài riêng (audio/champion.mp3, audio/legend.mp3): tải lúc mở Pack, chưa tải xong thì dùng 'stage'
+const SONG = { Champion: 'champion', Legend: 'legend' };
+export function song(type) {
+  const n = SONG[type]; if (!n) return 'stage';
+  if (!BUF[n]) fetch(`audio/${n}.mp3?v=dev`).then(r => r.arrayBuffer()).then(b => new OfflineAudioContext(2, 1, 44100).decodeAudioData(b)).then(b => { BUF[n] = b; }).catch(e => console.warn('Không tải được nhạc của Pack', e));
+  return n;
+}
 export function music(name, { delay = 0, chorus = false, fade = .3 } = {}) {
-  want = name && { name }; lift(fade); if (!name || muted || !ctx || !BUF[name]) return;
-  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + delay; s.buffer = BUF[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BED, t + (delay || name === 'wait' ? .25 : .02)); s.connect(g).connect(out); s.start(t, chorus ? FROM.chorus : 0); bed = { s, g };
+  want = name && { name }; lift(fade); if (name && !BUF[name] && Object.values(SONG).includes(name)) name = 'stage';
+  if (!name || muted || !ctx || !BUF[name]) return;
+  const s = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + delay; s.buffer = BUF[name]; s.loop = true; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(BED, t + (delay || name === 'wait' ? .25 : .02)); s.connect(g).connect(out); s.start(t, chorus && name === 'stage' ? FROM.chorus : 0); bed = { s, g };
 }
 export const hush = f => { quiet = true; try { f(); } finally { quiet = false; } }; // tua phim: không để mọi tiếng nổ cùng lúc
 export const isMuted = () => muted;

@@ -42,14 +42,22 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Hạng sàn từng tuyển thủ sửa ở Admin; mặc định 5 tuyển thủ đội thắng nhiều nhất bắt đầu từ B.
-- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite, Champion, Legend 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin: thẻ thứ ba có 15% (`top`) nổ ra bản VIP, Legends, còn lại là thẻ thường.
+- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin chỉ ra B 50%, A 40%, S 10%: thẻ S luôn là bản VIP, Legends; B, A là thẻ AOG thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach.
 - Tab Nâng cấp gom nâng cấp, tiến hóa và phân rã (chọn nhiều thẻ một lượt). Đội hình nhận lúc đầu là thẻ thường, bán và phân rã được khi không còn trong đội hình.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
 - Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
+- Gắn kết: 5 tuyển thủ cùng CLB +10%, cùng mùa giải +10% (`CFG0.bond`), nhân cho OVR, chỉ số và phần của Coach. Coach không cần cùng đội. VIP tính là mùa AIC 2026, Legends không thuộc mùa nào.
+- Mỗi thẻ có hạt giống `k` tạo sáu độ lệch riêng (tối đa `CFG0.spread`%), làm tròn sao cho trung bình sáu chỉ số đúng bằng OVR.
 - Hình nguyên liệu tám bậc vẽ bằng SVG ở `site/mat.js`, gọi `matArt(bậc)`.
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
+
+## Nhạc
+- Nhạc nền (`site/bgm.js`, `site/audio/bg1–6.mp3`) và bài riêng của Champion, Legend Pack (`audio/champion.mp3`, `audio/legend.mp3`) là của Kevin MacLeod, incompetech.com, CC BY 4.0: Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On, Heroic Age, Undaunted. Phải giữ dòng ghi tên ở trang cá nhân. Đổi bài cho Pack: thay file cùng tên.
+
+## Admin
+- Nút Admin chỉ hiện trên máy đã mở link `#admin=<khóa>` một lần; mã nguồn chỉ giữ mã băm (`AHASH` trong `site/ui.js`). Khóa không nằm trong repo. Máy thường luôn chạy `CFG0`. Xem ở localhost thì Admin luôn bật.
 
 ## Nhiệm vụ ngày, Thi đấu, Trang cá nhân
 - Nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ, mỗi việc 5 Coin (`CFG0.quest`). Đăng bán là tính, không đợi có người mua. Quick Sell và nguyên liệu không tính.
@@ -64,6 +72,6 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Thẻ VIP nhà vô địch
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
-- Chỉ có trong Champion Pack (thẻ thứ ba có 15% là VIP, hạng S). Nâng cấp, phân rã được, không bán. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy. Giftcode `TENACITY` tặng 1 Champion Pack.
+- Chỉ có trong Champion Pack (mọi thẻ hạng S của Pack này). Nâng cấp, phân rã được, không bán. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy. Giftcode `TENACITY` tặng 1 Champion Pack.
 - Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.

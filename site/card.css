@@ -41,7 +41,7 @@
 .vip{--p0:#031711;--p1:#0b4a39;--p2:#0f7257;--ln:#eebf55;--a1:#fff8dc;--a2:#f0bd4e;--trim:url(#gGold);filter:drop-shadow(0 0 12px #f0bd4e66)}
 .leg{--p0:#120603;--p1:#3a1206;--p2:#7a3a08;--ln:#ffcf5c;--a1:#fff6d2;--a2:#ffb938;--trim:url(#gGold);filter:drop-shadow(0 0 14px #ff9d2e80)}
 .leg .ph2{display:none}
-.s-S26 .ph2{background:linear-gradient(170deg,#ffd9e8,#d9719f)}.s-S25 .ph2{background:linear-gradient(170deg,#ffe9b8,#e08f6a)}.s-W25 .ph2{background:linear-gradient(170deg,#cdeeff,#5f9bd6)}
+.s-RPL .ph2{background:linear-gradient(170deg,#ffd7cf,#c8413f)}.s-GCS .ph2{background:linear-gradient(170deg,#fff0b0,#33a89a)}.s-S26 .ph2{background:linear-gradient(170deg,#ffd9e8,#d9719f)}.s-S25 .ph2{background:linear-gradient(170deg,#ffe9b8,#e08f6a)}.s-W25 .ph2{background:linear-gradient(170deg,#cdeeff,#5f9bd6)}
 .vip .ph2{background:linear-gradient(170deg,#f8dd94,#a97a24)}
 .pp.bust{left:12%;width:84%;top:14.5%;bottom:auto;height:auto;-webkit-mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent);mask:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent)}
 .leg .pp{left:4%;width:92%;top:17%;bottom:auto;height:auto;filter:drop-shadow(0 0 1.8cqw #ffb83ecc)}
