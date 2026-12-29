@@ -46,7 +46,7 @@ const CFG0 = {
   coachPct: 10,            // % mỗi chỉ số của Coach cộng thẳng vào chỉ số đội; OVR đội hình tăng theo cùng tỷ lệ
   bond: { club: 10, season: 10 }, // % cộng cho cả đội và Coach khi 5 tuyển thủ cùng CLB, cùng mùa giải
   floor: {},               // hạng sàn từng tuyển thủ, điền ở dưới theo dữ liệu
-  giftcodes: { ATG2026: { coin: 30, pack: 'Premium' }, AOGWINTER: { pack: 'Event' }, TENACITY: { pack: 'Champion' }, LEGENDS: { pack: 'Legend' }, QUOCTE: { pack: 'Region' }, XIBEL: { coin: 500 } },
+  giftcodes: { ATG2026: { coin: 30, pack: 'Premium' }, AOGWINTER: { pack: 'Event' }, TENACITY: { pack: 'Champion' }, LEGENDS: { pack: 'Legend' }, QUOCTE: { pack: 'Region' }, XIBEL: { coin: 500 }, XUNGOAI: { coin: 1200 } },
   achClub: 'Premium', achLane: 'Elite',
 };
 // Hạng sàn mặc định: vinh danh đội có tỷ lệ thắng cao nhất AOG Winter 2026, bắt đầu từ B

@@ -97,7 +97,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
   // Legends: là các thẻ hạng S của Legend Pack, OVR gốc theo số cúp, không bán, không tiến hóa
   const got=new Set(); t.coin=1e7; for(let i=0;i<1500;i++){const c=C.openPack(t,'Legend').find(C.isVip); if(!c)continue; const p=C.player(c.pid); assert(p.leg&&c.r===4&&c.b===90+Math.min(5,Math.floor(p.cup/2))); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
   const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,95); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
-  { const c=t.coin; C.redeem(t,'xibel'); assert.equal(t.coin,c+500); T(()=>C.redeem(t,'XIBEL')); }
+  { const c=t.coin; C.redeem(t,'xibel'); assert.equal(t.coin,c+500); T(()=>C.redeem(t,'XIBEL')); C.redeem(t,'XUNGOAI'); assert.equal(t.coin,c+1700); }
   C.redeem(t,'LEGENDS'); C.redeem(t,'QUOCTE'); assert.equal(t.packs.Region,1); assert.equal(t.packs.Legend,1); }
 // nhiệm vụ ngày, cử người thi đấu, tổng tài sản, trang cá nhân
 { const t=C.newGame(), next=()=>C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10)); t.coin=1e5;
