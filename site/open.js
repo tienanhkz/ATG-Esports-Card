@@ -209,12 +209,12 @@ function drawLed(c, a) { // a: 0 = chỉ nền, 1 = đủ số
   if (i && a > 0) {
     const tx = (s, px, cx, cy, col = '#fff', al = 'center') => { x.font = `800 ${px}px "Barlow Condensed",${FONT}`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.setTransform(1, 0, 0, sy, 0, cy); x.fillText(s, cx, 0); x.setTransform(1, 0, 0, 1, 0, 0); };
     const logo = (cx, cy, d) => { x.setTransform(1, 0, 0, sy, cx, cy); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, d / 2, 0, 7); x.fill(); fit(x, pic(i.logo), 0, 0, d * .72); x.setTransform(1, 0, 0, 1, 0, 0); };
-    const sec = a * RUN, [ov, oz] = count(i.ovr, -1, sec); x.globalAlpha = Math.min(1, sec * 5);
+    const sec = a * RUN(c), [ov, oz] = count(c, i.ovr, -1, sec); x.globalAlpha = Math.min(1, sec * 5);
     if (tall) { const y = 305; logo(W / 2 - 150, y, 104); tx(ov, 140 * oz, W / 2, y + 6, q.a1); tx(i.rank, 96, W / 2 + 150, y + 6, q.a2); }
     else {
       const L1 = W * .3, R1 = W * .7; logo(L1 - 135, H * .33, 124); tx(ov, 180 * oz, L1 + 55, H * .34, q.a1); tx(`${i.rank} · ${i.lane}`, 50, L1 - 5, H * .62); tx(i.club, 40, L1 - 5, H * .78, q.ln);
-      if (i.stats) i.stats.forEach(([l, v], j) => { const cx = R1 - 125 + (j % 3) * 125, y = H * (j < 3 ? .3 : .68); tx(l, 30, cx, y - H * .1, q.ln); const [n, z] = count(v, j, sec); tx(n, 88 * z, cx, y + H * .05); });
-      else { tx(i.note[0], 38, R1, H * .36, q.ln); tx(i.note[1], 130, R1, H * .58); }
+      if (i.stats) i.stats.forEach(([l, v], j) => { const [n, z, on] = count(c, v, j, sec); if (!on) return; const cx = R1 - 125 + (j % 3) * 125, y = H * (j < 3 ? .3 : .68); tx(l, 30, cx, y - H * .1, q.ln); tx(n, 88 * z, cx, y + H * .05); });
+      else if (sec >= pace(c, 0)[0]) { tx(i.note[0], 38, R1, H * .36, q.ln); tx(i.note[1], 130, R1, H * .58); }
     }
     x.globalAlpha = 1;
   }
@@ -264,14 +264,18 @@ function mood(c) { // màu sân khấu theo hạng thẻ đang ngửa; null = s�
   for (const f of ['fan', 'conf', 'jets']) fire(f, !!hi);
 }
 const big = c => c.r >= HIGH || !!S.o.info(c).title;
-// Chỉ số đếm tăng dần rồi nảy một cái khi tới đích: sáu chỉ số so le, OVR về đích sau cùng. Trả về [số đang hiện, cỡ chữ]
-const RUN = 1.9, pace = k => k < 0 ? [.2, 1.1] : [k * .11, .7];
-function count(v, k, sec) { const [d, n] = pace(k), p = Math.min(1, Math.max(0, (sec - d) / n)), e = sec - d - n; return [Math.round(v * (1 - (1 - p) ** 2)), e > 0 && sec < RUN ? 1 + (k < 0 ? .5 : .42) * Math.exp(-6.5 * e) * Math.sin(19 * e) : 1]; }
+// Chỉ số đếm từ 0 rồi nảy một cái khi tới đích. pace trả [giây bắt đầu, số giây chạy], k = -1 là OVR, 0–5 là sáu chỉ số.
+// Hạng S trở lên diễn chậm: OVR chạy trước 2 giây, xong mới tới từng chỉ số, mỗi số 1 giây, gối nhau. Hạng dưới chạy gần như cùng lúc
+const slow = c => c.r >= 4, RUN = c => slow(c) ? 5.6 : 1.9, pace = (c, k) => slow(c) ? (k < 0 ? [.1, 2] : [2.2 + k * .35, 1]) : k < 0 ? [.2, 1.1] : [k * .11, .7];
+// Trả về [số đang hiện, cỡ chữ, đã tới lượt chưa]
+function count(c, v, k, sec) { const [d, n] = pace(c, k), p = Math.min(1, Math.max(0, (sec - d) / n)), e = sec - d - n; return [Math.round(v * (1 - (1 - p) ** 2)), e > 0 && sec < RUN(c) ? 1 + (k < 0 ? .5 : .42) * Math.exp(-6.5 * e) * Math.sin(19 * e) : 1, sec >= d]; }
 function tally(c, a) { // số trên mặt thẻ
-  const put = (e, v, k) => { const [n, z] = count(v, k, a * RUN); if (v) e.textContent = n; e.style.transform = z === 1 ? '' : `scale(${z.toFixed(3)})`; }, i = S.o.info(c);
+  const put = (e, v, k) => { const [n, z, on] = count(c, v, k, a * RUN(c)); if (v) e.textContent = n; e.style.opacity = on || k < 0 ? '' : 0; e.style.transform = z === 1 ? '' : `scale(${z.toFixed(3)})`; }, i = S.o.info(c);
   put($('.hf .ov'), i.ovr, -1); $('.hf .sts').querySelectorAll('b').forEach((e, k) => put(e, i.stats?.[k][1] || 0, k)); // Coach không có chỉ số: chỉ nảy
 }
-const nums = (t, c, at, sp = 1) => { const k = { a: 0 }, n = [48, 32, 16, 6][w.q]; let was = -1; t.to(k, { a: 1, duration: RUN * sp, ease: 'none', onUpdate: () => { tally(c, k.a); const f = Math.ceil(k.a * n); if (f !== was) { was = f; drawLed(c, f / n); } } }, at); for (let j = 0; j < 9; j++) cue(t, at + j * .13 * sp, 'tap', { gain: .25 + j * .05 }); cue(t, at + 1.3 * sp, 'thud', { gain: .75 }); };
+const nums = (t, c, at, sp = 1) => { const k = { a: 0 }, R = RUN(c), n = Math.round([48, 32, 16, 6][w.q] * R / 1.9); let was = -1; t.to(k, { a: 1, duration: R * sp, ease: 'none', onUpdate: () => { tally(c, k.a); const f = Math.ceil(k.a * n); if (f !== was) { was = f; drawLed(c, f / n); } } }, at);
+  const [d, len] = pace(c, -1), taps = Math.floor(len / .13); for (let j = 0; j <= taps; j++) cue(t, at + (d + j * .13) * sp, 'tap', { gain: .25 + .4 * j / taps }); cue(t, at + (d + len) * sp, 'thud', { gain: .75 });
+  if (slow(c)) for (let k = 0; k < (S.o.info(c).stats?.length || 0); k++) { const [s, m] = pace(c, k); for (let j = 0; j < 3; j++) cue(t, at + s + j * .12, 'tap', { gain: .3 }); cue(t, at + s + m, 'thud', { gain: .35 }); } };
 const cue = (t, at, n, o) => t.add(() => sfx(n, o), at); // tiếng n ở giây at của phim
 const cheer = c => { sfx('win', { gain: c.r > HIGH ? 1 : .8 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); music('stage', { delay: 3.4, chorus: true }); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
 const white = () => el.querySelectorAll('.hw');

@@ -14,10 +14,10 @@ const LANE_W = {
   SUP: [0.70, 1.20, 0.65, 1.25, 1.30, 0.90],
 };
 const CFG0 = {
-  packV: 2, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
+  packV: 3, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
   packs: {
-    Champion: { price: 500, odds: [0, 22, 38, 34, 6], vip: 1 }, // 2 thẻ thường + 1 thẻ VIP chắc chắn
-    Legend:   { price: 1200, odds: [0, 22, 38, 34, 6], vip: 2 }, // 2 thẻ thường + 1 thẻ Legends
+    Champion: { price: 500, odds: [0, 22, 38, 34, 6], vip: 1, top: 15 }, // thẻ thứ ba có top% nổ ra bản VIP, còn lại là thẻ thường
+    Legend:   { price: 1200, odds: [0, 22, 38, 34, 6], vip: 2, top: 15 }, // như trên, bản Legends
     Season:   { price: 20, odds: [22, 32, 30, 15, 1] }, // tuyển thủ một mùa cũ
     Basic:    { price: 10, odds: [45, 32, 18, 4.9, .1] },
     Premium:  { price: 20, odds: [22, 32, 30, 15, 1] },
@@ -32,7 +32,7 @@ const CFG0 = {
   reward: { win: 5, score: 10, hero: 2 },
   maxHeroes: 5,
   quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ
-  pve: { pct: 30, rounds: [[40, 55], [60, 75], [80, 95], [100, 120]] }, // thưởng = chỉ số yêu cầu × số người × pct%; khoảng chỉ số yêu cầu từng vòng
+  pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá thẻ +0 máy dùng trên chợ mô phỏng
@@ -51,9 +51,9 @@ const CFG0 = {
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const ALL = Object.fromEntries([...DATA.players, ...DATA.past, ...DATA.vips, ...DATA.legends].map(p => [p.id, p])), player = id => ALL[id];
-const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không bán, không tiến hóa
-const vipRank = p => p.leg ? 6 : VIP_R, vipBase = p => p.leg ? lo(6) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends hạng SS, càng nhiều cúp OVR gốc càng cao
-const VIP_R = 5;                                   // hạng S+; FMVP luôn có OVR gốc cao nhất hạng
+const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không bán, tiến hóa thì giữ nguyên người
+const vipRank = () => VIP_R, vipBase = p => p.leg ? lo(VIP_R) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends càng nhiều cúp OVR gốc càng cao
+const VIP_R = 4;                                   // mở Pack cao nhất ra S, muốn lên S+, SS, SSS phải tiến hóa; FMVP luôn có OVR gốc cao nhất hạng
 const isCoach = c => player(c.pid).lane === 'COA';
 const lo = r => 50 + r * 10;                       // OVR gốc thấp nhất của hạng
 const ovr = c => c.b + c.u;
@@ -132,7 +132,7 @@ function openPack(st, type, choice) {
   else coin(st, -P.price, 'Mua Pack');
   st.stat.packs++;
   return [0, 1, 2].map(i => {
-    const v = P.vip && i === 2 && pick(P.vip === 2 ? DATA.legends : DATA.vips);
+    const v = P.vip && i === 2 && rnd() * 100 < P.top && pick(P.vip === 2 ? DATA.legends : DATA.vips);
     const [pid, r] = v ? [v.id, vipRank(v)] : drawFrom(st, pool, rollRank(P.odds)), isNew = !((pid + '|' + r) in st.owned);
     return { ...newCard(st, pid, r, v ? { b: vipBase(v) } : {}), isNew };
   });
@@ -160,12 +160,13 @@ function evoPreview(st, ids) {
   if (cs.length !== 3) return { err: 'Chọn đủ 3 thẻ khác nhau' };
   const r = cs[0].r, coach = isCoach(cs[0]);
   if (cs.some(c => !free(st, c))) return { err: 'Thẻ tân thủ, đang dùng, đang bán hoặc bị khóa không ghép được' };
-  if (cs.some(isVip)) return { err: 'Thẻ VIP không tiến hóa được' };
+  const top = [...new Set(cs.filter(isVip).map(c => c.pid))]; // có thẻ đặc biệt thì kết quả luôn là thẻ đó, hai thẻ thường làm nguyên liệu
+  if (top.length > 1) return { err: 'Mỗi lần chỉ ghép được một thẻ VIP hoặc Legends, trừ khi trùng người' };
   if (cs.some(c => c.r !== r)) return { err: 'Ba thẻ phải cùng hạng' };
   if (cs.some(c => isCoach(c) !== coach)) return { err: 'Coach chỉ ghép với Coach' };
   if (cs.some(c => c.u < MAXU)) return { err: `Cả ba thẻ phải đã +${MAXU}` };
   if (r >= st.cfg.evoCap) return { err: `${RANKS[r]} là hạng tiến hóa cao nhất` };
-  const pids = [...new Set(cs.map(c => c.pid))].filter(p => floorOf(st, p) <= r + 1);
+  const pids = top.length ? top : [...new Set(cs.map(c => c.pid))].filter(p => floorOf(st, p) <= r + 1);
   return { cs, r: r + 1, b: Math.floor(cs.reduce((a, c) => a + c.b, 0) / 3) + st.cfg.evoBonus, pids };
 }
 function evolve(st, ids) {
@@ -215,8 +216,8 @@ function buyShop(st, r, n) {
 /* Nhiệm vụ ngày và Cử người đi thi đấu: làm mới khi sang ngày */
 function daily(st) {
   if (st.dq?.day !== st.day) {
-    const tm = Math.floor(rnd() * st.cfg.pve.rounds.length), left = [0, 1, 2, 3, 4, 5]; // mỗi ngày một vòng dành cho cả đội hình, các vòng khác chỉ số nhau
-    st.dq = { day: st.day, buy: 0, sell: 0, paid: {}, used: [], rounds: st.cfg.pve.rounds.map(([a, b], i) => ({ stat: left.splice(Math.floor(rnd() * left.length), 1)[0], min: a + 5 * Math.floor(rnd() * ((b - a) / 5 + 1)), n: i === tm ? 5 : 1 + Math.floor(rnd() * 5), team: i === tm })) };
+    const tm = Math.floor(rnd() * st.cfg.pve.rounds.length); // mỗi ngày một vòng dành cho cả đội hình
+    st.dq = { day: st.day, buy: 0, sell: 0, paid: {}, used: [], rounds: st.cfg.pve.rounds.map(([a, b], i) => ({ min: a + 5 * Math.floor(rnd() * ((b - a) / 5 + 1)), n: i === tm ? 5 : 1 + Math.floor(rnd() * 5), team: i === tm })) };
   }
   return st.dq;
 }
@@ -229,16 +230,16 @@ function claim(st, k) {
 }
 const roundPay = (st, r) => Math.round(r.min * r.n * st.cfg.pve.pct / 100);
 const whoOf = c => player(c.pid).who || c.pid;
-// Thẻ đủ chỉ số và chưa ra sân hôm nay, yếu nhất đứng trước
-const fit = (st, r) => st.cards.filter(c => !isCoach(c) && !listed(st, c) && !daily(st).used.includes(c.id) && stats(c, st.cfg)[r.stat] >= r.min).sort((a, b) => stats(a, st.cfg)[r.stat] - stats(b, st.cfg)[r.stat]);
+// Thẻ đủ OVR và chưa ra sân hôm nay, yếu nhất đứng trước
+const fit = (st, r) => st.cards.filter(c => !isCoach(c) && !listed(st, c) && !daily(st).used.includes(c.id) && ovr(c) >= r.min).sort((a, b) => ovr(a) - ovr(b));
 // Gợi ý người ra sân: mỗi tuyển thủ một thẻ, lấy thẻ vừa đủ để dành thẻ mạnh cho vòng khó
 const suggest = (st, r) => { const s = new Set(); return fit(st, r).filter(c => !s.has(whoOf(c)) && s.add(whoOf(c))).slice(0, r.n); };
-const canSend = (st, r) => !r.done && (r.team ? team(st).s[r.stat] >= r.min : suggest(st, r).length === r.n);
+const canSend = (st, r) => !r.done && (r.team ? team(st).ovr >= r.min : suggest(st, r).length === r.n);
 function send(st, i, ids = []) {
   const q = daily(st), r = q.rounds[i];
   if (!r || r.done) fail('Vòng này đã đấu xong');
   let cs;
-  if (r.team) { if (!canSend(st, r)) fail('Đội hình chưa đạt chỉ số yêu cầu'); cs = squadCards(st); }
+  if (r.team) { if (!canSend(st, r)) fail('OVR đội hình chưa đạt yêu cầu'); cs = squadCards(st); }
   else {
     const ok = fit(st, r); cs = [...new Set(ids)].map(id => ok.find(c => c.id === id) || fail('Có thẻ không đạt yêu cầu hoặc đã ra sân hôm nay'));
     if (cs.length !== r.n) fail(`Cần đúng ${r.n} tuyển thủ`);
@@ -250,8 +251,8 @@ function send(st, i, ids = []) {
 }
 
 /* Tổng tài sản và trang cá nhân */
-// Giá trị một thẻ: giá chuẩn trên chợ theo hạng và mốc nâng; thẻ VIP, Legends không bán được nên lấy giá Pack chắc chắn ra nó
-const cardVal = (st, c) => Math.round((isVip(c) ? st.cfg.packs[player(c.pid).leg ? 'Legend' : 'Champion'].price : st.cfg.fair[c.r]) + st.cfg.fair[c.r] * c.u * .5);
+// Giá trị một thẻ: giá chuẩn trên chợ theo hạng và mốc nâng; thẻ VIP, Legends không bán được nên lấy giá Pack có nó, lên hạng thì cộng phần chênh hạng
+const cardVal = (st, c) => Math.round((isVip(c) ? st.cfg.packs[player(c.pid).leg ? 'Legend' : 'Champion'].price + st.cfg.fair[c.r] - st.cfg.fair[VIP_R] : st.cfg.fair[c.r]) + st.cfg.fair[c.r] * c.u * .5);
 function assets(st) {
   const cards = st.cards.reduce((a, c) => a + cardVal(st, c), 0), mats = st.mat.reduce((a, n, r) => a + (n + matListed(st, r)) * st.cfg.matFair[r], 0);
   return { coin: st.coin, cards, mats, total: st.coin + cards + mats };
@@ -428,7 +429,7 @@ function redeem(st, code) {
   if (g.pack) st.packs[g.pack] = (st.packs[g.pack] || 0) + 1;
   return [g.coin && g.coin + ' Coin', g.pack && '1 ' + g.pack + ' Pack'].filter(Boolean).join(' và ');
 }
-const packEV = (cfg, t) => (cfg.packs[t].vip ? 2 : 3) * cfg.packs[t].odds.reduce((a, o, i) => a + o / 100 * cfg.quickSell[i], 0);
+const packEV = (cfg, t) => (3 - (cfg.packs[t].vip ? cfg.packs[t].top / 100 : 0)) * cfg.packs[t].odds.reduce((a, o, i) => a + o / 100 * cfg.quickSell[i], 0);
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, packPool, rollRank, inSquad, listed, free,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, quickSell, setSquad, squadCards, coachCard, team, shopLeft, buyShop,
   buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, cardVal, assets, SHOW, showcase, setShow, log, floorOf, setRandom: f => { rnd = f; } };

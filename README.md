@@ -25,7 +25,7 @@
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
 - Mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
-- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Hạng SS, OVR gốc 110 + nửa số cúp (tối đa 115). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: HLV Davi (BOOM).
+- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), lên S+ trở đi phải tiến hóa. Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: HLV Davi (BOOM).
 - Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
 
 ## Nguồn ảnh tuyển thủ
@@ -41,7 +41,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Hạng sàn từng tuyển thủ sửa ở Admin; mặc định 5 tuyển thủ đội thắng nhiều nhất bắt đầu từ B.
-- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite và hai thẻ thường của Champion/Legend 6%. Champion (chắc chắn S+) 500 Coin, Legend (chắc chắn SS) 1200 Coin.
+- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite, Champion, Legend 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin: thẻ thứ ba có 15% (`top`) nổ ra bản VIP, Legends, còn lại là thẻ thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
@@ -50,7 +50,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Nhiệm vụ ngày, Thi đấu, Trang cá nhân
 - Nhiệm vụ ngày: mua 1 thẻ, bán 1 thẻ trên chợ, mỗi việc 5 Coin (`CFG0.quest`). Chợ chốt lệnh lúc sang ngày nên thẻ bán được tính cho ngày mới. Quick Sell và nguyên liệu không tính.
-- Cử người đi thi đấu: 4 vòng mỗi ngày, làm mới lúc 0 giờ giờ VN. Mỗi vòng cần 1–5 tuyển thủ (một vòng dành cho đội hình chính) có một chỉ số từ mức yêu cầu. Thưởng = chỉ số yêu cầu × số người × 3/10, vòng đội hình tính 5 người (`CFG0.pve`). Mỗi thẻ ra sân một vòng mỗi ngày.
+- Cử người đi thi đấu: 4 vòng mỗi ngày, làm mới lúc 0 giờ giờ VN. Mỗi vòng cần 1–5 tuyển thủ (một vòng dành cho đội hình chính) có OVR từ mức yêu cầu; vòng đội hình xét OVR đội hình gồm cả Coach. Thưởng = OVR yêu cầu × số người × 3/10, vòng đội hình tính 5 người (`CFG0.pve`). Mỗi thẻ ra sân một vòng mỗi ngày.
 - Tổng tài sản = Coin + thẻ + nguyên liệu theo giá chuẩn (`fair`, `matFair`); thẻ VIP, Legends tính theo giá Champion, Legend Pack.
 - Trang cá nhân: tên hiển thị và 5 ô khoe thẻ, lưu trên máy người chơi (chưa có máy chủ nên người khác chưa xem được).
 
@@ -61,6 +61,6 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Thẻ VIP nhà vô địch
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
-- Chỉ có trong Champion Pack (thẻ thứ ba chắc chắn là VIP, hạng S+). Nâng cấp và phân rã được, không bán, không tiến hóa. Giftcode `TENACITY` tặng 1 Champion Pack.
+- Chỉ có trong Champion Pack (thẻ thứ ba có 15% là VIP, hạng S). Nâng cấp, phân rã được, không bán. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy. Giftcode `TENACITY` tặng 1 Champion Pack.
 - Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.

@@ -66,31 +66,32 @@ st.pred[`${m.date.slice(0,8)}01|${m.b}|${m.a}`]={win:m.a}; assert.equal(C.settle
 // 40 ngày liền: chợ, lệnh, điểm danh
 let day=st.date; for(let i=0;i<40;i++){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); day=new Date(Date.parse(day)+864e5).toISOString().slice(0,10); C.catchUp(st,day)}
 assert.equal(st.streak,41); for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
-// thẻ VIP: chỉ ra từ Champion Pack, thẻ thứ ba, không bán, không tiến hóa, không lẫn vào thành tựu và chợ
-st=C.newGame(); C.redeem(st,'TENACITY'); let cp=C.openPack(st,'Champion'); assert(!C.isVip(cp[0])&&!C.isVip(cp[1])&&C.isVip(cp[2])&&cp[2].r===C.VIP_R); T(()=>C.openPack(st,'Champion'),'Coin');
-const vc=st.cards.at(-1); T(()=>C.quickSell(st,vc.id)); T(()=>C.list(st,vc.id,500)); C.setSquad(st,vc.id); assert(C.team(st).ovr>50); T(()=>C.decompose(st,vc.id));
-st.coin=1e6; const seen={}; for(let i=0;i<300;i++){const c=C.openPack(st,'Champion')[2]; seen[c.pid]=(seen[c.pid]||0)+1; if(C.player(c.pid).fmvp) assert.equal(c.b,105); assert(c.b>=100&&c.b<=105)} assert.equal(Object.keys(seen).length,5); assert(!st.ach.Tenacity);
+// thẻ VIP: chỉ ra từ Champion Pack, thẻ thứ ba với tỷ lệ 15%, hạng S, không bán, tiến hóa giữ người, không lẫn vào thành tựu và chợ
+st=C.newGame(); C.redeem(st,'TENACITY'); C.openPack(st,'Champion'); T(()=>C.openPack(st,'Champion'),'Coin');
+st.coin=1e6; let vc,vn=0; for(let i=0;i<6000;i++){const o=C.openPack(st,'Champion'); assert(!C.isVip(o[0])&&!C.isVip(o[1])&&o.every(c=>c.r<=4),'mở Pack cao nhất ra S'); if(C.isVip(o[2])){vn++; assert.equal(o[2].r,4)} if(st.cards.length>400)st.cards.splice(5,300); st.coin=1e6} assert(Math.abs(vn/6000-.15)<.02,'tỷ lệ nổ '+vn/6000);
+while(!vc){C.openPack(st,'Champion'); if(C.isVip(st.cards.at(-1)))vc=st.cards.at(-1)} T(()=>C.quickSell(st,vc.id)); T(()=>C.list(st,vc.id,500)); C.setSquad(st,vc.id); assert(C.team(st).ovr>50); T(()=>C.decompose(st,vc.id));
+st.coin=1e6; const seen={}; for(let i=0;i<900;i++){const c=C.openPack(st,'Champion')[2]; if(!C.isVip(c))continue; seen[c.pid]=(seen[c.pid]||0)+1; if(C.player(c.pid).fmvp) assert.equal(c.b,95); assert(c.b>=90&&c.b<=95)} assert.equal(Object.keys(seen).length,5); assert(!st.ach.Tenacity);
 for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.openPack(st,t).every(c=>!C.isVip(c))); assert(st.market.every(m=>!m.pid||!C.player(m.pid).vip));
-const v3=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)).slice(0,3); v3.forEach(c=>c.u=5); assert(C.evoPreview(st,v3.map(c=>c.id)).err.includes('VIP')); assert.equal(C.decompose(st,v3[0].id),6);
+{ const vs=st.cards.filter(c=>C.isVip(c)&&C.free(st,c)), v1=vs[0], v2=vs.find(c=>c.pid!==v1.pid); v1.u=v2.u=5; const n=[mk('SGP-JGL',4,90,5),mk('SGP-MID',4,90,5)]; assert(C.evoPreview(st,[v1.id,v2.id,n[0].id]).err.includes('VIP')); const e=C.evolve(st,[v1.id,...n.map(c=>c.id)]); assert(e.pid===v1.pid&&e.r===5&&C.isVip(e),'tiến hóa giữ thẻ VIP'); assert.equal(C.decompose(st,v2.id),6); }
 // thẻ theo mùa: Season Pack đúng mùa đã chọn, Pack thường chỉ ra mùa hiện tại, thưởng bộ tính riêng từng mùa
 { const t=C.newGame(); t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Season',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Season','X'),'mùa');
   for(const k of ['Basic','Elite','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k).every(c=>!C.player(c.pid).ss&&!C.player(c.pid).leg));
   assert(t.ach['Saigon Phantom Xuân 2025']&&t.ach['DSL Đông 2025']); assert.equal(DATA.past.length,144); for(const p of DATA.past) if(p.s) assert.equal(p.s.reduce((a,b)=>a+b),300,p.id);
-  // Legends: chỉ ra ở thẻ thứ ba của Legend Pack, hạng SS, OVR gốc theo số cúp, không bán, không tiến hóa
-  const got=new Set(); for(let i=0;i<300;i++){const o=C.openPack(t,'Legend'),c=o[2],p=C.player(c.pid); assert(p.leg&&c.r===6&&c.b===110+Math.min(5,Math.floor(p.cup/2))&&!C.player(o[0].pid).leg); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
-  const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,115); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
+  // Legends: chỉ ra ở thẻ thứ ba của Legend Pack, hạng S, OVR gốc theo số cúp, không bán, không tiến hóa
+  const got=new Set(); t.coin=1e7; for(let i=0;i<1500;i++){const o=C.openPack(t,'Legend'),c=o[2],p=C.player(c.pid); if(!p.leg)continue; assert(c.r===4&&c.b===90+Math.min(5,Math.floor(p.cup/2))&&!C.player(o[0].pid).leg); got.add(c.pid)} assert.equal(got.size,DATA.legends.length);
+  const l=t.cards.find(c=>c.pid==='LEG-bang'); assert.equal(l.b,95); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
   C.redeem(t,'LEGENDS'); C.redeem(t,'MUACU'); assert.equal(t.packs.Legend,1); }
 // nhiệm vụ ngày, cử người thi đấu, tổng tài sản, trang cá nhân
 { const t=C.newGame(), next=()=>C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10)); t.coin=1e5;
   T(()=>C.claim(t,'buy'),'chưa xong'); T(()=>C.claim(t,'constructor')); C.buy(t,t.market.find(m=>m.mat).lid); T(()=>C.claim(t,'buy'),'chưa xong');
   C.buy(t,t.market.find(m=>m.pid).lid); let b=t.coin; assert.equal(C.claim(t,'buy'),5); assert.equal(t.coin,b+5); T(()=>C.claim(t,'buy'),'Đã nhận');
   let sold=0; for(let i=0;i<20&&!sold;i++){C.openPack(t,'Basic'); const c=t.cards.find(c=>C.free(t,c)); C.list(t,c.id,1); next(); sold=C.daily(t).sell; assert.equal(C.daily(t).buy,0,'ngày mới làm lại');} assert.equal(C.claim(t,'sell'),5);
-  for(let i=0;i<200;i++){next(); const R=C.daily(t).rounds; assert.equal(R.length,4); assert.equal(R.filter(r=>r.team).length,1); assert.equal(new Set(R.map(r=>r.stat)).size,4,'mỗi vòng một chỉ số'); for(const r of R) assert(r.n>=1&&r.n<=5&&r.stat>=0&&r.stat<6&&r.min>=40&&r.min<=120&&(!r.team||r.n===5));}
-  const R=C.daily(t).rounds; R[0]={stat:4,min:90,n:2}; R[1]={stat:4,min:90,n:1}; assert.equal(C.roundPay(t,R[0]),54,'ví dụ đề bài: 90 × 2 × 3/10');
+  for(let i=0;i<200;i++){next(); const R=C.daily(t).rounds; assert.equal(R.length,4); assert.equal(R.filter(r=>r.team).length,1); for(const r of R) assert(r.n>=1&&r.n<=5&&r.min>=50&&r.min<=110&&(!r.team||r.n===5));}
+  const R=C.daily(t).rounds; R[0]={min:90,n:2}; R[1]={min:90,n:1}; assert.equal(C.roundPay(t,R[0]),54,'ví dụ đề bài: 90 × 2 × 3/10');
   t.cards=t.cards.filter(c=>C.inSquad(t,c)); const add=(pid,b)=>{const c={id:t.seq++,pid,r:4,b,u:0};t.cards.push(c);return c.id}, x=add('SGP-SUP',95), y=add('SGP-SUP',94), z=add('FPT-SUP',95), w=add('SGP-ADL',50);
   T(()=>C.send(t,0,[x]),'đúng 2'); T(()=>C.send(t,0,[x,y]),'Mỗi tuyển thủ'); T(()=>C.send(t,0,[x,w]),'không đạt'); b=t.coin; assert.equal(C.send(t,0,[x,z]),54); assert.equal(t.coin,b+54); T(()=>C.send(t,0,[x,z]),'đấu xong');
-  T(()=>C.send(t,1,[x]),'đã ra sân'); C.send(t,1,[y]); const tm=[0,0,0]; R[2]={stat:0,min:C.team(t).s[0]+1,n:5,team:true}; T(()=>C.send(t,2),'chưa đạt'); R[2].min--; C.send(t,2); next(); assert.equal(C.daily(t).used.length,0);
-  const a=C.assets(t); assert.equal(a.total,a.coin+a.cards+a.mats); assert.equal(C.cardVal(t,{pid:'SGP-SUP',r:4,u:2}),150); assert.equal(C.cardVal(t,{pid:'LEG-bang',r:6,u:0}),C.CFG0.packs.Legend.price);
+  T(()=>C.send(t,1,[x]),'đã ra sân'); C.send(t,1,[y]); R[2]={min:C.team(t).ovr+.1,n:5,team:true}; T(()=>C.send(t,2),'chưa đạt'); R[2].min=C.team(t).ovr; C.send(t,2); next(); assert.equal(C.daily(t).used.length,0);
+  const a=C.assets(t); assert.equal(a.total,a.coin+a.cards+a.mats); assert.equal(C.cardVal(t,{pid:'SGP-SUP',r:4,u:2}),150); assert.equal(C.cardVal(t,{pid:'LEG-bang',r:4,u:0}),C.CFG0.packs.Legend.price); assert.equal(C.cardVal(t,{pid:'LEG-bang',r:6,u:0}),1200+700-75);
   t.mat[3]=5; const m0=C.assets(t).mats; C.listMat(t,3,5,8); assert.equal(C.assets(t).mats,m0,'đang niêm yết vẫn là tài sản');
   C.setShow(t,0,x); C.setShow(t,3,x); assert.deepEqual(C.showcase(t).map(c=>c?.id),[undefined,undefined,undefined,x,undefined]); C.decompose(t,x); assert(C.showcase(t).every(c=>!c)); T(()=>C.setShow(t,5,y)); }
 console.log('Luật: OK');
