@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 5, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
+  packV: 6, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 50, 40, 10], vip: 1 }, // thẻ nào quay ra S thì là bản VIP nhà vô địch; B, A là thẻ AOG thường
     Legend:   { price: 1200, odds: [0, 0, 50, 40, 10], vip: 2 }, // như trên, S là bản Legends
@@ -23,7 +23,6 @@ const CFG0 = {
     Basic:    { price: 10, odds: [45, 32, 18, 4.9, .1] },
     Premium:  { price: 20, odds: [22, 32, 30, 15, 1] },
     Position: { price: 30, odds: [22, 32, 30, 15, 1] },
-    Club:     { price: 30, odds: [22, 32, 30, 15, 1] },
     Coach:    { price: 20, odds: [22, 32, 30, 15, 1] },
     Event:    { price: 0,  odds: [18, 28, 31, 20, 3] }, // không bán
     Elite:    { price: 50, odds: [0, 22, 38, 34, 6] },
@@ -129,15 +128,14 @@ function rollRank(odds) {
   for (let i = 0; i < odds.length; i++) if ((x -= odds[i]) < 0) return i;
   return odds.length - 1;
 }
-function packPool(type, choice, cfg = CFG0) {
+function packPool(type, choice) {
   if (type === 'Region') return DATA.past.filter(p => p.ss === choice);
   const ps = DATA.players.filter(p => (p.lane === 'COA') === (type === 'Coach'));
   if (type === 'Position') return ps.filter(p => p.lane === choice);
-  if (type === 'Club') { const own = ps.filter(p => p.club === choice); return own.length ? own : DATA.past.filter(p => p.club === choice && p.lane !== 'COA' && cfg.seasons.includes(p.ss)); }
   return ps;
 }
 // Hạng sàn: hạng quay ra thấp hơn sàn thì không rút được người đó.
-// Nếu cả pool đều có sàn cao hơn (Club Pack của đội được vinh danh), hạng được nâng lên sàn thấp nhất của pool.
+// Nếu cả pool đều có sàn cao hơn, hạng được nâng lên sàn thấp nhất của pool.
 function drawFrom(st, pool, r) {
   let ok = pool.filter(p => floorOf(st, p.id) <= r);
   if (!ok.length) { r = Math.min(...pool.map(p => floorOf(st, p.id))); ok = pool.filter(p => floorOf(st, p.id) <= r); }
@@ -145,8 +143,8 @@ function drawFrom(st, pool, r) {
 }
 function openPack(st, type, choice) {
   if (type === 'Region' && choice && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
-  const P = st.cfg.packs[type], pool = packPool(type, choice, st.cfg);
-  if (!pool.length) fail('Chưa chọn vị trí, CLB hoặc khu vực');
+  const P = st.cfg.packs[type], pool = packPool(type, choice);
+  if (!pool.length) fail('Chưa chọn vị trí hoặc khu vực');
   if (st.packs[type] > 0) st.packs[type]--;
   else if (type === 'Event') fail('Event Pack không bán');
   else coin(st, -P.price, 'Mua Pack');

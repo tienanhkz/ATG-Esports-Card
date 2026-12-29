@@ -26,7 +26,7 @@
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
 - Hiện chỉ mở mùa Đông 2026. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, ví dụ `['S26']`; Season Pack, chợ, album, bộ lọc và Giftcode `MUACU` tự bật theo.
 - Khi mở, mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
-- Legends (`LEG` trong `build.py`): tuyển thủ Việt Nam Liquipedia ghi đã giải nghệ hoặc ngừng thi đấu, có từ 5 cúp hoặc vô địch quốc tế trong đội hình chính. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), lên S+ trở đi phải tiến hóa. Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí. Chưa có ảnh: HLV Davi (BOOM).
+- Legends (`LEG` trong `build.py`): 15 người của ba đội Việt Nam vô địch quốc tế: Team Flash 2019 (AWC, AIC), Saigon Phantom APL 2023, V Gaming AIC 2022. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), lên S+ trở đi phải tiến hóa. Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí.
 - Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
 
 ## Nguồn ảnh tuyển thủ
@@ -42,7 +42,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Hạng sàn từng tuyển thủ sửa ở Admin; mặc định 5 tuyển thủ đội thắng nhiều nhất bắt đầu từ B.
-- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Club/Coach 1%, Event 3%, Elite 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin chỉ ra B 50%, A 40%, S 10%: thẻ S luôn là bản VIP, Legends; B, A là thẻ AOG thường.
+- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi số thì tăng `packV` để save cũ nhận bảng mới. Hạng S: Basic 0,1%, Premium/Season/Position/Coach 1%, Event 3%, Elite 6%. Không Pack nào ra cao hơn S. Champion 500 Coin, Legend 1200 Coin chỉ ra B 50%, A 40%, S 10%: thẻ S luôn là bản VIP, Legends; B, A là thẻ AOG thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach.
 - Tab Nâng cấp gom nâng cấp, tiến hóa và phân rã (chọn nhiều thẻ một lượt). Đội hình nhận lúc đầu là thẻ thường, bán và phân rã được khi không còn trong đội hình.
@@ -54,7 +54,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhạc
-- Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Club Unity, Coach Full On, Event Heroic Age, Elite Undaunted.
+- Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Coach Full On, Event Heroic Age, Elite Undaunted.
 - Nhạc nền còn lại (`site/bgm.js`, `bg1–6`): Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On của Kevin MacLeod, incompetech.com, CC BY 4.0. Phải giữ dòng ghi tên ở trang cá nhân.
 
 ## Admin

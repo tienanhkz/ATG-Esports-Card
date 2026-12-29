@@ -21,14 +21,14 @@ const IC = {
 };
 const COIN = '<i class="cn" aria-hidden="true"></i>';
 // Màu ánh sau từng túi Pack trong cửa hàng
-const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Club: '#c4234a', Coach: '#1fa08f', Event: '#c99a1e', Elite: '#7a3fe0' };
+const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Coach: '#1fa08f', Event: '#c99a1e', Elite: '#7a3fe0' };
 const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của thẻ: mùa AOG hoặc khu vực RPL, GCS; thẻ AOG mùa hiện tại không ghi ss
 // Chữ trên thẻ từng bộ: góc trái, dòng chân, hoa văn nền
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
-const PK = { Legend: 'Chỉ ra B, A, S. Ra S là huyền thoại bản Legends', Region: 'Tuyển thủ Thái Lan (RPL) hoặc Đài Loan (GCS)', Champion: 'Chỉ ra B, A, S. Ra S là nhà vô địch AIC 2026', Basic: 'Tuyển thủ ngẫu nhiên', Premium: 'Tăng tỷ lệ thẻ cấp cao', Position: 'Theo vị trí bạn chọn', Club: 'Theo CLB bạn chọn', Coach: 'Thẻ Huấn luyện viên', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Tỷ lệ thẻ cấp cao lớn nhất' };
+const PK = { Legend: 'Chỉ ra B, A, S. Ra S là huyền thoại Flash 2019, SGP 2023, VGM 2022', Region: 'Tuyển thủ Thái Lan (RPL) hoặc Đài Loan (GCS)', Champion: 'Chỉ ra B, A, S. Ra S là nhà vô địch AIC 2026', Basic: 'Tuyển thủ ngẫu nhiên', Premium: 'Tăng tỷ lệ thẻ cấp cao', Position: 'Theo vị trí bạn chọn', Coach: 'Thẻ Huấn luyện viên', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Tỷ lệ thẻ cấp cao lớn nhất' };
 let OP = null; // các thẻ của Pack vừa mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW }; // tab con và form bán
-let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Club: 'SGP', Region: Core.CFG0.seasons[0] }, evoSel = [];
+let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Region: Core.CFG0.seasons[0] }, evoSel = [];
 try { st = JSON.parse(localStorage.getItem(KEY)); } catch {}
 if (!st || st.v < 2) st = Core.newGame();
 if (st.v === 2) { st.v = 3; st.date = Core.vnDate(); st.pred = {}; st.results = {}; delete st.over; } // bản cũ diễn lại AOG Winter: bỏ dự đoán cũ, giữ thẻ
@@ -36,8 +36,12 @@ st.orders ||= [];
 if (st.cfg.packV !== Core.CFG0.packV) { st.cfg.packV = Core.CFG0.packV; st.cfg.packs = {}; delete st.cfg.pve; } // bảng Pack và Thi đấu đã đổi: bỏ bảng cũ trong save
 for (const g of ['packs', 'giftcodes', 'quest', 'pve']) st.cfg[g] = { ...Core.clone(Core.CFG0[g]), ...st.cfg[g] }; // save cũ nhận thêm Pack, Giftcode và cơ chế mới
 st.cfg.seasons = [...Core.CFG0.seasons];
-if (st.packs.Season) { st.packs.Premium = (st.packs.Premium || 0) + st.packs.Season; delete st.packs.Season; } // Season Pack đã bỏ: đổi sang Premium cùng giá
-delete st.cfg.packs.Season; st.cfg.spread ??= Core.CFG0.spread; st.cfg.bond ??= { ...Core.CFG0.bond };
+for (const g of ['Season', 'Club']) { if (st.packs[g]) st.packs.Premium = (st.packs.Premium || 0) + st.packs[g]; delete st.packs[g]; delete st.cfg.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
+{ const ren = pid => pid === 'LEG-bronzev' ? 'LEG-jiro' : pid; // Legend Pack chỉ còn ba đội vô địch quốc tế: đổi sang người cùng đội, cùng vị trí
+  const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
+  for (const c of st.cards) c.pid = ren(c.pid);
+  st.owned = fix(st.owned); st.album = fix(st.album); } // bỏ người không còn trong dữ liệu, nếu không Album sẽ lỗi
+ st.cfg.spread ??= Core.CFG0.spread; st.cfg.bond ??= { ...Core.CFG0.bond };
 const isOpen = s => s === NOW || st.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 st.cards = st.cards.filter(c => player(c.pid)); // thẻ của người không còn trong dữ liệu
 st.market = st.market.filter(m => !m.pid || player(m.pid) && (m.mine || isOpen(ssOf(player(m.pid)))));
@@ -162,12 +166,12 @@ const V = {
   },
   pack() {
     const pk = ([n, P]) => {
-      const own = st.packs[n] || 0, sel = n === 'Position' ? Object.fromEntries(LANES.map(l => [l, LV[l]])) : n === 'Club' ? Object.fromEntries(Object.entries(clubO).filter(([c]) => DATA.clubs[c].wr && isOpen(DATA.clubs[c].lg || NOW))) : n === 'Region' ? Object.fromEntries(Object.entries(openSea()).filter(([s]) => s !== NOW)) : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
-      return `<div class="panel pk${P.vip ? ' top' : ''}" style="--g:${GLOW[n]}"><button class="pkart" data-a="odds" data-v="${n}" aria-label="Xem tỷ lệ ${n} Pack">${packArt(n)}</button><div class="pki"><div class="pkh"><h3>${n} Pack</h3><button data-a="odds" data-v="${n}" aria-label="Tỷ lệ ${n} Pack">Tỷ lệ</button><div class="dim">${PK[n]}</div></div>${sel ? `<select id="ch-${n}" data-ch="${n}" aria-label="${{ Club: 'Chọn CLB', Season: 'Chọn mùa giải' }[n] || 'Chọn vị trí'}">${opts(sel, choice[n])}</select>` : ''}
+      const own = st.packs[n] || 0, sel = n === 'Position' ? Object.fromEntries(LANES.map(l => [l, LV[l]])) : n === 'Region' ? Object.fromEntries(Object.entries(openSea()).filter(([s]) => s !== NOW)) : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
+      return `<div class="panel pk${P.vip ? ' top' : ''}" style="--g:${GLOW[n]}"><button class="pkart" data-a="odds" data-v="${n}" aria-label="Xem tỷ lệ ${n} Pack">${packArt(n)}</button><div class="pki"><div class="pkh"><h3>${n} Pack</h3><button data-a="odds" data-v="${n}" aria-label="Tỷ lệ ${n} Pack">Tỷ lệ</button><div class="dim">${PK[n]}</div></div>${sel ? `<select id="ch-${n}" data-ch="${n}" aria-label="${n === 'Region' ? 'Chọn khu vực' : 'Chọn vị trí'}">${opts(sel, choice[n])}</select>` : ''}
 <div><div class="odds">${P.odds.map((o, i) => o ? `<i class="r${i}" style="width:${o}%"></i>` : '').join('')}</div><div class="ol num mt" style="margin-top:6px">${P.odds.map((o, i) => o ? `<span><i class="rd r${i}" style="margin-right:5px"></i>${RANKS[i]} ${o}%</span>` : '').join('')}</div></div>
-<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? ['LEG-gau', 'LEG-xb', 'LEG-adc'] : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
+<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? ['LEG-bang', 'LEG-adc', 'LEG-maris'] : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
     };
-    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Club', 'Coach', 'Event'].filter(n => n !== 'Region' || st.cfg.seasons.length).map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
+    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Coach', 'Event'].filter(n => n !== 'Region' || st.cfg.seasons.length).map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
   },
   inv() {
     return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<div class="grid" id="list">${V.invList()}</div>`);
@@ -304,7 +308,7 @@ ${r.done ? `<div class="sent">${r.done.map(face).join('')}<b class="ok">Đã th�
     };
     return `<div class="row end mt"><h3>Đã sưu tập ${base}/${list.length * 8} thẻ</h3>${Object.keys(openSea()).length > 1 ? seg('al', Object.entries(openSea()).map(([k, n]) => [k, k === NOW ? 'AOG' : k === 'RPL' || k === 'GCS' ? k : n])) : ''}</div><p>Bán, phân rã hay tiến hóa thẻ không làm mất tiến độ. Đủ 5 tuyển thủ và Coach một CLB nhận ${st.cfg.achClub} Pack, đủ ${clubs.length} người một vị trí nhận ${st.cfg.achLane} Pack. Người dự bị nằm hàng dưới, không bắt buộc.</p>
 <div class="alb"><div class="club top"><div>CLB</div>${SLOTS.map(l => `<div>${LV[l]}${st.ach[l + sfx] ? ' <span class="ok">✓</span>' : ''}</div>`).join('')}</div>${clubs.map(c => [c, DATA.clubs[c]]).map(([c, k]) => `<div class="club"><div class="cn1">${logo(c, '')}<span><b>${k.name}${DATA.champ[ss] === c ? ' <span class="cup">Vô địch</span>' : ''}</b><small>${list.filter(p => p.club === c && !p.sub && p.id in st.album).length}/6${st.ach[k.name + sfx] ? ' <span class="ok">đã nhận thưởng</span>' : ''}</small></span></div>${SLOTS.map(l => cell(k, list.find(p => p.club === c && p.lane === l && !p.sub))).join('')}${list.filter(p => p.club === c && p.sub).map(p => cell(k, p, 'sub')).join('')}</div>`).join('')}</div>
-${ss !== NOW ? '' : set('Legends', `Tuyển thủ Việt Nam đã giải nghệ, từ 5 cúp trở lên hoặc từng vô địch quốc tế. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Legend Pack.`, DATA.legends) + set('Nhà vô địch AIC 2026', `Tenacity thắng ANK Gaming 4-0 ở chung kết. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Champion Pack.`, DATA.vips)}`;
+${ss !== NOW ? '' : set('Legends', `Ba đội Việt Nam vô địch quốc tế: Team Flash 2019, Saigon Phantom APL 2023, V Gaming AIC 2022. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Legend Pack.`, DATA.legends) + set('Nhà vô địch AIC 2026', `Tenacity thắng ANK Gaming 4-0 ở chung kết. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Champion Pack.`, DATA.vips)}`;
   },
   admin() {
     const inp = (path, v) => `<input id="c-${path.replace(/\W/g, '-')}" type="number" min="0" step="any" data-cfg="${path}" value="${v}" aria-label="${path}">`;
