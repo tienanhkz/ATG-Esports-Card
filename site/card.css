@@ -59,4 +59,4 @@
 .tag.l{right:auto;left:9%}
 .up{left:22.6%;top:23.4%;height:3.6%;padding:0 1.6cqw;display:grid;place-items:center;background:var(--p0);border:.3cqw solid var(--ln);clip-path:polygon(0 0,100% 0,88% 100%,0 100%);font:italic 800 3.4cqw/1 'Barlow Semi Condensed',sans-serif;color:var(--a1)}
 @container (max-width:299px){.up{font-size:5cqw}}
-@container (max-width:110px){.yr,.ovl,.rk,.up,.l1,.fl,.fr2,.tag{display:none}.ov{font-size:22cqw;top:7%}.nm{font-size:min(16cqw,calc(82cqw / (var(--l) * .7)))}.sts{display:none}.cb{display:grid;left:8%;right:8%;top:77%;height:12%;letter-spacing:0;font-size:min(9.5cqw,calc(80cqw / (var(--n) * .62)))}}
+@container (max-width:110px){.yr,.ovl,.rk,.up,.l1,.fl,.fr2{display:none}.ov{font-size:22cqw;top:7%}.nm{font-size:min(16cqw,calc(82cqw / (var(--l) * .7)))}.sts{display:none}.cb{display:grid;left:8%;right:8%;top:77%;height:12%;letter-spacing:0;font-size:min(9.5cqw,calc(80cqw / (var(--n) * .62)))}}

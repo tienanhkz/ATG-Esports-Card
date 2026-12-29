@@ -15,18 +15,18 @@ h1{font:800 26px/1 var(--disp);margin:0;white-space:nowrap;text-transform:upperc
 h2{font:800 34px/1.1 var(--disp);margin:0;text-wrap:balance}
 h3{font:800 21px/1.2 var(--disp);margin:0}
 p{margin:0;color:var(--dim);max-width:68ch}
+h3+p{margin-top:6px}
 button,select,input{font:500 16px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px}
 select{padding-right:6px}
 ::placeholder{color:#9d94ba;opacity:1}
 button{cursor:pointer;touch-action:manipulation}
-button:hover:not(:disabled,.card){filter:brightness(1.15)}
 button:active:not(:disabled,.card){transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:default}
 button.pri,button.on{background:var(--y);border-color:var(--y);color:var(--on)}
 button.pri{font-weight:700;border:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 button.arm{background:#8e2433;border-color:#e4485f;color:#fff}
 button.card{transition:transform .18s}
-button.card:hover{transform:translateY(-5px)}
+@media(hover:hover){button:hover:not(:disabled,.card){filter:brightness(1.15)}button.card:hover{transform:translateY(-5px)}.pkart:hover .pack{transform:rotate(-3deg) translateY(-4px)}}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 button.pri:focus-visible{outline-color:var(--on);outline-offset:-5px}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}
@@ -100,7 +100,6 @@ main{max-width:1240px;margin:auto;padding:24px max(3vw,16px) calc(56px + var(--n
 .pk.top{grid-column:span 2;grid-template-columns:132px 1.1fr 1fr;gap:20px}
 .pkart{background:none;border:0;padding:0;min-height:0}
 .pack{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 10px 14px #000a);transition:transform .25s}
-.pkart:hover .pack{transform:rotate(-3deg) translateY(-4px)}
 .pktx{font-family:var(--disp);font-weight:800;fill:#f5eddf}
 .pki{display:grid;gap:10px}
 .pki select{width:100%}
@@ -119,6 +118,7 @@ main{max-width:1240px;margin:auto;padding:24px max(3vw,16px) calc(56px + var(--n
 .oddm{display:grid;grid-template-columns:170px 1fr;gap:24px;align-items:center;margin-top:12px}
 
 /* kho, chợ */
+.fbtn{display:none}
 .flt{display:grid;grid-template-columns:1.6fr repeat(5,1fr);gap:8px;margin-top:14px}
 .lot{display:grid;gap:4px;align-content:start}
 .lot .pri{width:100%;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:7px}
@@ -252,7 +252,7 @@ tr.hl td{background:#ffe15a14}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
 .acts>*{grid-column:1/-1}.acts>.h{grid-column:auto}
 .acts button{min-height:50px;padding:6px 12px;line-height:1.25}
-.acts small{display:block;font-size:13px;font-weight:500;opacity:.8}
+.acts small,.sell small{display:block;font-size:13px;font-weight:500;opacity:.8}
 .ok-b{background:var(--up);box-shadow:inset 3px 0 0 var(--ok)}
 .rev{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:18px auto;max-width:660px}
 .rev.one{grid-template-columns:minmax(0,220px);justify-content:center}
@@ -285,32 +285,43 @@ header{height:56px;gap:10px}header img{width:36px;height:36px}h1{font-size:23px}
 .day{font-size:12px}.coin{font-size:20px;padding:8px 12px 8px 8px}
 nav{position:fixed;top:auto;bottom:0;left:0;right:0;padding:0 2px env(safe-area-inset-bottom);border:0;border-top:1px solid var(--line);background:#0e0b1a}
 .decb{top:64px}
-nav button{flex:1 1 auto;min-width:36px;flex-direction:column;justify-content:center;gap:3px;padding:0;min-height:62px;font-size:12px;line-height:1.1}
+nav button{flex:1 1 auto;min-width:40px;flex-direction:column;justify-content:center;gap:3px;padding:0;min-height:62px;font-size:12px;line-height:1.1}
 nav button.on::after{bottom:auto;top:-5px}
 nav b{position:absolute;top:5px;left:calc(50% + 7px)}
 .cta{grid-template-columns:1fr}
 .team{grid-template-columns:repeat(3,1fr);gap:14px 10px;padding:6px 14px 18px}
 .team .coa{grid-column:auto}.team::before{display:none}
-.flt{grid-template-columns:1fr 1fr}.flt select{padding-left:10px}.flt :is(input,select:last-child){grid-column:1/-1}
+.flt{grid-template-columns:1fr 1fr;margin-top:10px}.flt select{padding-left:10px}.flt select:last-child{grid-column:1/-1}
+.flt:not(.open){grid-template-columns:1fr auto}.flt:not(.open) select{display:none}.fbtn{display:block}
 .two{grid-template-columns:200px 1fr;gap:16px}
 }
 @media(max-width:600px){
-h2{font-size:28px}main{padding-top:16px}
+h2{font-size:28px}p{font-size:15px}main{padding-top:12px}
 .day,#cog{display:none}.coin{margin-left:auto}
-nav button{font-size:11px}.rnds{grid-template-columns:1fr}.prof .sum{grid-template-columns:1fr}.case{padding:0 14px 14px}
+nav button{font-size:11px}.prof .sum{grid-template-columns:1fr}.case{padding:0 14px 14px}
 .panel{padding:14px}.arena{padding:0}
-.xl{font-size:21px;min-height:60px}
-.sum{padding:16px 14px 10px;gap:12px 18px}.big{font-size:66px}
-.bars{grid-template-columns:1fr 1fr;gap:8px 16px}.bar{grid-template-columns:5.7em 1fr 1.7em auto;font-size:13px;gap:6px}
+/* trang đầu: hai nút một hàng, chỉ số bỏ thanh, để thấy đủ sáu thẻ ngay màn đầu */
+.cta{grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.xl{font-size:16px;min-height:50px;padding:6px 10px;column-gap:8px;grid-template-columns:auto 1fr}.xl .ic{width:24px;height:24px;grid-row:1}.xl :is(small,.go){display:none}.xl>.one{grid-area:auto}
+.sum{padding:12px 14px 8px;gap:10px 16px}.big{font-size:58px}.big small{font-size:15px}
+.meta{gap:6px}.meta .dim{font-size:12px;line-height:1.35}.meta .pri{font-size:14px;min-height:40px;padding:0 10px;width:100%}
+.bars{grid-template-columns:1fr 1fr;gap:3px 22px}.bar{grid-template-columns:1fr auto 2em;gap:5px;font-size:13px;line-height:1.4}.bar i{display:none}
 .cap{font-size:12px;gap:4px;white-space:nowrap}.cap img{width:15px;height:15px}
-.hd:has(.seg){flex-wrap:wrap}.hd .seg{flex:1 0 100%}.seg button{flex:1 1 auto;padding:0 8px}
+/* menu đáy đã ghi tên trang: trang có tab con thì giấu tiêu đề, vẫn để cho trình đọc màn hình */
+.hd:has(.seg) h2{position:absolute;clip-path:inset(50%)}.hd:has(.seg)::after{display:none}.hd .seg{flex:1 0 100%}.seg button{flex:1 1 auto;padding:0 8px}
 .seg:has(:nth-child(4)) button{font-size:14px;padding:0 2px;letter-spacing:-.02em}
-.tool{display:grid;gap:10px}
-.grid,.mgrid{grid-template-columns:1fr 1fr;gap:12px}.mpick{grid-template-columns:repeat(4,1fr)}
+.tool{margin-top:10px}.tool p{display:none}.tool .seg{flex:1}
+/* thẻ ba cột: chạm vào thẻ để xem đủ chỉ số */
+.grid{grid-template-columns:repeat(3,1fr);gap:12px 8px;margin-top:12px}.tag{font-size:12px;padding:0 5px;right:4%}.tag.l{left:4%}
+.lot .pri{font-size:14px;gap:4px}.lot .dim{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgrid{grid-template-columns:1fr 1fr;gap:10px}.mt1 .mat{width:84px}.mt1{padding:12px}
+.mpick{gap:4px}.mpick>*{padding:5px 0;font-size:13px;min-height:0}.mpick .mat{width:30px}.mpick small{font-size:12px}
+.rnds{gap:10px}.rnd{gap:8px}.rnd .mh{flex-wrap:wrap;gap:0 8px;font-size:13px}.rnd .req .big{font-size:42px}.rnd .win{font-size:22px}.rnd .win small{font-size:14px}.rnd .dim{font-size:13px}.rnd button{padding:4px 6px;font-size:15px;line-height:1.2}
+.sent{flex-wrap:wrap;gap:4px}.sent .face{width:22px;height:27px}.sent b{margin:0;flex:1 0 100%}
 .packs{grid-template-columns:1fr}.pk,.pk.top{grid-column:auto!important;grid-template-columns:96px 1fr;gap:14px}
 .fan{display:none}
 .oddm{grid-template-columns:100px 1fr;gap:14px}
-.two{grid-template-columns:1fr}.two>div:first-child{width:200px;margin:auto}
+.two{grid-template-columns:104px 1fr;gap:12px;margin-top:12px;scroll-margin-top:66px}.sell{gap:8px;padding:12px}.sell .pips{gap:3px}.sell .pips i{height:26px;font-size:14px}.ssum{padding:8px 10px;font-size:14px}.ssum b{flex:none}.sell:has(.mpick){padding:12px 8px}
 .vs{gap:6px}.vs button{flex-direction:column!important;text-align:center!important;justify-content:center;gap:6px;padding:10px 4px;font-size:22px}
 .vs button small{font-size:12px}.vs>div{min-width:62px;font-size:22px}.tl{width:44px;height:44px}
 .pick>button{flex:1}.pick .hh{flex:1 0 100%;margin:0}.pick .hh button{flex:1}
