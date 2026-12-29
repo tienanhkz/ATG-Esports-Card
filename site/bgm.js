@@ -1,7 +1,7 @@
 // Nhạc nền toàn trang: phát ngẫu nhiên lần lượt, tự nghỉ khi mở Pack (màn mở có nhạc riêng) hoặc khi ẩn tab.
-// Nhạc của Kevin MacLeod (incompetech.com), giấy phép CC BY 4.0: phải giữ dòng ghi tên ở trang cá nhân.
+// E.P.I.C Lives On, Vinh Quang Đang Chờ Ta: nhạc Garena Liên Quân Mobile. Các bài còn lại: Kevin MacLeod (incompetech.com), CC BY 4.0. Giữ dòng ghi tên ở trang cá nhân.
 {
-const KEY = 'atg-esports-card-bgm', LIST = ['Voltaic', 'Super Power Cool Dude', 'Cut and Run', 'Urban Gauntlet', 'Unity', 'Full On'].map((n, i) => [n, `audio/bg${i + 1}.mp3?v=dev`]).sort(() => Math.random() - .5);
+const KEY = 'atg-esports-card-bgm', LIST = ['Voltaic', 'Super Power Cool Dude', 'Cut and Run', 'Urban Gauntlet', 'Unity', 'Full On', 'E.P.I.C Lives On', 'Vinh Quang Đang Chờ Ta'].map((n, i) => [n, `audio/bg${i + 1}.mp3?v=dev`]).sort(() => Math.random() - .5);
 const a = new Audio(); a.preload = 'none'; a.volume = .28;
 let i = 0, on = localStorage.getItem(KEY) !== '0', ready = false;
 const quiet = () => document.hidden || document.body.classList.contains('opening');

@@ -54,7 +54,8 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhạc
-- Nhạc nền (`site/bgm.js`, `site/audio/bg1–6.mp3`) và bài riêng của Champion, Legend Pack (`audio/champion.mp3`, `audio/legend.mp3`) là của Kevin MacLeod, incompetech.com, CC BY 4.0: Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On, Heroic Age, Undaunted. Phải giữ dòng ghi tên ở trang cá nhân. Đổi bài cho Pack: thay file cùng tên.
+- Champion Pack phát E.P.I.C Lives On (AIC 2026, từ giây 132), Legend Pack phát Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. File `audio/champion.mp3`, `audio/legend.mp3`; bản đủ bài làm nhạc nền là `bg7`, `bg8`.
+- Nhạc nền còn lại (`site/bgm.js`, `bg1–6`): Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On của Kevin MacLeod, incompetech.com, CC BY 4.0. Phải giữ dòng ghi tên ở trang cá nhân.
 
 ## Admin
 - Nút Admin chỉ hiện trên máy đã mở link `#admin=<khóa>` một lần; mã nguồn chỉ giữ mã băm (`AHASH` trong `site/ui.js`). Khóa không nằm trong repo. Máy thường luôn chạy `CFG0`. Xem ở localhost thì Admin luôn bật.
