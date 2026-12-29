@@ -16,6 +16,8 @@
 - Tiếng ở `site/sound.js`: tự tổng hợp bằng Web Audio, không có file âm thanh. Công thức từng tiếng ở `R`, độ to ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
 - Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
 
+- Hầm hé thông tin: cổng đá khắc `crest`, vách ô thoi và xoáy sáng vẽ bằng shader, màu theo hạng thẻ đặt ở `dye()`; bảng thông tin vẽ ở `teaser()`.
+- Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
 - Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
 ## Nguồn ảnh tuyển thủ

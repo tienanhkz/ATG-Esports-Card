@@ -1,8 +1,8 @@
-// Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua hầm tối hé dần khu vực, vị trí, CLB.
+// Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua cổng đá và hầm năng lượng, hé dần khu vực, vị trí, CLB.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
 import * as T from './lib/fx.js?v=dev';
 import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music } from './sound.js?v=dev';
-const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60;
+const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60, CY0 = 2.6;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 const FONT = 'Barlow,"Be Vietnam Pro",sans-serif';
 let el, w, S, tl, raf;
@@ -74,23 +74,43 @@ function world(cv) {
   const burst = canvas(512, 512, (x, a) => { const c = a / 2, g = x.createRadialGradient(c, c, 0, c, c, c); g.addColorStop(0, '#fff'); g.addColorStop(.3, 'rgba(225,238,255,.95)'); g.addColorStop(.6, 'rgba(140,180,255,.35)'); g.addColorStop(1, 'rgba(90,140,255,0)'); x.fillStyle = g; x.fillRect(0, 0, a, a); x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 90; i++) { const q = R(0, 6.3), k = R(.012, .05); x.fillStyle = `rgba(0,0,0,${R(.1, .5)})`; x.beginPath(); x.moveTo(c + Math.cos(q) * 70, c + Math.sin(q) * 70); x.arc(c, c, c, q, q + k); x.fill(); } });
   const nova = new T.Mesh(new T.PlaneGeometry(8, 8), flat('#fff', { map: burst, transparent: true, depthTest: false, depthWrite: false, blending: T.AdditiveBlending })); nova.position.copy(PACK).add(V(0, 0, .3)); nova.scale.setScalar(.001); nova.renderOrder = 5; room.add(nova);
 
-  /* 2. hầm tối hé thông tin */
-  const tun = G(), tw = new T.Group(); tun.add(tw); M.line = glow('#ffe15a', 2); M.side = flat('#fff', { map: canvas(512, 512, (x, a) => { const g = x.createLinearGradient(0, 0, a, a); g.addColorStop(0, '#fff'); g.addColorStop(1, '#555'); x.fillStyle = g; x.fillRect(0, 0, a, a); for (let i = 0; i < 9; i++) { x.fillStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.3)'; const p = R(0, a); x.beginPath(); x.moveTo(p, 0); x.lineTo(p + R(20, 110), 0); x.lineTo(p - R(60, 260), a); x.lineTo(p - R(140, 300), a); x.fill(); } }) });
-  for (const s of [-1, 1]) quad(tw, s < 0 ? [V(-9, 7, 14), V(-5.6, 5.6, .5), V(-9, .3, 14), V(-5.6, .3, .5)] : [V(5.6, 5.6, .5), V(9, 7, 14), V(5.6, .3, .5), V(9, .3, 14)], M.side);
-  quad(tw, [V(-9, 7.6, 14), V(9, 7.6, 14), V(-5.6, 6.2, .5), V(5.6, 6.2, .5)], flat('#121316'));
-  for (let i = 0; i < 5; i++) for (const s of [-1, 1]) bar(tw, V(s * 4.2, 6.15 + i * .24, 1.6 + i * 2.4), V(0, 6.15 + i * .24, 3.2 + i * 2.4), M.line, .09);
-  frame(tw, 5.4, 5.7, .4, M.line, .08); for (const s of [-1, 1]) quad(tw, [V(s * 5.4, 9, .3), V(s * 14, 9, .3), V(s * 5.4, 0, .3), V(s * 14, 0, .3)], flat('#070708'));
-  const arch = [[-5, 0], [-4.7, 3.4], [-4.1, 4.7], [-2.6, 5.5], [0, 5.8], [2.6, 5.5], [4.1, 4.7], [4.7, 3.4], [5, 0]], L = -END;
-  const panel = canvas(64, 1024, (x, a, b) => { const g = x.createLinearGradient(0, 0, 0, b); g.addColorStop(0, '#d8dade'); g.addColorStop(.3, '#4a4c52'); g.addColorStop(1, '#111215'); x.fillStyle = g; x.fillRect(0, 0, a, b); for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(0,0,0,${R(.05, .3)})`; x.fillRect(0, R(0, b), a, R(4, 24)); } });
-  for (let i = 0; i < 8; i++) { const [a, b] = [arch[i], arch[i + 1]]; quad(tw, [V(...a, END), V(...b, END), V(...a, 0), V(...b, 0)], flat(i % 2 ? '#9a9a9a' : '#808080', { map: panel })); }
-  const rib = flat('#08080a'); for (let k = 0; k < 17; k++) { const z = -1 - k * 3.6; for (let i = 0; i < 8; i++) bar(tw, V(arch[i][0] * .97, arch[i][1] * .97, z), V(arch[i + 1][0] * .97, arch[i + 1][1] * .97, z), rib, .22); }
-  const pts = []; for (let i = 0; i < 8; i++) for (const k of i === 0 || i === 7 ? [.25, .5, .75, 1] : [.5, 1]) { const a = arch[i], b = arch[i + 1]; pts.push([(a[0] + (b[0] - a[0]) * k) * .935, (a[1] + (b[1] - a[1]) * k) * .935]); }
-  for (const p of pts) if (p[1] > .2) bar(tw, V(...p, 0), V(...p, END), M.line, .035);
-  const scr = new T.Mesh(new T.PlaneGeometry(9.2, 5.2), flat('#fff')); scr.position.set(0, 2.62, END + .2); tun.add(scr);
-  mirror(tun, tw); plane(tun, 10.8, 80, -26, flat('#fff', { map: floorTex, transparent: true, opacity: .84 })); plane(tun, 60, 16, 7.6, flat('#fff', { map: floorTex, transparent: true, opacity: .84 }), .005);
-  for (const s of [-1, 1]) bar(tun, V(s * 2.7, .02, 16), V(s * 2.7, .02, END), M.line, .045);
-  const fire = add(tun, parts(1, Array.from({ length: 360 }, (_, i) => { const s = i % 2 ? 1 : -1; return { p: [s * R(4.6, 5.2), R(.4, 1.2), R(-1, 1)], v: [-s * R(.5, 6), R(.5, 6.5), R(-1, 4)], l: R(.35, .95), d: Math.floor(i / 180) * .45 + R(0, .28), s: R(.35, 1.3) }; }), { g: 1.5 })); fire.renderOrder = 2;
-  const smoke = add(tun, parts(2, Array.from({ length: 26 }, () => ({ p: [R(-6, 6), R(.4, 4), R(-10, 3)], v: [R(-1, 1), R(-.2, .5), R(0, 1.5)], l: R(1, 1.8), d: R(-.8, 0), s: R(3, 7), c: '#9aa0ad' }))));
+  /* 2. cổng đá → hầm năng lượng → xoáy sáng. Màu theo hạng thẻ: uC sáng, uB tối (dye) */
+  const tun = G(), CY = CY0, dyes = { uT: { value: 0 }, uC: { value: new T.Color('#ffe15a') }, uB: { value: new T.Color('#2a1d5e') } }; M.line = glow('#ffe15a', 1.5);
+  const shade = (frag, o = {}) => new T.ShaderMaterial({ uniforms: dyes, ...o, vertexShader: 'varying vec2 vU;varying vec3 vP;void main(){vU=uv;vec4 p=modelMatrix*vec4(position,1.);vP=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}',
+    fragmentShader: `uniform float uT;uniform vec3 uC,uB;varying vec2 vU;varying vec3 vP;void main(){${frag}\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}` });
+  // vách tròn ghép ô hình thoi: mạch sáng chạy dọc hầm về phía người xem, vài ô nhấp nháy, xa dần chìm vào quầng sáng
+  const tubeG = new T.CylinderGeometry(5.4, 5.4, 60.5, 72, 1, true); tubeG.rotateX(Math.PI / 2);
+  const tube = new T.Mesh(tubeG, shade(`float z=vP.z,d=cameraPosition.z-z;vec2 q=vec2(vU.x*20.+z*.36,vU.x*20.-z*.36),f=abs(fract(q)-.5);float e=max(f.x,f.y),w=.012+d*.0016,h=fract(sin(dot(floor(q),vec2(12.99,78.23)))*43758.5);
+float seam=smoothstep(.485-w*1.6,.5,e)*exp(-d*.02),inn=smoothstep(.5,.12,e),run=pow(max(0.,1.-abs(fract(z*.042-uT*.75)-.5)*5.),2.),neb=.5+.5*sin(vU.x*12.566+z*.12+sin(z*.2+uT*.5)*1.4);
+vec3 c=mix(vec3(.007,.005,.026),uB*.26,neb*.8)*(.35+.65*inn);c+=uC*(seam*(.10+1.1*run)+step(.9,h)*inn*(.10+.14*sin(uT*5.+h*90.))+run*inn*.07);c=mix(c,uC*.16+uB*.22,smoothstep(24.,64.,d));gl_FragColor=vec4(c,1.);`, { side: T.BackSide })); tube.position.set(0, CY, END / 2 + .25); tun.add(tube);
+  // xoáy sáng cuối hầm
+  const vortex = new T.Mesh(new T.CircleGeometry(5.4, 64), shade(`vec2 p=vU*2.-1.;float r=length(p),a=atan(p.y,p.x),l=log(r+.03),s=.5+.5*sin(a*3.+l*5.+uT*5.),k=.5+.5*sin(a*5.-l*8.-uT*7.);
+vec3 c=uB*.5+uC*(pow(s,2.)*(.25+k*.9)*(1.15-r)+smoothstep(.09,0.,abs(r-.9))*1.2);c+=mix(uC,vec3(1.),.65)*exp(-r*r*(9.+2.*sin(uT*9.)))*3.;gl_FragColor=vec4(c,1.);`)); vortex.position.set(0, CY, END); tun.add(vortex);
+  // vòng cổng xoay: khung bát giác tối, cung sáng và bốn mũi thoi
+  const steel = flat('#0f0c1f'), gem = new T.RingGeometry(.24, .36, 4), gates = Array.from({ length: 9 }, (_, i) => {
+    const g = new T.Group(); g.position.set(0, CY, -4 - i * 6.2); g.add(new T.Mesh(new T.RingGeometry(4.25, 5.6, 8), steel));
+    for (let k = 0; k < 4; k++) { const q = k * Math.PI / 2, m = new T.Mesh(gem, M.line), arc = new T.Mesh(new T.RingGeometry(4.02, 4.09, 14, 1, q + .2, Math.PI / 2 - .4), M.line); arc.position.z = .06; g.add(arc); m.position.set(Math.cos(q) * 4.3, Math.sin(q) * 4.3, .06); m.rotation.z = q; m.scale.x = 1.9; g.add(m); }
+    tun.add(g); return g;
+  });
+  // cầu dẫn với mũi tên chạy
+  const way = canvas(128, 256, (x, a, b) => { x.fillStyle = '#0a0815'; x.fillRect(0, 0, a, b); x.lineJoin = 'miter'; for (const [y, w, c] of [[70, 20, '#fff'], [140, 9, '#8a8a8a']]) { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(22, y + 46); x.lineTo(a / 2, y); x.lineTo(a - 22, y + 46); x.stroke(); } }); way.wrapS = way.wrapT = T.RepeatWrapping; way.repeat.set(1, 22);
+  M.way = flat('#ffe15a', { map: way, transparent: true, opacity: .8 }); M.way.userData.k = .55; plane(tun, 2.4, 80, -22, M.way, -.6); for (const s of [-1, 1]) bar(tun, V(s * 1.3, -.58, 17), V(s * 1.3, -.58, END), M.line, .05);
+  // cổng đá hai cánh: lớp đá khắc chìm và lớp nét sáng theo màu hạng, cùng một bản vẽ
+  const crest = (x, a, b, put) => { const c = a / 2, m = b / 2, dia = (w, h) => { x.beginPath(); x.moveTo(c, m - h); x.lineTo(c + w, m); x.lineTo(c, m + h); x.lineTo(c - w, m); x.closePath(); };
+    for (const [w, h, l] of [[250, 330, 10], [205, 272, 4]]) { dia(w, h); put(l); }
+    for (const d of [-1, 1]) { for (let i = 0; i < 4; i++) { x.beginPath(); const u = 262 + i * 26, y = m - 262 + i * 62, k = 660 - i * 74; x.moveTo(c + d * u, y); x.lineTo(c + d * k, y - (k - u) * .42); x.lineTo(c + d * (k - 46), y - (k - u) * .42 + 62); x.lineTo(c + d * (u + 18), y + 44); x.closePath(); put(5); }
+      x.beginPath(); x.moveTo(c + d * 1000, m - 430); x.lineTo(c + d * 700, m - 430); x.lineTo(c + d * 640, m - 490); x.lineTo(c + d * 60, m - 490); x.moveTo(c + d * 1000, m + 430); x.lineTo(c + d * 700, m + 430); x.lineTo(c + d * 640, m + 490); x.lineTo(c + d * 60, m + 490); x.moveTo(c + d * 270, m); x.lineTo(c + d * 420, m + 120); x.lineTo(c + d * 1000, m + 120); put(6, 1); } };
+  const stone = canvas(2048, 1536, (x, a, b) => { const g = x.createRadialGradient(a / 2, b / 2, 60, a / 2, b / 2, a * .55); g.addColorStop(0, '#4a4170'); g.addColorStop(.45, '#231d3d'); g.addColorStop(1, '#0a0814'); x.fillStyle = g; x.fillRect(0, 0, a, b);
+    for (let i = 0; i < 5000; i++) { x.fillStyle = `rgba(${i % 2 ? '255,255,255' : '0,0,0'},${R(0, .06)})`; x.fillRect(R(0, a), R(0, b), R(2, 40), R(1, 3)); }
+    crest(x, a, b, (l, open) => { if (!open) { x.fillStyle = 'rgba(10,7,24,.55)'; x.fill(); } x.lineWidth = l + 12; x.strokeStyle = '#07050f'; x.stroke(); x.lineWidth = l + 4; x.strokeStyle = '#c79a45'; x.stroke(); x.lineWidth = 2; x.strokeStyle = '#ffe9b0'; x.stroke(); });
+    x.fillStyle = '#ffe15a'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `italic 800 170px ${FONT}`; x.fillText('ATG', a / 2 - 8, b / 2 + 8); });
+  const runes = canvas(2048, 1536, (x, a, b) => { x.shadowColor = '#fff'; x.shadowBlur = 26; crest(x, a, b, l => { x.lineWidth = l * .6; x.strokeStyle = '#fff'; x.stroke(); }); });
+  M.rune = flat('#ffe15a', { map: runes, transparent: true, depthWrite: false, blending: T.AdditiveBlending }); M.rune.userData.k = 1.3; const stoneM = flat('#d8d4e6', { map: stone });
+  const doors = [-1, 1].map(s => { const g = new T.Group(), u = s < 0 ? 0 : .5; for (const [m, z] of [[stoneM, 0], [M.rune, .02]]) { const q = quad(g, [V(s < 0 ? -11 : 0, CY + 8.25, z), V(s < 0 ? 0 : 11, CY + 8.25, z), V(s < 0 ? -11 : 0, CY - 8.25, z), V(s < 0 ? 0 : 11, CY - 8.25, z)], m); q.geometry.setAttribute('uv', new T.Float32BufferAttribute([u, 1, u + .5, 1, u, 0, u + .5, 0], 2)); } bar(g, V(0, CY - 8, .04), V(0, CY + 8, .04), M.line, .07); g.position.z = .6; tun.add(g); return g; });
+  const scr = new T.Mesh(new T.PlaneGeometry(8.8, 5.6), flat('#c4c4c4', { transparent: true, depthTest: false, depthWrite: false })); scr.renderOrder = 4; tun.add(scr);
+  const warp = add(tun, parts(0, Array.from({ length: 420 }, () => { const q = R(0, 6.3), r = R(2.4, 5); return { p: [Math.cos(q) * r, CY + Math.sin(q) * r, R(-66, -8)], v: [0, 0, R(34, 62)], l: R(.6, 1.25), d: R(0, 1.3) }; }), { period: 1.3, tail: .05 }));
+  const fire = add(tun, parts(1, Array.from({ length: 360 }, (_, i) => { const s = i % 2 ? 1 : -1; return { p: [s * R(4.6, 5.2), R(-.4, .8), R(1, 2.2)], v: [-s * R(.5, 6), R(.5, 6.5), R(-1, 4)], l: R(.35, .95), d: Math.floor(i / 180) * .45 + R(0, .28), s: R(.35, 1.3) }; }), { g: 1.5 })); fire.renderOrder = 2;
+  const smoke = add(tun, parts(2, Array.from({ length: 26 }, () => ({ p: [R(-6, 6), R(.4, 4), R(-10, 3)], v: [R(-1, 1), R(-.2, .5), R(0, 1.5)], l: R(1, 1.8), d: R(-.8, 0), s: R(2, 4.5), c: '#3b3560' }))));
 
   /* 3. sân khấu */
   const arena = G(), aw = new T.Group(); arena.add(aw);
@@ -116,17 +136,17 @@ function world(cv) {
 
   const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }), comp = new T.EffectComposer(r, rt), bloom = new T.UnrealBloomPass(new T.Vector2(4, 4), .5, .5, .6);
   comp.addPass(new T.RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new T.OutputPass());
-  const W = { r, sc, cam, comp, bloom, M, room, tun, arena, nova, scr, screen, rim, rim2, back, led, ledM, beams, fx, fire, smoke, jets, fan, conf, haze, q: 0 };
+  const W = { r, sc, cam, comp, bloom, M, room, tun, arena, nova, scr, doors, gates, dyes, way, warp, screen, rim, rim2, back, led, ledM, beams, fx, fire, smoke, jets, fan, conf, haze, q: 0 };
   const dbg = r.getContext().getExtension('WEBGL_debug_renderer_info'); if (/basic render|swiftshader|llvmpipe|software/i.test(dbg ? r.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '')) W.q = 3; // trình duyệt tắt tăng tốc phần cứng: CPU vẽ hộ
   return W;
 }
 const GROUPS = ['room', 'tun', 'arena'];
-const show = n => { if (w) { GROUPS.forEach(k => w[k].visible = k === n); w.bloom.strength = n === 'tun' ? .3 : .5; w.bloom.threshold = { room: .4, tun: .82 }[n] || .6; } S.scene = n; requeue(); $('.opk').hidden = n !== 'room'; $('.hero').hidden = n !== 'arena'; };
+const show = n => { if (w) { GROUPS.forEach(k => w[k].visible = k === n); w.bloom.strength = n === 'tun' ? .3 : .5; w.bloom.threshold = { room: .4, tun: .92 }[n] || .6; } S.scene = n; requeue(); $('.opk').hidden = n !== 'room'; $('.hero').hidden = n !== 'arena'; };
 const fire = (p, on = true) => { if (w) w[p].userData.fx.uT.value = on ? 0 : -1; };
 const paint = (names, c) => { if (w) names.forEach(n => tint(w.M[n], c)); };
 
 /* ---------- khung hình ---------- */
-const view = { x: 0, y: 3, z: 14, ty: 2.8, roll: 0, shake: 0 }, hero = { s: 1, y: 0, r: 0, o: 0 }, pk = { s: 1, o: 1 }, P3 = V(0, 0, 0);
+const view = { x: 0, y: 3, z: 14, ty: 2.8, roll: 0, shake: 0 }, hero = { s: 1, y: 0, r: 0, o: 0 }, sign = { d: 40, o: 0 }, pk = { s: 1, o: 1 }, P3 = V(0, 0, 0);
 let vw, vh, tall, rest, heroW, packW;
 function layout() {
   vw = innerWidth; vh = innerHeight; tall = vw / vh < .9; const fov = tall ? 60 : 42, t = 2 * Math.tan(fov * Math.PI / 360);
@@ -165,6 +185,10 @@ function frame(now) {
     w.beams.forEach((b, i) => b.rotation.z = Math.sin(t * .55 + i * 1.7) * .42 + (i - 3.5) * .09); w.nova.rotation.z = t * .7;
     if (w.q < 2) w.comp.render(dt); else if (w.q === 2 || now - drawn > 28) { drawn = now; w.r.render(w.sc, w.cam); }
   }
+  if (w && S.scene === 'tun') { // bảng thông tin bay trước máy quay, vòng cổng xoay so le
+    w.dyes.uT.value += dt; w.way.offset.y -= dt * 2.4; w.gates.forEach((g, i) => g.rotation.z = (i % 2 ? 1 : -1) * w.dyes.uT.value * .5 + i * .39); w.M.rune.opacity = .65 + .35 * Math.sin(now / 130);
+    w.scr.visible = sign.o > .01; w.scr.position.set(view.x * .6, view.y + .1, view.z - sign.d); w.scr.rotation.z = view.roll; w.scr.scale.setScalar(tall ? .72 : 1); w.scr.material.opacity = sign.o;
+  }
   if (S.scene === 'room') put('.opk', PACK, 3.7, packW * 1060 / 626, pk.s, pk.o, 0);
   if (S.scene === 'arena') { put('.hero', HERO, CARD_H, rest.h, hero.s, hero.o, hero.y); if (S.r !== hero.r) S.h3.style.transform = `rotateY(${S.r = hero.r}deg)`; }
 }
@@ -185,11 +209,11 @@ function drawLed(c, a) { // a: 0 = chỉ nền, 1 = đủ số
   if (i && a > 0) {
     const tx = (s, px, cx, cy, col = '#fff', al = 'center') => { x.font = `800 ${px}px "Barlow Condensed",${FONT}`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.setTransform(1, 0, 0, sy, 0, cy); x.fillText(s, cx, 0); x.setTransform(1, 0, 0, 1, 0, 0); };
     const logo = (cx, cy, d) => { x.setTransform(1, 0, 0, sy, cx, cy); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, d / 2, 0, 7); x.fill(); fit(x, pic(i.logo), 0, 0, d * .72); x.setTransform(1, 0, 0, 1, 0, 0); };
-    x.globalAlpha = Math.min(1, a * 1.6); const ov = Math.round(i.ovr * Math.min(1, .3 + a * .7));
-    if (tall) { const y = 305; logo(W / 2 - 150, y, 104); tx(ov, 140, W / 2, y + 6, q.a1); tx(i.rank, 96, W / 2 + 150, y + 6, q.a2); }
+    const sec = a * RUN, [ov, oz] = count(i.ovr, -1, sec); x.globalAlpha = Math.min(1, sec * 5);
+    if (tall) { const y = 305; logo(W / 2 - 150, y, 104); tx(ov, 140 * oz, W / 2, y + 6, q.a1); tx(i.rank, 96, W / 2 + 150, y + 6, q.a2); }
     else {
-      const L1 = W * .3, R1 = W * .7; logo(L1 - 135, H * .33, 124); tx(ov, 180, L1 + 55, H * .34, q.a1); tx(`${i.rank} · ${i.lane}`, 50, L1 - 5, H * .62); tx(i.club, 40, L1 - 5, H * .78, q.ln);
-      if (i.stats) i.stats.forEach(([l, v], j) => { const cx = R1 - 125 + (j % 3) * 125, y = H * (j < 3 ? .3 : .68); tx(l, 30, cx, y - H * .1, q.ln); tx(Math.round(v * Math.min(1, .4 + a * .6)), 88, cx, y + H * .05); });
+      const L1 = W * .3, R1 = W * .7; logo(L1 - 135, H * .33, 124); tx(ov, 180 * oz, L1 + 55, H * .34, q.a1); tx(`${i.rank} · ${i.lane}`, 50, L1 - 5, H * .62); tx(i.club, 40, L1 - 5, H * .78, q.ln);
+      if (i.stats) i.stats.forEach(([l, v], j) => { const cx = R1 - 125 + (j % 3) * 125, y = H * (j < 3 ? .3 : .68); tx(l, 30, cx, y - H * .1, q.ln); const [n, z] = count(v, j, sec); tx(n, 88 * z, cx, y + H * .05); });
       else { tx(i.note[0], 38, R1, H * .36, q.ln); tx(i.note[1], 130, R1, H * .58); }
     }
     x.globalAlpha = 1;
@@ -197,23 +221,34 @@ function drawLed(c, a) { // a: 0 = chỉ nền, 1 = đủ số
   w.led.needsUpdate = true;
 }
 
-/* ---------- màn trắng cuối hầm ---------- */
+/* ---------- bảng hé thông tin ---------- */
 const FLAG = {
   VN: (x, a, b) => { x.fillStyle = '#da251d'; x.fillRect(0, 0, a, b); x.fillStyle = '#ff0'; x.beginPath(); for (let i = 0; i < 10; i++) { const q = -Math.PI / 2 + i * Math.PI / 5, r = b * (i % 2 ? .115 : .3); x.lineTo(a / 2 + Math.cos(q) * r, b / 2 + Math.sin(q) * r); } x.fill(); },
   TH: (x, a, b) => { [['#a51931', 1], ['#f4f5f8', 1], ['#2d2a4a', 2], ['#f4f5f8', 1], ['#a51931', 1]].reduce((y, [c, k]) => { x.fillStyle = c; x.fillRect(0, y, a, b * k / 6 + 1); return y + b * k / 6; }, 0); },
 };
+const HEAD = { title: 'DANH HIỆU', flag: 'KHU VỰC', lane: 'VỊ TRÍ', logo: 'CÂU LẠC BỘ' };
 function teaser(kind, i) {
-  const t = canvas(920, 520, (x, a, b) => {
-    const dark = kind === 'flag' && FLAG[i.region]; x.fillStyle = dark ? '#000' : '#fff'; x.fillRect(0, 0, a, b); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#0b0b0d';
-    const word = (s, px, y) => { x.font = `800 ${px}px "Barlow Condensed",${FONT}`; const m = x.measureText(s).width; if (m > a * .86) x.font = `800 ${px * a * .86 / m}px "Barlow Condensed",${FONT}`; x.fillText(s, a / 2, y); };
-    if (dark) { x.save(); x.translate(a * .11, b * .05); dark(x, a * .78, b * .9); x.restore(); } else if (kind === 'flag') word(i.regionName, 200, b / 2);
-    if (kind === 'lane') { x.filter = 'brightness(0)'; fit(x, pic(i.laneIcon), a / 2, b * .3, 190); x.filter = 'none'; word(i.lane.toUpperCase(), i.laneIcon ? 190 : 230, b * (i.laneIcon ? .74 : .54)); }
-    if (kind === 'logo') fit(x, pic(i.logo), a / 2, b / 2, 430);
-    if (kind === 'title') { x.fillStyle = '#b8860b'; word(i.title[0], 150, b * .3); x.fillStyle = '#0b0b0d'; word(i.title[1], 210, b * .67); }
+  const q = S.col, t = canvas(1100, 700, (x, a, b) => {
+    const hex = p => { x.beginPath(); for (const [u, v] of [[100, 50], [1000, 50], [1080, b / 2], [1000, b - 50], [100, b - 50], [20, b / 2]]) x.lineTo(u + (u < a / 2 ? p : -p), v + (v < b / 2 ? p : v > b / 2 ? -p : 0)); x.closePath(); };
+    const gem = (u, v, r) => { x.beginPath(); x.moveTo(u, v - r * 1.5); x.lineTo(u + r, v); x.lineTo(u, v + r * 1.5); x.lineTo(u - r, v); x.closePath(); x.fill(); };
+    let g = x.createLinearGradient(0, 0, 0, b); g.addColorStop(0, q.p1); g.addColorStop(.5, q.p0); g.addColorStop(1, q.p1); hex(0); x.globalAlpha = .97; x.fillStyle = g; x.fill(); x.globalAlpha = 1;
+    x.save(); hex(0); x.clip(); x.globalAlpha = .16; x.fillStyle = q.ln; for (let k = 0; k < 18; k++) { const r = k * Math.PI / 9; x.beginPath(); x.moveTo(a / 2, b / 2); x.arc(a / 2, b / 2, 700, r, r + .16); x.fill(); } x.restore();
+    x.strokeStyle = q.ln; x.shadowColor = q.ln; x.shadowBlur = 24; x.lineWidth = 7; hex(4); x.stroke(); x.shadowBlur = 0; x.lineWidth = 2; x.globalAlpha = .6; hex(24); x.stroke(); x.globalAlpha = 1; x.fillStyle = q.a1; gem(24, b / 2, 17); gem(a - 24, b / 2, 17);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    const word = (s, px, y, grad) => { x.font = `800 ${px}px "Barlow Condensed",${FONT}`; const m = x.measureText(s).width, k = Math.min(1, a * .76 / m); x.font = `800 ${px * k}px "Barlow Condensed",${FONT}`; if (grad) { const h = x.createLinearGradient(0, y - px * k * .4, 0, y + px * k * .4); h.addColorStop(.1, '#fff'); h.addColorStop(.55, q.a1); h.addColorStop(1, q.a2); x.fillStyle = h; } else x.fillStyle = q.ln; x.shadowColor = '#000a'; x.shadowBlur = 14; x.fillText(s, a / 2, y); x.shadowBlur = 0; };
+    word(HEAD[kind], 44, 112); x.fillStyle = q.ln; for (const d of [-1, 1]) { x.fillRect(a / 2 + d * 220 - 80, 110, 160, 3); gem(a / 2 + d * 140, 111, 7); }
+    if (kind === 'flag' && FLAG[i.region]) { // cờ bay: cắt từng cột, đẩy theo sóng và phủ sáng tối
+      const W = 480, H = 320, f = document.createElement('canvas'); f.width = W; f.height = H; FLAG[i.region](f.getContext('2d'), W, H); const l = (a - W) / 2;
+      for (let c = 0; c < W; c += 2) { const v = Math.sin(c / 62), y = 176 + v * 13; x.drawImage(f, c, 0, 2, H, l + c, y, 2.5, H); x.fillStyle = v > 0 ? `rgba(255,255,255,${v * .16})` : `rgba(0,0,0,${-v * .28})`; x.fillRect(l + c, y, 2.5, H); }
+      word(i.regionName.toUpperCase(), 92, 578, 1);
+    } else if (kind === 'flag') word(i.regionName.toUpperCase(), 210, b * .55, 1);
+    if (kind === 'lane') { if (i.laneIcon) { x.shadowColor = q.ln; x.shadowBlur = 40; fit(x, pic(i.laneIcon), a / 2, 300, 250); x.shadowBlur = 0; } word(i.lane.toUpperCase(), i.laneIcon ? 150 : 200, i.laneIcon ? 525 : b * .55, 1); }
+    if (kind === 'logo') { x.save(); x.shadowColor = '#fff'; x.shadowBlur = 16; fit(x, pic(i.logo), a / 2, 315, 300); x.restore(); word(i.club.toUpperCase(), 96, 565, 1); }
+    if (kind === 'title') { word(i.title[0], 120, 235, 1); word(i.title[1], 270, 440, 1); }
   });
-  const m = w.scr.material; m.map?.dispose(); m.map = t; m.needsUpdate = true; m.color.setScalar(.82);
+  const m = w.scr.material; m.map?.dispose(); m.map = t; m.needsUpdate = true;
 }
-const blankScr = () => { const m = w.scr.material; m.map?.dispose(); m.map = null; m.needsUpdate = true; m.color.setScalar(1); };
+const dye = () => { const { uC, uB } = w.dyes; uC.value.set(S.col.ln); uB.value.set(S.col.p2).lerp(new T.Color('#2a1d5e'), .45); w.warp.userData.fx.uC.value.set(S.col.ln); paint(['line', 'way', 'rune'], S.col.ln); };
 
 /* ---------- kịch bản ---------- */
 const $ = q => el.querySelector(q), flash = (t, at, a = .18, b = .7) => t.to($('.ofl'), { opacity: 1, duration: a, ease: 'power2.in' }, at).to($('.ofl'), { opacity: 0, duration: b, ease: 'power2.out' }, at + a + .05);
@@ -229,7 +264,14 @@ function mood(c) { // màu sân khấu theo hạng thẻ đang ngửa; null = s�
   for (const f of ['fan', 'conf', 'jets']) fire(f, !!hi);
 }
 const big = c => c.r >= HIGH || !!S.o.info(c).title;
-const nums = (t, c, at) => { const n = w.q === 3 ? 1 : 5, k = { a: 0 }; t.to(k, { a: n, duration: n === 1 ? .1 : .7, ease: `steps(${n})`, onUpdate: () => { if (S.led[1] !== k.a / n) drawLed(c, k.a / n); } }, at); };
+// Chỉ số đếm tăng dần rồi nảy một cái khi tới đích: sáu chỉ số so le, OVR về đích sau cùng. Trả về [số đang hiện, cỡ chữ]
+const RUN = 1.9, pace = k => k < 0 ? [.2, 1.1] : [k * .11, .7];
+function count(v, k, sec) { const [d, n] = pace(k), p = Math.min(1, Math.max(0, (sec - d) / n)), e = sec - d - n; return [Math.round(v * (1 - (1 - p) ** 2)), e > 0 && sec < RUN ? 1 + (k < 0 ? .5 : .42) * Math.exp(-6.5 * e) * Math.sin(19 * e) : 1]; }
+function tally(c, a) { // số trên mặt thẻ
+  const put = (e, v, k) => { const [n, z] = count(v, k, a * RUN); if (v) e.textContent = n; e.style.transform = z === 1 ? '' : `scale(${z.toFixed(3)})`; }, i = S.o.info(c);
+  put($('.hf .ov'), i.ovr, -1); $('.hf .sts').querySelectorAll('b').forEach((e, k) => put(e, i.stats?.[k][1] || 0, k)); // Coach không có chỉ số: chỉ nảy
+}
+const nums = (t, c, at, sp = 1) => { const k = { a: 0 }, n = [48, 32, 16, 6][w.q]; let was = -1; t.to(k, { a: 1, duration: RUN * sp, ease: 'none', onUpdate: () => { tally(c, k.a); const f = Math.ceil(k.a * n); if (f !== was) { was = f; drawLed(c, f / n); } } }, at); for (let j = 0; j < 9; j++) cue(t, at + j * .13 * sp, 'tap', { gain: .25 + j * .05 }); cue(t, at + 1.3 * sp, 'thud', { gain: .75 }); };
 const cue = (t, at, n, o) => t.add(() => sfx(n, o), at); // tiếng n ở giây at của phim
 const cheer = c => { sfx('win', { gain: c.r > HIGH ? 1 : .8 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); music('stage', { delay: 3.4, chorus: true }); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
 const white = () => el.querySelectorAll('.hw');
@@ -255,24 +297,27 @@ function flip(i = S.cur) {
   if (big(c)) return walkout(i);
   const t = run(gsap.timeline()); cue(t, .06, 'flip'); cue(t, .26, 'card' + c.r);
   t.to(hero, { s: 1.12, duration: .16, ease: 'power2.out' }, 0).to(white(), { opacity: .9, duration: .16 }, .04).to(hero, { r: 180, duration: .55, ease: 'back.out(1.5)' }, .08)
-    .add(() => { mood(c); drawLed(c, 0); shown(i); }, .22).to(white(), { opacity: 0, duration: .45 }, .28).to(hero, { s: 1, duration: .4, ease: 'back.out(2)' }, .3); nums(t, c, .3);
+    .add(() => { mood(c); tally(c, 0); drawLed(c, 0); shown(i); }, .22).to(white(), { opacity: 0, duration: .45 }, .28).to(hero, { s: 1, duration: .4, ease: 'back.out(2)' }, .3); nums(t, c, .3, .7);
 }
 function walkout(i) {
   const c = S.cs[i], f = S.o.info(c), t = run(gsap.timeline()), L = f.title ? ['title', 'flag', 'lane', 'logo'] : ['flag', 'lane', 'logo'], T0 = 2.25, ST = .85, out = T0 + L.length * ST;
   t.add(() => music(null, { fade: .5 }), 0); cue(t, 0, 'dash', { gain: .7 }); cue(t, .56, 'boom'); cue(t, .7, 'fire'); L.forEach((_, j) => cue(t, T0 + j * ST, 'beat' + (j + 4 - L.length))); cue(t, out - .05, 'dash'); cue(t, out + .74, 'boom', { gain: .8 }); cue(t, out + .9, 'spin');
   t.to(hero, { s: 1.1, duration: .25 }, 0).to(white(), { opacity: 1, duration: .3, ease: 'power2.in' }, 0).to(view, { z: HERO.z + 4, y: HERO.y, ty: HERO.y, duration: .55, ease: 'power3.in' }, .1); flash(t, .4, .2, .9);
-  t.add(() => { show('tun'); hero.o = 0; paint(['line'], S.col.ln); paint(['side'], S.col.p2); blankScr(); w.scr.scale.setScalar(1); Object.assign(view, { x: 0, y: 2.5, ty: 2.5, z: 13, roll: 0 }); fire('fire'); fire('smoke'); }, .62)
-    .to(view, { z: 9.5, duration: 1.05, ease: 'none' }, .63).to(view, { z: -6, duration: T0 + .15 - 1.68, ease: 'power2.inOut' }, 1.68).to(view, { z: END + 24, duration: L.length * ST, ease: 'none' }, T0 + .15).fromTo(view, { shake: .06 }, { shake: 0, duration: .9, immediateRender: false }, .7);
-  L.forEach((k, j) => { t.add(() => teaser(k, f), T0 + j * ST).fromTo(w.scr.scale, { x: 1.14, y: 1.14 }, { x: 1, y: 1, duration: .45, ease: 'expo.out', immediateRender: false }, T0 + j * ST).fromTo(w.M.line.color, { r: 3.5, g: 3.5, b: 3.5 }, { ...new T.Color(S.col.ln).multiplyScalar(2), duration: .5, immediateRender: false }, T0 + j * ST); });
-  t.add(blankScr, out).to(view, { z: END + 3, y: 2.62, ty: 2.62, duration: .85, ease: 'power3.in' }, out - .05); flash(t, out + .55, .25, 1.1);
+  t.add(() => { show('tun'); hero.o = sign.o = 0; dye(); w.doors.forEach(d => d.position.x = 0); Object.assign(view, { x: 0, y: 2.5, ty: 2.5, z: 13, roll: 0 }); fire('fire'); fire('smoke'); fire('warp'); }, .62)
+    .to(view, { z: 9.8, duration: 1.05, ease: 'power1.out' }, .63); w.doors.forEach((d, j) => t.fromTo(d.position, { x: 0 }, { x: j ? 11 : -11, duration: .75, ease: 'power3.in', immediateRender: false }, 1.4));
+  t.to(view, { z: -6, duration: T0 + .15 - 1.68, ease: 'power2.inOut' }, 1.68).to(view, { z: END + 24, duration: L.length * ST, ease: 'none' }, T0 + .15).fromTo(view, { shake: .06 }, { shake: 0, duration: .9, immediateRender: false }, .7);
+  L.forEach((k, j) => { // mỗi nhịp: bảng lao tới, dừng cho đọc, rồi bay xuyên qua người xem; máy quay nghiêng theo
+    const at = T0 + j * ST, d = j % 2 ? 1 : -1; t.add(() => teaser(k, f), at).fromTo(sign, { d: 44, o: 0 }, { d: 11.5, o: 1, duration: .3, ease: 'expo.out', immediateRender: false }, at).to(sign, { d: 10.4, duration: .34, ease: 'none' }, at + .3).to(sign, { d: 3.4, o: 0, duration: .2, ease: 'power2.in' }, at + .64)
+      .to(view, { roll: d * .07, x: d * .5, duration: ST, ease: 'sine.inOut' }, at).fromTo(w.M.line.color, { r: 2.6, g: 2.6, b: 2.6 }, { ...new T.Color(S.col.ln).multiplyScalar(1.5), duration: .5, immediateRender: false }, at); });
+  t.to(view, { z: END + 3, y: CY0, ty: CY0, x: 0, roll: 0, duration: .85, ease: 'power3.in' }, out - .05); flash(t, out + .55, .25, 1.1);
   const A = out + .85; // sân khấu: thẻ phát sáng xoay chậm dần rồi hiện mặt
-  t.add(() => { show('arena'); mount(i, true); gsap.set(white(), { opacity: 1 }); mood(c); for (const p of ['fan', 'conf']) fire(p, false); drawLed(c, 0); toRest(); }, A)
+  t.add(() => { show('arena'); mount(i, true); gsap.set(white(), { opacity: 1 }); mood(c); for (const p of ['fan', 'conf']) fire(p, false); tally(c, 0); drawLed(c, 0); toRest(); }, A)
     .fromTo(view, { z: HERO.z + 5.5, y: HERO.y + .6, ty: HERO.y, x: -2.6, roll: .05 }, { z: () => rest.z, y: () => rest.y, ty: () => rest.ty, x: 0, roll: 0, duration: 1.7, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo(hero, { r: -900, s: .8 }, { r: 180, s: 1, duration: 1.75, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo('.hero .hs', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .5, repeat: 2, ease: 'power1.inOut', immediateRender: false }, A + .3)
     .to(hero, { s: 1.09, duration: .14, ease: 'power2.out' }, A + 1.6).add(() => { shown(i); cheer(c); fire('fan'); fire('conf'); }, A + 1.66).to(white(), { opacity: 0, duration: .7, ease: 'power2.out' }, A + 1.68).to(hero, { s: 1, duration: .7, ease: 'elastic.out(1,.55)' }, A + 1.74)
     .fromTo(view, { shake: .09 }, { shake: 0, duration: .6, immediateRender: false }, A + 1.66);
-  nums(t, c, A + 1.95);
+  nums(t, c, A + 1.8);
 }
 function go(i) { // đổi thẻ đang đứng giữa
   if (i === S.cur) return; const up = S.f[i], c = S.cs[i], set = () => { mount(i, up); mood(up ? c : null); drawLed(up ? c : null, up ? 1 : 0); }; stop(.4); hum();
