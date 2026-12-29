@@ -47,7 +47,7 @@ function card(c, act = '', tag = '', tagl = '') {
     ? `<span class="sts co"><span><em>Cộng vào OVR đội hình</em><b>+${f1(Core.ovr(c) * st.cfg.coachPct / 100)}</b></span><span><em>${st.cfg.coachPct}% OVR Coach. Chỉ ghép với Coach</em></span></span>`
     : `<span class="sts">${s.map((v, i) => `<span><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[i]}</svg><em>${STV[i]}</em><em class="c">${STN[i]}</em><b>${v}</b></span>`).join('')}</span>`;
   return `<${T} class="card r${c.r}${p.vip ? ' vip' : ''}" ${act}><svg class="cf" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardback"/>${p.vip ? '<use href="#vipback"/>' : ''}</svg>
-<span class="ph"><span class="ph2">${ph2}</span>${p.photo ? `<img class="pp" src="img/players/${p.id}.webp" alt="${p.name}">` : WHO(k)}</span>
+<span class="ph"><span class="ph2">${ph2}</span>${p.photo ? `<img class="pp${p.photo > 1 ? ' bust' : ''}" src="img/players/${p.id}.webp" alt="${p.name}">` : WHO(k)}</span>
 <svg class="cf" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardfront"/>${p.vip ? '<use href="#vipfront"/>' : ''}</svg>
 <span class="yr">${SEASON}</span><span class="ov">${Core.ovr(c)}</span><span class="ovl">OVR</span><span class="rk">${RANKS[c.r]}</span>${c.u ? `<span class="up" title="Mốc nâng">+${c.u}</span>` : ''}
 <span class="l1"><b>${LV[p.lane]}</b><i>${co ? 'HLV' : p.lane}</i></span><span class="l2">${co ? '' : `<img src="img/lanes/${LI[p.lane]}.png" alt="">`}<b>${REG[k.region] || k.region}</b><i>${k.region}</i></span>

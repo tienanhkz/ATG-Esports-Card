@@ -10,7 +10,7 @@
 - Nhịp phim theo FC Online: hầm neon chứa Pack → chớp sáng → sân khấu, lật từng thẻ. Thẻ hạng A trở lên và thẻ VIP đi qua hầm tối hé dần khu vực, vị trí, CLB rồi mới hiện (ngưỡng `HIGH`). Không dùng hình hay âm thanh của FC Online.
 - Cảnh vẽ bằng Three.js (MIT), nhịp bằng GSAP (giấy phép miễn phí), gói chung trong `site/lib/fx.js`; dựng lại theo lệnh ở đầu `tools/fx-lib.js`.
 - Tự đo tốc độ và hạ chất lượng theo 4 bậc. Trình duyệt tắt tăng tốc phần cứng thì vào thẳng bản nhẹ; không có WebGL hoặc máy bật giảm chuyển động thì lật thẻ đơn giản.
-- Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Logo AOV `site/img/aov.webp` lấy từ Liquipedia Commons, bản quyền của Garena/Tencent.
+- Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Biểu tượng Liên Quân vẽ bằng nét vector ngay trong đó (theo ảnh Tiến Anh gửi 29/12/2026), bản quyền của Garena/Tencent.
 - Tiếng ở `site/sound.js`: tự tổng hợp bằng Web Audio, không có file âm thanh. Công thức từng tiếng ở `R`, độ to ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
 - Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
 
