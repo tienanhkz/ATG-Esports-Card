@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 12, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 13, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -23,7 +23,6 @@ const CFG0 = {
     Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1], regions: 1 }, // regions: mỗi thẻ quay khu vực trước, AOG và các bộ đang mở chia đều
     Premium:  { price: 20, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
     Position: { price: 30, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
-    Coach:    { price: 20, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
     Event:    { price: 0,  odds: [15, 28, 35, 20, 2], regions: 1 }, // không bán
     Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
@@ -130,7 +129,7 @@ const NOW = 'W26'; // mã mùa AOG hiện tại trong DATA.seasons
 const poolOf = ss => ss && ss !== NOW ? DATA.past.filter(p => p.ss === ss) : DATA.players;
 function packPool(type, choice, ss) { // ss: khu vực vừa quay ra, bỏ trống là AOG mùa hiện tại
   if (type === 'Region') return poolOf(choice || '-');
-  const ps = poolOf(ss).filter(p => (p.lane === 'COA') === (type === 'Coach'));
+  const ps = poolOf(ss); // Coach là một vị trí như năm vị trí tuyển thủ, Pack nào cũng ra
   return type === 'Position' ? ps.filter(p => p.lane === choice) : ps;
 }
 // Đợt Legends của một tháng bất kỳ; trước tháng mở đầu thì tính là đợt đầu

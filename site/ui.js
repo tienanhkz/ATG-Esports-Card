@@ -21,11 +21,11 @@ const IC = {
 };
 const COIN = '<i class="cn" aria-hidden="true"></i>';
 // Màu ánh sau từng túi Pack trong cửa hàng
-const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Coach: '#1fa08f', Event: '#c99a1e', Elite: '#7a3fe0' };
+const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Event: '#c99a1e', Elite: '#7a3fe0' };
 const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của thẻ: mùa AOG hoặc khu vực RPL, GCS; thẻ AOG mùa hiện tại không ghi ss
 // Chữ trên thẻ từng bộ: góc trái, dòng chân, hoa văn nền
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
-const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S là Legends của đợt đang mở', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ AOG, RPL và GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Coach: 'Huấn luyện viên cả ba khu vực', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Ba khu vực, không ra hạng D' };
+const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S là Legends của đợt đang mở', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW }; // tab con và form bán
 let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
@@ -36,7 +36,7 @@ function load(raw) { // đọc save và đưa về bản mới nhất
   if (s.v === 2) { s.v = 3; s.date = Core.vnDate(); s.pred = {}; s.results = {}; delete s.over; } // bản cũ diễn lại AOG Winter: bỏ dự đoán cũ, giữ thẻ
   s.orders ||= [];
   if (s.cfg.packV !== Core.CFG0.packV) s.cfg = Core.clone(Core.CFG0); // bộ số gốc đã đổi: bỏ số cũ trong save
-  for (const g of ['Season', 'Club']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
+  for (const g of ['Season', 'Club', 'Coach']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
   const ren = pid => pid === 'LEG-bronzev' ? 'LEG-jiro' : pid; // Legends đã bỏ hẳn: đổi sang người cùng đội, cùng vị trí
   const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
   for (const c of s.cards) c.pid = ren(c.pid);
@@ -180,12 +180,12 @@ const V = {
   },
   pack() {
     const pk = ([n, P]) => {
-      const own = st.packs[n] || 0, sel = n === 'Position' ? Object.fromEntries(LANES.map(l => [l, LV[l]])) : n === 'Region' ? openSea() : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
+      const own = st.packs[n] || 0, sel = n === 'Position' ? LV : n === 'Region' ? openSea() : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
       return `<div class="panel pk${P.vip ? ' top' : ''}" style="--g:${GLOW[n]}"><button class="pkart" data-a="odds" data-v="${n}" aria-label="Xem tỷ lệ ${n} Pack">${packArt(n)}</button><div class="pki"><div class="pkh"><h3>${n} Pack</h3><button data-a="odds" data-v="${n}" aria-label="Tỷ lệ ${n} Pack">Tỷ lệ</button><div class="dim">${PK[n]}</div>${P.vip === 2 ? `<div class="rnd2"><b>${legNames(0)}</b><span class="dim">Đợt sau, tháng ${Core.legendRound(st, 1).month}: ${legNames(1)}</span></div>` : ''}</div>${sel ? `<select id="ch-${n}" data-ch="${n}" aria-label="${n === 'Region' ? 'Chọn khu vực' : 'Chọn vị trí'}">${opts(sel, choice[n])}</select>` : ''}
 <div><div class="odds">${P.odds.map((o, i) => o ? `<i class="r${i}" style="width:${o}%"></i>` : '').join('')}</div><div class="ol num mt" style="margin-top:6px">${P.odds.map((o, i) => o ? `<span><i class="rd r${i}" style="margin-right:5px"></i>${RANKS[i]} ${pct(o)}</span>` : '').join('')}</div></div>
 <button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? Core.legendRound(st).ids : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
     };
-    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Coach', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
+    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
   },
   inv() {
     return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<div class="grid" id="list">${V.invList()}</div>`);
@@ -443,8 +443,8 @@ const A = {
   open: v => { const cs = Core.openPack(st, v, choice[v]); render(); showPack(v, cs); },
   cmp: () => { stageJs().then(m => m.close()); cmpModal(); },
   use2: v => { Core.setSquad(st, +v); render(); cmpModal(); toast('Đã vào đội hình'); },
-  odds: n => { const P = st.cfg.packs[n]; modal(`<div class="row end"><h2>Tỷ lệ ${n} Pack</h2></div><div class="oddm"><div class="pkbig">${packArt(n)}</div><div><table><tr><th>Hạng<th class="n">Tỷ lệ mỗi thẻ<th class="n">OVR gốc</tr>${P.odds.map((o, i) => `<tr><td><span class="rd r${i}"></span><b>${RANKS[i]}</b><td class="n num">${pct(o)}<td class="n num dim">${Core.lo(i)}–${Core.lo(i) + 5}</tr>`).join('')}</table><p class="dim mt" style="margin-top:12px">3 thẻ, mỗi thẻ quay hạng độc lập. ${P.vip ? `Thẻ ra hạng ${RANKS[Core.VIP_R]} là ${P.vip === 2 ? `Legends của đợt đang mở: ${legNames(0)}` : `${P.vipPct}% bản vô địch AIC 2026 của Tenacity, ${100 - P.vipPct}% thẻ thường AOG Đông 2026`} (mỗi người như nhau); hạng B, A là thẻ thường AOG Đông 2026.` : `${n === 'Coach' ? 'Chỉ ra thẻ Coach. ' : ''}${P.regions ? `Mỗi thẻ quay khu vực trước: AOG, ${st.cfg.seasons.join(', ')} chia đều.` : ''}`} Giá ${P.price ? P.price.toLocaleString('vi-VN') + ' Coin' : 'không bán'}. Quick Sell kỳ vọng ${Core.packEV(st.cfg, n).toFixed(1)} Coin.</p></div></div>`); },
-  slot: l => modal(`<div class="row end"><h2>Chọn ${LV[l]}</h2></div><div class="grid">${stock().filter(c => player(c.pid).lane === l).map(c => card(c, `data-a="use" data-v="${c.id}"`, Core.inSquad(st, c) ? 'Đang dùng' : '')).join('') || (l === 'COA' ? '<p>Chưa có thẻ Coach. Mở Coach Pack ở tab Pack.</p>' : '')}</div>`),
+  odds: n => { const P = st.cfg.packs[n]; modal(`<div class="row end"><h2>Tỷ lệ ${n} Pack</h2></div><div class="oddm"><div class="pkbig">${packArt(n)}</div><div><table><tr><th>Hạng<th class="n">Tỷ lệ mỗi thẻ<th class="n">OVR gốc</tr>${P.odds.map((o, i) => `<tr><td><span class="rd r${i}"></span><b>${RANKS[i]}</b><td class="n num">${pct(o)}<td class="n num dim">${Core.lo(i)}–${Core.lo(i) + 5}</tr>`).join('')}</table><p class="dim mt" style="margin-top:12px">3 thẻ, mỗi thẻ quay hạng độc lập. ${P.vip ? `Thẻ ra hạng ${RANKS[Core.VIP_R]} là ${P.vip === 2 ? `Legends của đợt đang mở: ${legNames(0)}` : `${P.vipPct}% bản vô địch AIC 2026 của Tenacity, ${100 - P.vipPct}% thẻ thường AOG Đông 2026`} (mỗi người như nhau); hạng B, A là thẻ thường AOG Đông 2026.` : `${P.regions ? `Mỗi thẻ quay khu vực trước: AOG, ${st.cfg.seasons.join(', ')} chia đều.` : ''}`}${n === 'Position' ? '' : ' Coach ra như các vị trí khác.'} Giá ${P.price ? P.price.toLocaleString('vi-VN') + ' Coin' : 'không bán'}. Quick Sell kỳ vọng ${Core.packEV(st.cfg, n).toFixed(1)} Coin.</p></div></div>`); },
+  slot: l => modal(`<div class="row end"><h2>Chọn ${LV[l]}</h2></div><div class="grid">${stock().filter(c => player(c.pid).lane === l).map(c => card(c, `data-a="use" data-v="${c.id}"`, Core.inSquad(st, c) ? 'Đang dùng' : '')).join('') || (l === 'COA' ? '<p>Chưa có thẻ Coach. Pack nào cũng có thể ra Coach, muốn chắc chắn thì mở Position Pack và chọn Huấn luyện viên.</p>' : '')}</div>`),
   use: v => { Core.setSquad(st, +v); close(); render(); toast('Đã vào đội hình'); },
   stack: cardModal,
   best: () => { const b = better(); Object.values(b.pick).forEach(c => Core.setSquad(st, c.id)); render(); toast(`Đội hình tăng ${f1(b.gain)} OVR`); },
@@ -479,7 +479,7 @@ const A = {
   rndgo: () => { const n = Core.send(st, sq.i, sq.ids); close(); render(); toast(`Thắng vòng ${sq.i + 1}, +${n} Coin`); },
   arfill: () => { Core.fillArena(st); render(); toast(Core.arenaFull(st) ? 'Đã xếp ba đội mạnh nhất' : 'Kho chưa đủ thẻ cho ba đội'); },
   arslot: v => { const [n, l] = v.split('|'), A = Core.arena(st), at = c => A.t.findIndex(t => t[l] === c.id), cs = stock().filter(c => player(c.pid).lane === l);
-    modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2></div>${cs.length ? `<div class="grid">${cs.map(c => card(c, `data-a="arset" data-v="${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : '')).join('')}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở ${l === 'COA' ? 'Coach' : 'Position'} Pack ở tab Pack.</p>`}`); },
+    modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2></div>${cs.length ? `<div class="grid">${cs.map(c => card(c, `data-a="arset" data-v="${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : '')).join('')}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.</p>`}`); },
   arset: v => { const [n, id] = v.split('|').map(Number); Core.setArena(st, n, id); close(); render(); },
   fight: i => { Core.fight(st, +i); render(); fightModal(+i, true); },
   arview: i => fightModal(+i),

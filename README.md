@@ -44,7 +44,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Tuyển thủ nào cũng có đủ hạng từ D, không có hạng sàn.
-- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi bất kỳ số nào trong `CFG0` thì tăng `packV` để save cũ nhận bộ số mới. Basic, Premium, Elite, Position, Coach, Event (`regions`): mỗi thẻ quay khu vực trước, AOG, RPL, GCS chia đều, rồi mới quay hạng và người; thẻ thường của Champion và Legend chỉ ra AOG, Region Pack ra đúng khu vực đã chọn (AOG, RPL, GCS), kể cả HLV. Hạng S: Basic 0,1%, Premium/Region/Position/Coach 0,5%, Event 2%, Elite 4% (bảng Tiến Anh chốt 30/12/2026). Không Pack nào ra cao hơn S. Champion 500 Coin (B 45%, A 35%, S 20%), Legend 1000 Coin (B 40%, A 35%, S 25%): thẻ S của Champion 50% là bản VIP, 50% là S thường (`vipPct`), thẻ S của Legend luôn là Legends; B, A là thẻ AOG thường.
+- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi bất kỳ số nào trong `CFG0` thì tăng `packV` để save cũ nhận bộ số mới. Basic, Premium, Elite, Position, Event (`regions`): mỗi thẻ quay khu vực trước, AOG, RPL, GCS chia đều, rồi mới quay hạng và người; thẻ thường của Champion và Legend chỉ ra AOG, Region Pack ra đúng khu vực đã chọn (AOG, RPL, GCS), kể cả HLV. Hạng S: Basic 0,1%, Premium/Region/Position/Coach 0,5%, Event 2%, Elite 4% (bảng Tiến Anh chốt 30/12/2026). Không Pack nào ra cao hơn S. Champion 500 Coin (B 45%, A 35%, S 20%), Legend 1000 Coin (B 40%, A 35%, S 25%): thẻ S của Champion 50% là bản VIP, 50% là S thường (`vipPct`), thẻ S của Legend luôn là Legends; B, A là thẻ AOG thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach. Thẻ đang trong đội hình ghép được: thẻ mới vào thay, ra người khác vị trí thì thẻ mạnh nhất còn lại vào thay, không còn ai thì không cho ghép.
 - Ghép nguyên liệu (`CFG0.craft`): 5 D thành 1 C, 10 C thành 1 B, dừng ở B, không tốn Coin, không đổi ngược. Máy trên chợ chỉ rao thẻ và nguyên liệu D, C, B (`CFG0.bots`); người chơi vẫn rao được A, S.
@@ -57,7 +57,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhạc
-- Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Coach Full On, Event Heroic Age, Elite Undaunted.
+- Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Event Heroic Age, Elite Undaunted.
 - Nhạc nền còn lại (`site/bgm.js`, `bg1–6`): Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On của Kevin MacLeod, incompetech.com, CC BY 4.0. Phải giữ dòng ghi tên ở trang cá nhân.
 
 ## Admin
@@ -83,3 +83,5 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 ## Đấu trường
 - Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach, mỗi thẻ một đội. So OVR từng cặp, thắng 2 trong 3 được `CFG0.arena.win` Coin, hòa hoặc thua không mất gì. Mỗi ngày `CFG0.arena.foes` đối thủ, mỗi đối thủ một lần.
 - Tùng muốn bán online (thách đấu đội của người khác). Hiện tạm đấu với đội máy vì chưa có máy chủ: khi có thì thay `foes()` trong `core.js` bằng đội hình người chơi đã đăng ký, tính kết quả và cộng Coin ở máy chủ.
+
+Coach là một vị trí như năm vị trí tuyển thủ (từ 31/12, bỏ Coach Pack): Pack nào cũng ra Coach, Position Pack chọn được Huấn luyện viên. Coach Pack còn trong túi tự đổi sang Premium.
