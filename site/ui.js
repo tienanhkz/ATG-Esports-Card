@@ -27,7 +27,7 @@ const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của th
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
 const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S là Legends của đợt đang mở', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
-const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW }; // tab con và form bán
+const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, af: 0 }; // tab con, form bán, hạng đối thủ đang chọn
 let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
 const isOpen = (s, x = st) => s === NOW || x.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 function load(raw) { // đọc save và đưa về bản mới nhất
@@ -158,6 +158,9 @@ function better() {
 }
 const face = pid => { const p = player(pid); return `<span class="face" title="${esc(p.name)}">${p.photo ? `<img src="img/players/${p.id}.webp" alt="${esc(p.name)}">` : WHO(DATA.clubs[p.club])}</span>`; };
 const RES = { win: ['Thắng', 'ok'], lose: ['Thua', 'bad'], draw: ['Hòa', 'dim'] };
+// Đấu trường: kết quả một trận nhỏ, tỷ số chung, hàng sáu mặt
+const resOf = m => m.a > m.b ? 'win' : m.a < m.b ? 'lose' : 'draw', sideOf = m => ({ win: 'w', lose: 'l', draw: '' })[resOf(m)];
+const scoreOf = r => ['win', 'lose'].map(k => r.m.filter(m => resOf(m) === k).length), NOFACE = '<span class="face"></span>', faces = ps => ps.map(p => player(p) ? face(p) : NOFACE).join('');
 const lane = l => l === 'COA' ? '' : `<img src="img/lanes/${LI[l]}.png" alt="">`;
 const hd = (t, x = '') => `<div class="hd"><h2>${t}</h2>${x}</div>`;
 // Bản đồ ba đường nằm nghiêng, vẽ mờ sau đội hình
@@ -309,17 +312,29 @@ ${r.done ? `<div class="sent">${r.done.map(face).join('')}<b class="ok">Đã th�
 <div class="panel mt"><h3>Nhiệm vụ hằng ngày</h3>${Object.entries(Q).map(quest).join('')}</div>`;
   },
   arena(tabs) {
-    const A = Core.arena(st), full = Core.arenaFull(st), win = st.cfg.arena.win, need = A.t.reduce((a, t) => a + Core.SIX.filter(l => !t[l]).length, 0);
-    const slot = (n, l, c) => c ? `<button class="at r${c.r}" data-a="arslot" data-v="${n}|${l}" aria-label="Đội ${n + 1}, đổi ${LV[l]}: ${esc(player(c.pid).name)}, OVR ${Core.ovr(c)}">${face(c.pid)}<b>${esc(player(c.pid).name)}</b><small>${l === 'COA' ? 'Coach' : l} <span class="num">${Core.ovr(c)}</span></small></button>` : `<button class="at no" data-a="arslot" data-v="${n}|${l}" aria-label="Đội ${n + 1}, chọn ${LV[l]}"><span class="face">+</span><b>Trống</b><small>${l === 'COA' ? 'Coach' : l}</small></button>`;
-    const team = (_, n) => { const cs = Core.arenaCards(st, n), k = cs.filter(Boolean).length; return `<div class="panel atm"><div class="ah"><h3>Đội ${n + 1}</h3>${k === 6 ? `<span>OVR <b class="num">${f1(Core.teamOf(st, cs).ovr)}</b></span>` : `<span class="bad">Mới có ${k}/6</span>`}</div><div class="ats">${cs.map((c, i) => slot(n, Core.SIX[i], c)).join('')}</div></div>`; };
-    const left = Core.arenaLeft(st), foe = at => { const f = Core.botAt(st, at); return `<div class="qs"><div><b class="no num">${no(at)}</b><small class="dim">Đội máy, OVR trung bình ba đội: ${f1(f.ovr)}</small></div><button class="${full && left ? 'pri' : ''}" data-a="fight" data-v="${at}" ${full && left ? '' : 'disabled'}>Thách đấu</button></div>`; };
-    const past = (r, i) => `<div class="qs"><div><b class="${RES[r.res][1]}">${RES[r.res][0]} ${no(r.at)}</b><small class="dim">${r.to < r.from ? `${no(r.from)} lên ${no(r.to)}` : `Giữ ${no(r.to)}`}${r.res === 'win' ? `, +${win} Coin` : ''}</small></div><button data-a="arview" data-v="${i}">Xem lại</button></div>`;
-    return `${hd('Thi đấu', tabs)}<p>Xếp ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3, bên nào OVR cao hơn thì thắng trận đó. Thắng 2 trong 3 trận thì chiếm hạng của đối thủ và được ${win} Coin, hòa hoặc thua không mất gì.</p>
-<div class="panel ark mt"><div class="big num"><small>Xếp hạng máy chủ</small>${no(A.rank)}</div><div class="dim">Trên tổng ${st.cfg.arena.size.toLocaleString('vi-VN')} đội<br>Hôm nay còn <b class="num">${left}/${st.cfg.arena.turns}</b> lượt thách đấu</div></div>
-<div class="row end mt"><h3>Đội hình của bạn</h3><button class="${full ? '' : 'pri'}" data-a="arfill">Tự xếp ba đội mạnh nhất</button></div>${full ? '' : `<p>Còn thiếu ${need} thẻ. Mỗi thẻ chỉ đứng trong một đội; thẻ ở đội hình chính vẫn dùng được.</p>`}
-<div class="atl">${A.t.map(team).join('')}</div>
-<div class="panel mt"><h3>Chọn đối thủ</h3><p class="dim">${A.rank > 5 ? `Thách đấu được đội đứng trên tối đa ${st.cfg.arena.reach}% hạng hiện tại.` : 'Đã sát đầu bảng: thắng đội đứng dưới vẫn được Coin, hạng giữ nguyên.'} Lượt mới lúc 0 giờ. Hiện các đội trong bảng đều do máy xếp, chưa có người chơi khác.</p>${Core.foeRanks(st).map(foe).join('')}</div>
-${A.log.length ? `<div class="panel mt"><h3>Đã đấu hôm nay</h3>${A.log.map(past).reverse().join('')}</div>` : ''}`;
+    const A = Core.arena(st), full = Core.arenaFull(st), { win, turns, size, reach } = st.cfg.arena, left = Core.arenaLeft(st), mine = A.t.map((_, n) => Core.arenaCards(st, n));
+    const lack = Core.SIX.map(l => [l, A.t.length - stock().filter(c => player(c.pid).lane === l && !Core.listed(st, c)).length]).filter(x => x[1] > 0);
+    const ovr = mine.map(cs => cs.every(Boolean) ? Core.teamOf(st, cs).ovr : null), avg = full ? ovr.reduce((a, b) => a + b, 0) / ovr.length : 0, mid = full ? [...ovr].sort((a, b) => b - a)[1] : 0;
+    // Chưa chọn thì gợi ý hạng cao nhất mà đội mạnh thứ hai của mình vẫn hơn (cần thắng 2 trận), không có thì hạng dễ nhất phía trên
+    const fs = Core.foeRanks(st).map(at => ({ at, ...Core.botAt(st, at) })), up = fs.filter(f => f.at < A.rank), f = fs.find(f => f.at === U.af) || up.find(f => f.ovr < mid) || up.at(-1) || fs[0];
+    const step = x => `<button role="tab" aria-selected="${x === f}" data-a="foe" data-v="${x.at}"><b class="num">${no(x.at)}</b><span class="num">OVR ${f1(x.ovr)}</span><small class="${x.at < A.rank ? 'ok' : ''}">${x.at < A.rank ? `Lên ${A.rank - x.at}<i> hạng</i>` : 'Giữ hạng'}</small></button>`;
+    // Đội của đối thủ chỉ lộ khi vào trận, trước đó chỉ biết OVR trung bình
+    const pair = (cs, n) => `<div class="dm"><div class="ds"><b class="num">${ovr[n] === null ? `${cs.filter(Boolean).length}/6` : f1(ovr[n])}</b><div class="fl">${cs.map(c => c ? face(c.pid) : NOFACE).join('')}</div></div><span class="dn">Trận ${n + 1}</span><div class="ds"><b class="num" aria-label="Chưa lộ OVR">?</b><div class="fl">${NOFACE.repeat(6)}</div></div></div>`;
+    const act = !left ? '<p>Hôm nay đã hết lượt thách đấu. Lượt mới lúc 0 giờ.</p>'
+      : full ? `<button class="pri go" data-a="fight" data-v="${f.at}">Thách đấu ${no(f.at)}<span>${COIN}${win}</span></button>`
+      : lack.length ? `<p>Còn thiếu ${lack.map(([l, n]) => `${n} ${LV[l]}`).join(', ')} để đủ ba đội.</p><button class="pri go" data-a="tab" data-v="pack">Mở Pack lấy thêm thẻ</button>` : '<button class="pri go" data-a="arfill">Tự xếp ba đội mạnh nhất</button>';
+    const slot = (n, l, c) => c ? `<button class="at r${c.r}" data-a="arslot" data-v="${n}|${l}" aria-label="Đội ${n + 1}, đổi ${LV[l]}: ${esc(player(c.pid).name)}, hạng ${RANKS[c.r]}, OVR ${Core.ovr(c)}"><i>${RANKS[c.r]}</i>${face(c.pid)}<b>${esc(player(c.pid).name)}</b><small>${l === 'COA' ? 'Coach' : l} <span class="num">${Core.ovr(c)}</span></small></button>` : `<button class="at no" data-a="arslot" data-v="${n}|${l}" aria-label="Đội ${n + 1}, chọn ${LV[l]}"><span class="face">+</span><b>Trống</b><small>${l === 'COA' ? 'Coach' : l}</small></button>`;
+    const team = (cs, n) => `<div class="panel atm"><div class="ah"><h3>Đội ${n + 1}</h3>${ovr[n] === null ? `<span class="bad">Mới có ${cs.filter(Boolean).length}/6</span>` : `<span>OVR <b class="num">${f1(ovr[n])}</b></span>`}</div><div class="ats">${cs.map((c, j) => slot(n, Core.SIX[j], c)).join('')}</div></div>`;
+    const past = (r, i) => `<div class="qs"><div><b class="${RES[r.res][1]}">${RES[r.res][0]} ${no(r.at)}</b><small class="dim">${scoreOf(r).join(' - ')}, ${r.to < r.from ? `${no(r.from)} lên ${no(r.to)}` : `giữ ${no(r.to)}`}${r.res === 'win' ? `, +${win} Coin` : ''}</small></div><button data-a="arview" data-v="${i}">Xem lại</button></div>`;
+    return `${hd('Thi đấu', tabs)}
+<div class="ark"><h3>Chọn đối thủ</h3><span>Còn <b class="num">${left}/${turns}</b> lượt<i class="tn" aria-hidden="true">${Array.from({ length: turns }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</i></span></div>
+<div class="ladder" role="tablist" aria-label="Chọn đối thủ">${fs.map(step).join('')}</div>
+<section class="panel duel" aria-label="Bàn đấu"><div class="dh"><div><small>Bạn</small><b class="num">${no(A.rank)}</b><span class="num">${full ? `OVR ${f1(avg)}` : 'Chưa đủ ba đội'}</span></div><strong>VS</strong><div><small>Đội máy</small><b class="num">${no(f.at)}</b><span class="num">OVR ${f1(f.ovr)}</span></div></div>
+${mine.map(pair).join('')}<div class="da">${act}</div></section>
+<details class="arl"><summary>Luật đấu</summary><ul><li>Bảng có ${size.toLocaleString('vi-VN')} đội, người mới đứng cuối. ${A.rank > 5 ? `Thách đấu được đội đứng trên tối đa ${reach}% hạng hiện tại.` : 'Bạn đã sát đầu bảng: thắng đội đứng dưới vẫn được Coin, hạng giữ nguyên.'}</li><li>Ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Mỗi thẻ chỉ đứng trong một đội, thẻ ở đội hình chính vẫn dùng được.</li><li>Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3. Bên nào OVR cao hơn thì thắng trận đó.</li><li>Thắng 2 trong 3 trận thì chiếm hạng của đối thủ và được ${win} Coin. Hòa hoặc thua không mất gì.</li><li>Mỗi ngày ${turns} lượt, làm mới lúc 0 giờ. Hiện các đội trong bảng đều do máy xếp, chưa có người chơi khác.</li></ul></details>
+${A.log.length ? `<div class="panel mt"><h3>Đã đấu hôm nay</h3>${A.log.map(past).reverse().join('')}</div>` : ''}
+<div class="row end mt"><h3>Ba đội của bạn</h3>${full || lack.length ? '<button data-a="arfill">Tự xếp ba đội mạnh nhất</button>' : ''}</div>
+<div class="atl">${mine.map(team).join('')}</div>`;
   },
   me() {
     const a = Core.assets(st), sh = Core.showcase(st), vnN = n => n.toLocaleString('vi-VN');
@@ -383,11 +398,23 @@ ${ls.length > 1 ? `<div class="life">${ls.map(x => `<span class="${x.id === p.id
 ${top ? `<div class="dim">Thẻ ${p.leg ? 'Legends' : 'nhà vô địch'} không bán được.</div>` : `<button class="h" data-a="qs" data-v="${k}" ${dear ? 'data-sure="Bấm lần nữa để bán"' : ''} ${off}>Quick Sell<small>nhận ${st.cfg.quickSell[c.r]} Coin</small></button>
 <button class="h" data-a="go" data-v="sell|card|${k}" ${off}>Bán trên chợ<small>tự đặt giá</small></button>`}${lock}</div></div>`);
 }
-// Kết quả Đấu trường: ba trận hiện lần lượt rồi tới kết quả chung; xem lại thì hiện ngay
+// Màn đấu: từng trận hai đội lao vào, OVR đếm lên rồi mới lộ bên thắng, cuối cùng là hạng mới; xem lại thì hiện ngay
+const BEAT = 1.5; // giây mỗi trận
 function fightModal(i, live) {
-  const r = Core.arena(st).log[i], f = Core.bot(st, r.n), w = r.m.filter(x => x.a > x.b).length, l = r.m.filter(x => x.a < x.b).length;
-  modal(`<h2>Thách đấu ${no(r.at)}</h2><div class="fg${live ? ' live' : ''}">${r.m.map((x, n) => `<div class="fm ${x.a > x.b ? 'w' : x.a < x.b ? 'l' : ''}" style="--d:${.3 + n * .9}s"><small>Trận ${n + 1}</small><div class="fs num"><b>${f1(x.a)}</b><i>${x.a > x.b ? 'Thắng' : x.a < x.b ? 'Thua' : 'Hòa'}</i><b>${f1(x.b)}</b></div><div class="ff"><div>${x.p.map(p => player(p) ? face(p) : '').join('')}</div><div>${f.teams[n].map(c => face(c.pid)).join('')}</div></div></div>`).join('')}
-<div class="fe" style="--d:3.1s"><b class="${RES[r.res][1]}">${RES[r.res][0]} ${w} - ${l}</b><p>${r.to < r.from ? `Từ ${no(r.from)} lên ${no(r.to)}. ` : ''}${r.res === 'win' ? `Nhận ${st.cfg.arena.win} Coin.` : `Vẫn giữ ${no(r.to)}, không mất gì.`}</p><button class="pri" data-a="close">Xong</button></div></div>`);
+  live &&= !matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const r = Core.arena(st).log[i], f = Core.bot(st, r.n), end = r.m.length * BEAT + .2;
+  const near = r.res === 'lose' && r.m.map((m, n) => [m.b - m.a, n + 1]).filter(x => x[0] > 0).sort((a, b) => a[0] - b[0])[0];
+  modal(`<div class="fg${live ? ' live' : ''}"><div class="fh"><h2>Thách đấu ${no(r.at)}</h2><div class="fp" aria-hidden="true">${r.m.map((m, n) => `<i class="${sideOf(m)}" style="--d:${n * BEAT}s"></i>`).join('')}</div></div>
+${r.m.map((m, n) => `<div class="fm ${sideOf(m)}" style="--d:${n * BEAT}s" role="group" aria-label="Trận ${n + 1}: ${f1(m.a)} gặp ${f1(m.b)}, ${RES[resOf(m)][0]}"><div class="ds"><b class="num" data-n="${m.a}">${f1(m.a)}</b><div class="fl">${faces(m.p)}</div></div><span class="dn">Trận ${n + 1}<b>${RES[resOf(m)][0]}</b></span><div class="ds"><b class="num" data-n="${m.b}">${f1(m.b)}</b><div class="fl">${faces(f.teams[n].map(c => c.pid))}</div></div></div>`).join('')}
+<div class="fe"><strong class="${RES[r.res][1]}">${RES[r.res][0]} ${scoreOf(r).join(' - ')}</strong>${r.to < r.from ? `<div class="fk num"><s>${no(r.from)}</s><b>${no(r.to)}</b></div>` : `<p>Vẫn giữ ${no(r.to)}.${near ? ` Sát nhất là Trận ${near[1]}, kém ${f1(near[0])} OVR.` : ''}</p>`}${r.res === 'win' ? `<p class="fc">${COIN}+${st.cfg.arena.win} Coin</p>` : ''}<div class="row"><button ${Core.arenaLeft(st) ? '' : 'class="pri"'} data-a="close">Xong</button>${Core.arenaLeft(st) ? '<button class="pri" data-a="foe" data-v="">Đấu trận khác</button>' : ''}</div></div>
+<button class="fsk" data-a="fskip">Bỏ qua</button></div>`);
+  if (!live) return;
+  const el = $('.fg'), ns = [...el.querySelectorAll('[data-n]')], t0 = performance.now();
+  requestAnimationFrame(function tick(t) {
+    const on = el.isConnected && el.classList.contains('live'), s = (t - t0) / 1000;
+    ns.forEach((b, k) => { const q = on ? Math.min(1, Math.max(0, (s - (k >> 1) * BEAT - .3) / .65)) : 1; b.textContent = f1(b.dataset.n * (1 - (1 - q) ** 3)); });
+    if (on && s < end) requestAnimationFrame(tick); else el.classList.remove('live');
+  });
 }
 // Tiến hóa: chọn 3 thẻ cùng hạng, đều +5, kèm xem trước kết quả
 function evoModal() {
@@ -484,8 +511,10 @@ const A = {
   arslot: v => { const [n, l] = v.split('|'), A = Core.arena(st), at = c => A.t.findIndex(t => t[l] === c.id), cs = stock().filter(c => player(c.pid).lane === l);
     modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2></div>${cs.length ? `<div class="grid">${cs.map(c => card(c, `data-a="arset" data-v="${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : '')).join('')}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.</p>`}`); },
   arset: v => { const [n, id] = v.split('|').map(Number); Core.setArena(st, n, id); close(); render(); },
-  fight: at => { Core.fight(st, +at); render(); fightModal(Core.arena(st).log.length - 1, true); },
+  fight: at => { Core.fight(st, +at); U.af = 0; render(); fightModal(Core.arena(st).log.length - 1, true); },
   arview: i => fightModal(+i),
+  foe: at => { U.af = +at; const open = !$('#modal').hidden; close(); render(); if (open) scrollTo(0, 0); }, // từ màn đấu thì về đầu trang
+  fskip: () => $('.fg').classList.remove('live'),
   showpick: i => { const now = Core.showcase(st), byVal = stock().sort((a, b) => Core.cardVal(st, b) - Core.cardVal(st, a)); modal(`<div class="row end"><h2>Gắn thẻ vào ô ${+i + 1}</h2>${now[i] ? `<button data-a="showset" data-v="${i}|0">Bỏ thẻ này</button>` : ''}</div><div class="grid">${byVal.map(c => card(c, `data-a="showset" data-v="${i}|${c.id}"`, '', now.includes(c) ? 'Đang gắn' : '')).join('')}</div>`); },
   showset: v => { const [i, id] = v.split('|').map(Number); Core.setShow(st, i, id); close(); render(); },
   showtop: () => { const who = new Set(); st.show = [...st.cards].sort((a, b) => Core.cardVal(st, b) - Core.cardVal(st, a) || Core.ovr(b) - Core.ovr(a)).filter(c => !who.has(c.pid) && who.add(c.pid)).slice(0, Core.SHOW).map(c => c.id); render(); },
