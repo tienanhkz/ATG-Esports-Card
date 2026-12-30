@@ -24,10 +24,10 @@
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
-- Hiện chỉ mở mùa Đông 2026. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, ví dụ `['S26']`; Season Pack, chợ, album, bộ lọc và Giftcode `MUACU` tự bật theo.
-- Khi mở, mùa cũ ra từ Season Pack (chọn mùa) và chợ; Pack khác chỉ ra mùa hiện tại. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
+- Hiện mở AOG Đông 2026, RPL và GCS. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, thêm `'S26'`; Region Pack, chợ, album, bộ lọc tự bật theo.
+- Khi mở, mùa cũ được chia đều cùng AOG, RPL, GCS ở các Pack có `regions`, chọn được ở Region Pack và có trên chợ. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
 - Legends (`LEG`, `LEG_ON`, `LEG_TTL` trong `build.py`): đang phát hành 6 người, mỗi tháng Legend Pack chỉ ra một đợt 2 người theo `CFG0.legend`: ADC và XB, BirdLB và Maris, Erez (Greatest Of All Time) và Difoxn (Player Of Decade), hết vòng thì mở lại từ đầu. 11 Legends cũ đánh dấu `off`: không ra nữa, ai đã có thì giữ. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), người có danh hiệu riêng luôn 95; lên S+ trở đi phải tiến hóa.
-- Giftcode: `LEGENDS` (1 Legend Pack), `MUACU` (1 Season Pack).
+- Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
 ## Nguồn ảnh tuyển thủ
 Ảnh HLV lấy từ cảnh quay có hiện tên trong live. 120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
@@ -44,7 +44,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 ## Luật Thẻ 2 (nâng cấp, tiến hóa, nguyên liệu, Coach)
 - OVR gốc quay trong khoảng của hạng: D 50–55, C 60–65, B 70–75, A 80–85, S 90–95 (S+, SS, SSS nối tiếp +10). Tuyển thủ nào cũng có đủ hạng từ D, không có hạng sàn.
-- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi bất kỳ số nào trong `CFG0` thì tăng `packV` để save cũ nhận bộ số mới. Basic, Premium, Elite, Position, Coach, Event (`regions`): mỗi thẻ quay khu vực trước, AOG, RPL, GCS chia đều, rồi mới quay hạng và người; thẻ thường của Champion và Legend chỉ ra AOG, Region Pack ra đúng khu vực đã chọn. Hạng S: Basic 0,1%, Premium/Region/Position/Coach 0,5%, Event 2%, Elite 4% (bảng Tiến Anh chốt 30/12/2026). Không Pack nào ra cao hơn S. Champion 500 Coin (B 45%, A 35%, S 20%), Legend 1000 Coin (B 40%, A 35%, S 25%): thẻ S của Champion 50% là bản VIP, 50% là S thường (`vipPct`), thẻ S của Legend luôn là Legends; B, A là thẻ AOG thường.
+- Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi bất kỳ số nào trong `CFG0` thì tăng `packV` để save cũ nhận bộ số mới. Basic, Premium, Elite, Position, Coach, Event (`regions`): mỗi thẻ quay khu vực trước, AOG, RPL, GCS chia đều, rồi mới quay hạng và người; thẻ thường của Champion và Legend chỉ ra AOG, Region Pack ra đúng khu vực đã chọn (AOG, RPL, GCS), kể cả HLV. Hạng S: Basic 0,1%, Premium/Region/Position/Coach 0,5%, Event 2%, Elite 4% (bảng Tiến Anh chốt 30/12/2026). Không Pack nào ra cao hơn S. Champion 500 Coin (B 45%, A 35%, S 20%), Legend 1000 Coin (B 40%, A 35%, S 25%): thẻ S của Champion 50% là bản VIP, 50% là S thường (`vipPct`), thẻ S của Legend luôn là Legends; B, A là thẻ AOG thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach. Thẻ đang trong đội hình ghép được: thẻ mới vào thay, ra người khác vị trí thì thẻ mạnh nhất còn lại vào thay, không còn ai thì không cho ghép.
 - Ghép nguyên liệu (`CFG0.craft`): 5 D thành 1 C, 10 C thành 1 B, dừng ở B, không tốn Coin, không đổi ngược. Máy trên chợ chỉ rao thẻ và nguyên liệu D, C, B (`CFG0.bots`); người chơi vẫn rao được A, S.

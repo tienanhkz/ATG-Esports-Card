@@ -19,7 +19,7 @@ const CFG0 = {
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
-    Region:   { price: 20, odds: [25, 34.5, 27, 13, 0.5] }, // tuyển thủ một khu vực (RPL, GCS) hoặc một mùa cũ đang mở
+    Region:   { price: 20, odds: [25, 34.5, 27, 13, 0.5] }, // tuyển thủ một khu vực (AOG, RPL, GCS) hoặc một mùa cũ đang mở
     Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1], regions: 1 }, // regions: mỗi thẻ quay khu vực trước, AOG và các bộ đang mở chia đều
     Premium:  { price: 20, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
     Position: { price: 30, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
@@ -125,7 +125,8 @@ function rollRank(odds) {
   for (let i = 0; i < odds.length; i++) if ((x -= odds[i]) < 0) return i;
   return odds.length - 1;
 }
-const poolOf = ss => ss ? DATA.past.filter(p => p.ss === ss) : DATA.players;
+const NOW = 'W26'; // mã mùa AOG hiện tại trong DATA.seasons
+const poolOf = ss => ss && ss !== NOW ? DATA.past.filter(p => p.ss === ss) : DATA.players;
 function packPool(type, choice, ss) { // ss: khu vực vừa quay ra, bỏ trống là AOG mùa hiện tại
   if (type === 'Region') return poolOf(choice || '-');
   const ps = poolOf(ss).filter(p => (p.lane === 'COA') === (type === 'Coach'));
@@ -137,7 +138,7 @@ function legendRound(st, add = 0) {
   return { ids: rounds[now % rounds.length], month: `${t % 12 + 1}/${Math.floor(t / 12)}` };
 }
 function openPack(st, type, choice) {
-  if (type === 'Region' && choice && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
+  if (type === 'Region' && choice && choice !== NOW && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
   const P = st.cfg.packs[type];
   if (!packPool(type, choice).length) fail('Chưa chọn vị trí hoặc khu vực');
   if (st.packs[type] > 0) st.packs[type]--;

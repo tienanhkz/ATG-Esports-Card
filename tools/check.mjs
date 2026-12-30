@@ -93,6 +93,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
 // mùa AOG cũ đóng, RPL và GCS mở: Region Pack, chợ chỉ ra bộ đang mở
 { const t=C.newGame(), ok=new Set([undefined,...C.CFG0.seasons]); t.coin=1e6; assert.deepEqual(C.CFG0.seasons,['RPL','GCS']); T(()=>C.openPack(t,'Region','S26'),'chưa mở'); T(()=>C.openPack(t,'Region'),'khu vực');
   for(const g of C.CFG0.seasons) for(let i=0;i<100;i++) assert(C.openPack(t,'Region',g).every(c=>C.player(c.pid).ss===g&&c.r<=4));
+  { const n=new Set(); for(let i=0;i<600;i++) for(const c of C.openPack(t,'Region','W26')){assert(DATA.players.some(p=>p.id===c.pid),'Region AOG chỉ ra AOG');n.add(c.pid)} assert.equal(n.size,DATA.players.length); t.cards.length=5; }
   assert(!C.CFG0.packs.Club); assert.deepEqual(DATA.legends.filter(p=>!p.off).map(p=>p.id).sort(),C.CFG0.legend.rounds.flat().sort(),'Legends đang phát hành đều có đợt mở'); assert(t.cards.every(c=>C.player(c.pid).ss!=='S26'));
   for(let i=0;i<60;i++){assert(t.market.every(m=>!m.pid||ok.has(C.player(m.pid).ss)),'chợ chỉ có bộ đang mở'); C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10));}
   const ids=[...DATA.players,...DATA.past,...DATA.vips,...DATA.legends].map(p=>p.id); assert.equal(new Set(ids).size,ids.length,'mã thẻ không trùng');
