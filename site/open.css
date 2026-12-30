@@ -21,7 +21,6 @@
 .oph button{background:#0009;border-color:#ffffff40}
 .octr{font:800 26px/1 var(--disp);color:var(--y)}
 .osnd{display:grid;place-items:center;padding:0;width:44px}.osnd path:not(:first-child){fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.osnd[aria-pressed=true] .off,.osnd[aria-pressed=false] .on{display:none}
-.oskip{display:none}.busy .oskip{display:block}
 @media(max-width:480px){.oph{gap:8px}.oph button{padding:0 10px}.oph .osnd{padding:0}.busy .octr{display:none}}
 .obot{position:absolute;left:0;right:0;bottom:0;display:grid;justify-items:center;gap:12px;padding:12px 16px max(18px,env(safe-area-inset-bottom));transition:opacity .25s,transform .25s}
 .busy .obot{opacity:0;transform:translateY(16px);pointer-events:none}
@@ -29,7 +28,13 @@
 .oth{width:clamp(56px,11.5vh,104px);aspect-ratio:2/3;min-height:0;padding:0;border:0;background:none;filter:brightness(.72);transition:transform .2s,filter .2s}
 #op .oth:is(.on,:hover){transform:translateY(-6px);filter:none;background:none}
 .oth.on::after{content:"";display:block;height:3px;margin-top:4px;background:var(--y);border-radius:2px}
-#op .opb{justify-content:center}#op .opb button{min-width:128px}#op .opb button:not(.pri){background:#0009;border-color:#ffffff50}
+/* ba ô cố định, nút chính ở giữa; Bỏ qua đè đúng ô giữa */
+.opb,.oskip{--bw:min(210px,calc((100vw - 48px)/3))}
+.opb{display:grid;grid-template-columns:repeat(3,var(--bw));gap:8px}.opb button{grid-row:1;grid-column:1;min-height:48px;padding:4px 8px;line-height:1.2}.opb .pri{grid-column:2}.opb .rt{grid-column:3}.opb.hold{pointer-events:none}.opb.hold .pri{opacity:.6}
+#op .opb button:not(.pri),#op .oskip{background:#0009;border-color:#ffffff50}
+#op .oskip{display:none;position:absolute;left:calc(50% - var(--bw)/2);bottom:max(18px,env(safe-area-inset-bottom));width:var(--bw);min-height:48px;padding:4px 8px}#op.busy .oskip{display:block}
+#op kbd{display:none;margin-left:8px;padding:1px 6px;border:1px solid;border-radius:4px;font:600 12px/1.3 'Be Vietnam Pro',sans-serif;opacity:.7}@media(hover:hover) and (pointer:fine){#op kbd{display:inline-block}}
+@media(max-width:480px){.opb button,#op .oskip{font-size:14px}}
 /* filter và ánh foil vẽ lại cả thẻ mỗi khung hình, nên bỏ trong lúc diễn */
 #op .card,#op .card .nm,#op .card .pp{filter:none}#op .oth .foil,.lite .foil{display:none}
 .osay{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}

@@ -20,6 +20,8 @@
 - Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
 - Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
+- Nút chính luôn ở ô giữa phía dưới, lúc đang diễn thì đúng chỗ đó là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
+
 ## Thẻ theo mùa và Legends
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.

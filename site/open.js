@@ -344,11 +344,13 @@ function thumbs() {
 }
 function ui() {
   if (S.torn && !tl) thumbs(); // vẽ lại thẻ nhỏ khi đã diễn xong để không khựng giữa chừng
-  const left = S.f.filter(v => !v).length, b = (o, t, p) => `<button ${p ? 'class="pri"' : ''} data-o="${o}">${t}</button>`;
+  const left = S.f.filter(v => !v).length, b = (o, t, k, p) => `<button ${p ? 'class="pri"' : ''} data-o="${o}" data-k="${k}">${t}<kbd>${k}</kbd></button>`;
   el.classList.toggle('torn', S.torn); $('.octr').textContent = S.torn ? `${S.cs.length - left} / ${S.cs.length}` : '';
   const had = el.contains(document.activeElement) || document.activeElement === document.body;
-  $('.opb').innerHTML = !S.torn ? b('next', 'Mở Pack', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`) : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 1) : S.o.done();
-  if (had) $('.opb .pri').focus({ preventScroll: true });
+  // Nút chính luôn ở ô giữa, lúc đang diễn thì chính chỗ đó là Bỏ qua: chuột để yên một chỗ hoặc bấm Space là chơi hết Pack
+  $('.opb').innerHTML = !S.torn ? b('next', 'Mở Pack', 'Space', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`, 'A') : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 'Space', 1) : S.o.done();
+  clearTimeout(S.wait); $('.opb').classList.toggle('hold', S.torn && !left); if (S.torn && !left) S.wait = setTimeout(() => $('.opb').classList.remove('hold'), 700); // vừa Bỏ qua xong bấm dồn thì không mua nhầm Pack tiếp
+  if (had) $('.opb .pri')?.focus({ preventScroll: true });
 }
 // Màu chủ đạo của túi Pack: nhóm màu đậm chiếm nhiều chỗ nhất
 function vivid(im) {
@@ -356,15 +358,25 @@ function vivid(im) {
   for (let i = 0; i < d.length; i += 4) { q.setRGB(d[i] / 255, d[i + 1] / 255, d[i + 2] / 255).getHSL(h); const k = Math.floor(h.h * 12), v = h.s * d[i + 3] * (1 - Math.abs(2 * h.l - 1)), b = bin[k] ||= { n: 0, m: 0 }; b.n += v; if (v > b.m) { b.m = v; b.h = h.h; } }
   const top = bin.filter(Boolean).sort((a, b) => b.n - a.n)[0]; return top?.n > 9e3 ? q.setHSL(top.h, .85, .5).getStyle() : '#ffe15a';
 }
-const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); S.o.close(); } };
+// Phím tắt: Space, Enter hoặc → là nút chính (đang diễn thì bỏ qua), A lật nhanh, S so đội hình, Esc đóng
+const onKey = e => {
+  if (e.key === 'Escape') { e.stopPropagation(); return S.o.close(); }
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const main = [' ', 'Enter', 'ArrowRight'].includes(e.key), f = document.activeElement;
+  if (main && e.key !== 'ArrowRight' && f?.matches('#op button:not(.pri):focus-visible')) return; // đang Tab tới nút khác thì bấm đúng nút đó
+  const k = main ? 'Space' : e.key.toUpperCase(); if (!main && !/^[AS]$/.test(k)) return;
+  e.preventDefault(); if (e.repeat || e.type === 'keyup') return;
+  if (el.classList.contains('busy')) return main ? skip() : 0;
+  if (!$('.opb').classList.contains('hold')) $(`.opb [data-k="${k}"]`)?.click();
+};
 
-export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); el.removeEventListener('keydown', onKey); removeEventListener('resize', layout); }
+export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); for (const t of ['keydown', 'keyup']) document.removeEventListener(t, onKey); removeEventListener('resize', layout); }
 // Dựng lớp HTML và cảnh 3D một lần; vẽ thử đủ ba cảnh để shader và ảnh nạp xong trước khi mở Pack, nhờ vậy lúc diễn không khựng
 export function build() {
   if (el) return;
   el = document.createElement('div'); el.id = 'op'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mở Pack'); el.tabIndex = -1; el.hidden = true; document.body.append(el);
   el.innerHTML = `<canvas></canvas><div class="opk" data-o="next"></div><div class="hero" data-o="next"><div class="h3">${['hb', 'hf'].map(k => `<div class="${k}"><div class="hc"></div><svg class="hw" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardwhite"/></svg></div>`).join('')}</div><div class="hs0"><i class="hs"></i></div></div><div class="ofl"></div>
-<div class="oph"><h2></h2><b class="octr num"></b><button class="oskip" data-o="skip">Bỏ qua</button><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="row opb"></div></div><p class="osay" role="status"></p>`;
+<div class="oph"><h2></h2><b class="octr num"></b><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="opb"></div></div><button class="oskip" data-o="skip">Bỏ qua<kbd>Space</kbd></button><p class="osay" role="status"></p>`;
   try { w = world($('canvas')); } catch (e) { console.warn('Không dựng được cảnh 3D, mở thẻ kiểu đơn giản', e); w = null; }
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-o]')?.dataset.o; if (!a) return; wake();
@@ -386,6 +398,6 @@ export function play(o) {
   gsap.set($('.ofl'), { opacity: 0 }); layout(); Object.assign(view, { x: 0, y: 3, ty: tall ? 2.6 : 2.95, z: roomZ(), roll: 0, shake: 0 });
   if (w) { w.nova.scale.setScalar(.001); w.fx.forEach(f => f.userData.fx.uT.value = -1); const im = pic(u), c = () => { const v = vivid(im); paint(['wallL', 'wallR', 'neon', 'neon2'], v); }; im.complete && im.naturalWidth ? c() : im.addEventListener('load', c, { once: true }); }
   if (!calm.matches && w) { gsap.from(view, { z: view.z + 4, duration: .9, ease: 'power3.out' }); gsap.from(pk, { s: .6, o: 0, duration: .7, ease: 'back.out(1.6)' }); }
-  el.focus({ preventScroll: true }); ui(); el.addEventListener('keydown', onKey); addEventListener('resize', layout); last = performance.now(); raf = requestAnimationFrame(frame);
+  el.focus({ preventScroll: true }); ui(); for (const t of ['keydown', 'keyup']) document.addEventListener(t, onKey); addEventListener('resize', layout); last = performance.now(); raf = requestAnimationFrame(frame);
 }
 if (new URLSearchParams(location.search).has('fx')) globalThis.FX = { get w() { return w; }, get tl() { return tl; }, get S() { return S; }, view, hero, Q, layout, frame, gsap }; // soi cảnh khi chỉnh: ?fx

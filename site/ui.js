@@ -456,12 +456,15 @@ const about = c => {
     stats: Core.stats(c, st.cfg).map((v, i) => [STN[i], v]),
     title: p.ttl ? ['LEGEND', p.ttl.join(' ').toUpperCase()] : p.leg ? ['LEGEND', p.cup + ' CÚP'] : p.vip ? [p.vip, p.fmvp ? 'FMVP' : 'VÔ ĐỊCH'] : p.aw?.[1] && p.aw[0] === 'Vô địch' ? ['VÔ ĐỊCH', SEA[ssOf(p)].toUpperCase()] : null, say: `${p.name}, hạng ${rank}, OVR ${ovr}${c.isNew ? ', thẻ mới' : ''}` };
 };
-const again = type => { const own = st.packs[type] || 0, price = st.cfg.packs[type].price; return own ? `<button data-a="open" data-v="${type}">Mở tiếp (còn ${own})</button>` : type !== 'Event' && st.coin >= price ? `<button data-a="open" data-v="${type}">Mua thêm ${price} Coin</button>` : ''; };
+// Lật xong: nút chính mở luôn Pack cùng loại (túi còn thì dùng túi), hết Coin thì nút chính là so đội hình
+const again = type => { const own = st.packs[type] || 0, price = st.cfg.packs[type].price; return own ? `Mở tiếp (còn ${own})` : type !== 'Event' && st.coin >= price ? `Mua thêm ${price.toLocaleString('vi-VN')} Coin` : ''; };
+const doneBtns = type => { const t = again(type), cmp = (c, k) => `<button class="${c}" data-a="cmp" data-k="${k}">So với đội hình<kbd>${k}</kbd></button>`;
+  return `<button data-a="close">Xong<kbd>Esc</kbd></button>${t ? `<button class="pri" data-a="open" data-v="${type}" data-k="Space">${t}<kbd>Space</kbd></button>${cmp('rt', 'S')}` : cmp('pri', 'Space')}`; };
 const stageJs = () => import('./open.js?v=dev');
 function showPack(type, cs) {
   OP = cs;
-  stageJs().then(m => m.play({ type, cs, title: `${type} Pack`, pack: packArt(type), back, info: about, card: (c, small) => card(c, '', !small && c.isNew ? 'Mới' : ''), rate: c => (Core.isVip(c) ? 1e3 : 0) + c.r * 100 + Core.ovr(c), done: () => `${again(type)}<button class="pri" data-a="cmp">So với đội hình</button>`, close: A.close }))
-    .catch(e => { console.error(e); modal(`<h2>${type} Pack</h2><div class="rev">${cs.map((c, i) => `<div style="--i:${i}">${card(c, '', c.isNew ? 'Mới' : '')}</div>`).join('')}</div><div class="row opb">${again(type)}<button class="pri" data-a="cmp">So với đội hình</button></div>`); });
+  stageJs().then(m => m.play({ type, cs, title: `${type} Pack`, pack: packArt(type), back, info: about, card: (c, small) => card(c, '', !small && c.isNew ? 'Mới' : ''), rate: c => (Core.isVip(c) ? 1e3 : 0) + c.r * 100 + Core.ovr(c), done: () => doneBtns(type), close: A.close }))
+    .catch(e => { console.error(e); modal(`<h2>${type} Pack</h2><div class="rev">${cs.map((c, i) => `<div style="--i:${i}">${card(c, '', c.isNew ? 'Mới' : '')}</div>`).join('')}</div><div class="row">${doneBtns(type)}</div>`); });
 }
 function cmpModal() {
   const t = Core.team(st);

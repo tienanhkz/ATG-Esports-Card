@@ -318,7 +318,6 @@ tr.hl td{background:#ffe15a14}
 .rev.one{grid-template-columns:minmax(0,220px);justify-content:center}
 .rev>div{animation:pop .45s calc(var(--i)*.28s) both cubic-bezier(.2,1.4,.5,1)}
 @keyframes pop{from{opacity:0;transform:translateY(50px) rotateY(90deg)}}
-.opb{justify-content:flex-end}
 .cmpl{display:grid;gap:10px;margin:14px 0}
 .cmh,.cmp{display:grid;grid-template-columns:140px 1fr 140px;gap:16px;align-items:center}
 .cmh{text-align:center;font-size:13px}.cmp{background:var(--up);padding:10px}
