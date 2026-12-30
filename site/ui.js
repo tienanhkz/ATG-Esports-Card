@@ -47,13 +47,13 @@ st.cards = st.cards.filter(c => player(c.pid)); // thẻ của người không c
 st.market = st.market.filter(m => !m.pid || player(m.pid) && (m.mine || isOpen(ssOf(player(m.pid)))));
 // Trang Admin chỉ hiện trên máy đã mở link #admin=<khóa>. Ở đây chỉ có mã băm nên đọc mã nguồn không ra khóa.
 // Web chưa có máy chủ: đây là giấu giao diện, người rành kỹ thuật vẫn sửa được save của chính họ.
-const AKEY = 'atg-esports-card-admin', AHASH = 'b836e536ea29fd8fb08a2af128a30badd54d9100a4e8cfaa6085b8e81423092d';
+const AKEY = 'atg-esports-card-admin', AHASH = ['b836e536ea29fd8fb08a2af128a30badd54d9100a4e8cfaa6085b8e81423092d', 'abd4e5541089e4c99448598c76ccd888074be7cadb01d3a0a0c7d918aff7df47']; // mỗi khóa một mã băm, muốn khóa link nào thì xóa mã đó
 let admin = location.hostname === 'localhost';
 async function checkAdmin() {
   const m = location.hash.match(/^#admin=(.+)$/);
   if (m) { localStorage.setItem(AKEY, m[1]); history.replaceState(null, '', location.pathname + location.search); }
   const k = localStorage.getItem(AKEY);
-  if (k) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); admin ||= [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('') === AHASH; if (!admin) localStorage.removeItem(AKEY); }
+  if (k) { const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)); admin ||= AHASH.includes([...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('')); if (!admin) localStorage.removeItem(AKEY); }
   if (!admin) st.cfg = Core.clone(Core.CFG0); // máy thường luôn chạy bộ số gốc, kể cả save từng sửa trong Admin
   render();
   if (m) toast(admin ? 'Đã bật Admin trên máy này' : 'Đã tắt Admin trên máy này');
