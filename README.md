@@ -79,3 +79,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Chỉ có trong Champion Pack (một nửa số thẻ hạng S của Pack này). Nâng cấp, phân rã được, không bán. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy. Giftcode `TENACITY` tặng 1 Champion Pack.
 - Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.
+
+## Đấu trường
+- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach, mỗi thẻ một đội. So OVR từng cặp, thắng 2 trong 3 được `CFG0.arena.win` Coin, hòa hoặc thua không mất gì. Mỗi ngày `CFG0.arena.foes` đối thủ, mỗi đối thủ một lần.
+- Tùng muốn bán online (thách đấu đội của người khác). Hiện tạm đấu với đội máy vì chưa có máy chủ: khi có thì thay `foes()` trong `core.js` bằng đội hình người chơi đã đăng ký, tính kết quả và cộng Coin ở máy chủ.
