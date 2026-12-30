@@ -18,10 +18,9 @@ T(()=>C.quickSell(st,st.cards[0].id)); T(()=>C.list(st,st.cards[0].id,5)); T(()=
 st.coin=1e7; const N=20000,cnt=[0,0,0,0,0],ovrOk=new Set();
 for(let i=0;i<N;i++){for(const x of C.openPack(st,'Elite')){cnt[x.r]++; assert(x.b>=C.lo(x.r)&&x.b<=C.lo(x.r)+5); ovrOk.add(x.r+':'+x.b); assert(!C.isCoach(x))} if(st.cards.length>500)st.cards.splice(5)}
 assert.equal(ovrOk.size,4*6,'đủ 6 mức OVR mỗi hạng');
-// Basic, Elite: AOG, RPL, GCS mỗi bên 1/3; tuyển thủ nào cũng ra được từ hạng D; Premium vẫn chỉ AOG
-for(const k of ['Basic','Elite']){const n={},low=new Set();for(let i=0;i<8000;i++){st.packs[k]=1;for(const x of C.openPack(st,k)){const g=C.player(x.pid).ss||'AOG';n[g]=(n[g]||0)+1;if(!x.r)low.add(x.pid)}st.cards.length=5}
+// Basic, Elite: AOG, RPL, GCS mỗi bên 1/3; tuyển thủ nào cũng ra được từ hạng D
+for(const k of ['Basic','Elite','Premium','Position','Coach','Event']){const n={},low=new Set();for(let i=0;i<8000;i++){st.packs[k]=1;for(const x of C.openPack(st,k,'JGL')){if(k==='Position')assert.equal(C.player(x.pid).lane,'JGL');assert.equal(C.isCoach(x),k==='Coach');const g=C.player(x.pid).ss||'AOG';n[g]=(n[g]||0)+1;if(!x.r)low.add(x.pid)}st.cards.length=5}
   assert.deepEqual(Object.keys(n).sort(),['AOG','GCS','RPL']);for(const g in n)assert(Math.abs(n[g]/24000-1/3)<.015,k+g);if(k==='Basic')assert.equal(low.size,[...DATA.players,...DATA.past.filter(p=>['RPL','GCS'].includes(p.ss))].filter(p=>p.lane!=='COA').length,'ai cũng có hạng D')}
-for(let i=0;i<100;i++) for(const x of C.openPack(st,'Premium')) assert(!C.player(x.pid).ss);
 for(let i=0;i<100;i++) for(const x of C.openPack(st,'Coach')) assert(C.isCoach(x));
 // --- chỉ số theo vị trí: cùng OVR, khác vị trí khác hồ sơ
 const mk=(pid,r,b,u=0)=>{const c={id:st.seq++,pid,r,b,u};st.cards.push(c);return c};
@@ -104,7 +103,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
   for(const p of [...DATA.players,...DATA.past,...DATA.vips,...DATA.legends]) for(const o of [50,73,95,120]) assert.equal(C.stats({id:o,pid:p.id,r:0,b:o,u:0}).reduce((x,y)=>x+y),6*o,p.id);
   const m=t.market.find(m=>m.pid), s=C.stats(m), c=C.buy(t,m.lid); assert.deepEqual(C.stats(c),s,'mua về giữ nguyên chỉ số'); C.list(t,c.id,9); assert.deepEqual(C.stats(t.market.at(-1)),s); }
 { const t=C.newGame(); t.cfg.seasons=['S26','W25','S25']; t.coin=1e6; for(const ss of ['S25','W25','S26']) for(let i=0;i<150;i++) assert(C.openPack(t,'Region',ss).every(c=>C.player(c.pid).ss===ss)); T(()=>C.openPack(t,'Region','X'),'chưa mở');
-  for(const k of ['Premium','Position','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k,'JGL').every(c=>!C.player(c.pid).ss&&!C.player(c.pid).leg));
+  for(const k of ['Premium','Position','Coach']) for(let i=0;i<100;i++) assert(C.openPack(t,k,'JGL').every(c=>!C.player(c.pid).leg));
   assert(t.ach['Saigon Phantom AOG Xuân 2025']&&t.ach['DSL AOG Đông 2025']); assert.equal(DATA.past.filter(p=>['S26','W25','S25'].includes(p.ss)).length,144); for(const p of DATA.past) if(p.s) assert(Math.abs(p.s.reduce((a,b)=>a+b)-300)<1e-6,p.id);
   // Legends: mỗi tháng một đợt, chỉ ra đúng người của đợt, hết vòng thì mở lại; không bán, không quay ra người đã ngừng phát hành
   for(const [d,ids,next] of [['2026-12-30','adc,xb','2/2027'],['2027-01-15','adc,xb','2/2027'],['2027-02-01','birdlb,maris','3/2027'],['2027-03-31','erez,difoxn','4/2027'],['2027-04-01','adc,xb','5/2027'],['2028-01-01','adc,xb','2/2028']]){ t.date=d; const got=new Set(); for(let i=0;i<150;i++){t.coin=1e6;for(const c of C.openPack(t,'Legend')){const p=C.player(c.pid);assert.equal(c.r===4,!!p.leg);if(p.leg){assert.equal(c.b,p.ttl?95:90+Math.min(5,Math.floor(p.cup/2)));got.add(c.pid)}}t.cards.length=5} assert.deepEqual([...got].sort(),ids.split(',').map(x=>'LEG-'+x).sort(),d); assert.equal(C.legendRound(t,1).month,next); }
