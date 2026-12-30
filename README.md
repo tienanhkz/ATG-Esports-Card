@@ -81,9 +81,11 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.
 
 ## Đấu trường
-- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach, mỗi thẻ một đội. So OVR từng cặp, thắng 2 trong 3 được `CFG0.arena.win` Coin và chiếm hạng của đối thủ, các đội ở giữa lùi một hạng; hòa hoặc thua không mất gì.
-- Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chọn trong năm đội đứng trên tối đa `reach`% hạng hiện tại. Trình độ đội máy theo hạng ở `CURVE`.
-- Giao diện (`V.arena`, `fightModal` trong `ui.js`): chọn hạng ở trên, bàn đấu ở giữa, ba đội ở dưới. Trước trận chỉ hiện OVR trung bình của đối thủ, đội hình giấu tới lúc đấu. Màn đấu lộ từng trận theo `BEAT` giây, có nút Bỏ qua; máy bật giảm chuyển động thì hiện kết quả ngay.
-- Tùng muốn bán online (thách đấu đội của người khác). Hiện tạm đấu với đội máy vì chưa có máy chủ: khi có thì thay `bot()` trong `core.js` bằng đội hình người chơi đã đăng ký, tính kết quả và cộng Coin ở máy chủ.
+- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach. Đội n gặp đội n, OVR cao hơn thắng kèo; thắng ít nhất 2 kèo được `CFG0.arena.win` Coin và đổi hạng với đối thủ. Hòa hoặc thua không mất gì.
+- Gọi là "BXH mô phỏng" vì mỗi máy một bảng, đối thủ là đội máy (`bot()`, trình độ theo hạng ở `CURVE`). Chỉ gọi "BXH máy chủ" khi người chơi dùng chung một bảng.
+- Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chỉ thách đấu lên trên, xa nhất `reach`% hạng hiện tại (tối thiểu 5 hạng), mỗi đối thủ một lần mỗi ngày.
+- `st.arena`: `atk`, `def` lưu riêng; `rank`; `at` ghi hạng nào đang do đội máy khác giữ sau khi đổi hạng; `log` 30 trận gần nhất, đủ đội hình hai bên để xem lại.
+- `quote()` tính kèo và mã kèo (ngày, hạng, đối thủ, OVR, 18 thẻ). `fight()` phải nhận đúng mã đang xem, sai thì báo "Kèo đã thay đổi", chưa trừ lượt. Khi có máy chủ, hai hàm này chạy ở máy chủ, đối thủ dùng đội `def` của người chơi.
+- Giao diện (`V.arena`, `fightModal` trong `ui.js`): chọn hạng ở trên, kèo đấu ở giữa (thấy OVR và đội hình đối thủ, đổi chỗ đội được), ba đội ở dưới. Màn đấu lộ từng kèo theo `BEAT` giây, có nút Bỏ qua; máy bật giảm chuyển động thì hiện kết quả ngay.
 
 Coach là một vị trí như năm vị trí tuyển thủ (từ 31/12, bỏ Coach Pack): Pack nào cũng ra Coach, Position Pack chọn được Huấn luyện viên. Coach Pack còn trong túi tự đổi sang Premium.

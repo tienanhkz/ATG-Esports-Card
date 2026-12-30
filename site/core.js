@@ -304,29 +304,37 @@ function send(st, i, ids = []) {
   return roundPay(st, r);
 }
 
-/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng 2 trong 3 là thắng và chiếm hạng của đối thủ.
-   Bảng xếp hạng hiện gồm người chơi và đội máy. Khi có máy chủ, thay bot() bằng đội hình người chơi khác đã đăng ký ({ teams: [[6 thẻ] × 3] }) và lưu hạng ở máy chủ */
-const SIX = [...LANES, 'COA'], TEAMS = 3;
+/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng ít nhất 2 kèo là thắng và đổi hạng với đối thủ.
+   Bảng xếp hạng là mô phỏng: chỉ có người chơi và đội máy. Khi có máy chủ, thay bot() bằng đội phòng thủ (def) của người chơi khác;
+   việc kiểm tra kèo, đổi hạng, ghi kết quả và cộng Coin trong fight() phải chạy ở máy chủ */
+const SIX = [...LANES, 'COA'], TEAMS = 3, SLOT = { DSL: 'Đường Tà Thần', JGL: 'Rừng', MID: 'Đường Giữa', ADL: 'Xạ Thủ', SUP: 'Trợ Thủ', COA: 'Coach' }, HIST = 30;
+// atk, def: đội hình tấn công và phòng thủ, lưu riêng. rank: hạng người chơi. at: hạng nào đang do đội máy khác giữ (sau khi đổi hạng). log: lịch sử, mới nhất ở cuối
 function arena(st) {
-  const A = st.arena ||= { t: Array.from({ length: TEAMS }, () => ({})) };
-  if (!A.log) { A.rank = st.cfg.arena.size; A.day = st.day; A.log = []; delete A.res; } // người mới đứng cuối bảng
-  if (A.day !== st.day) { A.day = st.day; A.log = []; } // log: các trận hôm nay
-  for (const t of A.t) for (const l of SIX) { const c = t[l] && st.cards.find(c => c.id === t[l]); if (!c || listed(st, c)) delete t[l]; } // thẻ đã bán, phân rã, tiến hóa thì để trống ô
+  const none3 = () => Array.from({ length: TEAMS }, () => ({})), size = st.cfg.arena.size, A = st.arena ||= { atk: none3(), def: none3(), rank: size, at: {}, log: [] };
+  if (!A.atk) { // save trước khi tách đội phòng thủ
+    A.atk = A.t; A.def = clone(A.t); A.rank ??= size; A.at = A.rank < size ? { [size]: A.rank } : {};
+    A.log = (A.log || []).map(r => ({ ...r, day: A.day, date: st.date, m: r.m.map((x, i) => ({ ...x, q: bot(st, r.n).teams[i].map(c => c.pid) })) }));
+    delete A.t; delete A.res; delete A.day;
+  }
+  for (const t of [...A.atk, ...A.def]) for (const l of SIX) { const c = t[l] && st.cards.find(c => c.id === t[l]); if (!c || listed(st, c)) delete t[l]; } // thẻ đã bán, phân rã, tiến hóa thì để trống ô
   return A;
 }
-const arenaFull = st => arena(st).t.every(t => SIX.every(l => t[l]));
-// Đặt thẻ vào đội n; thẻ đang ở đội khác thì hai đội đổi thẻ cho nhau
-function setArena(st, n, id) {
-  const A = arena(st), c = card(st, id), l = player(c.pid).lane;
+// Những ô còn trống, ví dụ ['Đội 3 thiếu Coach']
+const arenaMiss = (st, set = 'atk') => arena(st)[set].flatMap((t, n) => { const l = SIX.filter(l => !t[l]); return l.length ? [`Đội ${n + 1} thiếu ${l.length === 6 ? 'cả 6 thẻ' : l.map(l => SLOT[l]).join(', ')}`] : []; });
+// Đặt thẻ vào đội n; thẻ đang ở đội khác cùng bộ thì hai đội đổi thẻ cho nhau
+function setArena(st, set, n, id) {
+  const T = arena(st)[set], c = card(st, id), l = player(c.pid).lane;
   if (listed(st, c)) fail('Thẻ đang niêm yết');
-  const from = A.t.find(t => t[l] === id), old = A.t[n][l];
+  const from = T.find(t => t[l] === id), old = T[n][l];
   if (from) { if (old) from[l] = old; else delete from[l]; }
-  A.t[n][l] = id;
+  T[n][l] = id;
 }
+function swapArena(st, set, a, b) { const T = arena(st)[set]; if (!T[a] || !T[b]) return; [T[a], T[b]] = [T[b], T[a]]; }
+const copyArena = st => { const A = arena(st); A.def = clone(A.atk); };
 // Tự xếp: lần lượt lấy đội mạnh nhất từ số thẻ còn lại; thiếu vị trí nào thì để trống vị trí đó
-function fillArena(st) {
+function fillArena(st, set = 'atk') {
   const A = arena(st); let pool = st.cards.filter(c => !listed(st, c));
-  A.t = A.t.map(() => {
+  A[set] = A[set].map(() => {
     let sq = bestSquad(st, pool).sq;
     if (!sq) { sq = {}; for (const l of SIX) { const c = pool.filter(c => player(c.pid).lane === l).sort((a, b) => ovr(b) - ovr(a))[0]; if (c) sq[l] = c.id; } }
     const used = Object.values(sq); pool = pool.filter(c => !used.includes(c.id));
@@ -334,7 +342,7 @@ function fillArena(st) {
   });
 }
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
-const arenaCards = (st, n) => SIX.map(l => st.cards.find(c => c.id === arena(st).t[n][l]) || null);
+const arenaCards = (st, set, n) => SIX.map(l => st.cards.find(c => c.id === arena(st)[set][n][l]) || null);
 // Trình độ đội máy theo hạng: [hạng tính theo phần của bảng, OVR thẻ trung bình], ở giữa thì nội suy. Cuối bảng toàn thẻ D, No.1 thẻ SS
 const CURVE = [[0, 113], [.01, 110], [.1, 100], [.3, 90], [.5, 80], [.7, 70], [.85, 60], [1, 50]];
 // Đội máy số n (1 mạnh nhất) luôn là một đội cố định. Ba đội của nó lệch nhau vài điểm, thứ tự ngẫu nhiên
@@ -349,24 +357,35 @@ function bot(st, n) {
   }));
   return { n, teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
 }
-// Đội đang đứng ở một hạng: người chơi chen vào giữa nên đội máy phía sau lùi một hạng
-const botAt = (st, rank) => bot(st, rank < arena(st).rank ? rank : rank - 1);
-// Năm hạng được thách đấu, rải đều phía trên; sát đầu bảng không đủ thì thêm các đội đứng ngay dưới
-function foeRanks(st) {
-  const { rank } = arena(st), { reach, size } = st.cfg.arena, span = Math.max(5, Math.round(rank * reach / 100)), out = [5, 4, 3, 2, 1].map(k => rank - Math.round(span * k / 5)).filter(x => x > 0);
-  for (let x = rank + 1; out.length < 5 && x <= size; x++) out.push(x);
-  return out;
+const botAt = (st, rank) => bot(st, arena(st).at[rank] ?? rank);
+const arenaToday = st => arena(st).log.filter(r => r.day === st.day);
+const arenaLeft = st => Math.max(0, st.cfg.arena.turns - arenaToday(st).length);
+// Hạng cao nhất với tới được. Mỗi đối thủ chỉ đấu một lần mỗi ngày, dù đã đổi hạng
+const arenaTop = st => { const { rank } = arena(st); return Math.max(1, rank - Math.max(5, Math.round(rank * st.cfg.arena.reach / 100))); };
+const fought = (st, at) => { const n = arena(st).at[at] ?? at; return arenaToday(st).some(r => r.n === n); };
+function foeRanks(st) { // gợi ý năm hạng rải đều trong phạm vi
+  const { rank } = arena(st), all = []; for (let x = arenaTop(st); x < rank; x++) if (!fought(st, x)) all.push(x);
+  return all.length <= 5 ? all : [0, 1, 2, 3, 4].map(k => all[Math.round(k * (all.length - 1) / 5)]);
 }
-const arenaLeft = st => Math.max(0, st.cfg.arena.turns - arena(st).log.length);
-function fight(st, at) {
-  const A = arena(st);
+// Kèo hiện tại: OVR từng đội hai bên và mã kèo. Chốt trận phải đưa đúng mã đang xem
+function quote(st, at) {
+  const { rank } = arena(st);
+  if (!Number.isInteger(at) || at >= rank || at < arenaTop(st)) fail(rank === 1 ? 'Bạn đang đứng đầu bảng' : `Chỉ thách đấu được từ hạng ${arenaTop(st)} đến ${rank - 1}`);
+  if (fought(st, at)) fail('Đối thủ này đã đấu hôm nay');
+  const f = botAt(st, at), mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr), foe = f.teams.map(t => teamOf(st, t).ovr);
+  return { at, foe: f, me, ovr: foe, key: JSON.stringify([st.date, rank, at, f.n, foe, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
+}
+// Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không mất lượt; mỗi trận ghi và trả thưởng đúng một lần
+function fight(st, at, key) {
+  const A = arena(st), q = quote(st, at), miss = arenaMiss(st);
   if (!arenaLeft(st)) fail('Hôm nay đã hết lượt thách đấu');
-  if (!foeRanks(st).includes(at)) fail('Hạng này không còn thách đấu được');
-  if (!arenaFull(st)) fail('Cần xếp đủ ba đội, mỗi đội 5 tuyển thủ và 1 Coach');
-  const f = botAt(st, at), m = f.teams.map((t, n) => { const me = arenaCards(st, n); return { a: teamOf(st, me).ovr, b: teamOf(st, t).ovr, p: me.map(c => c.pid) }; });
+  if (miss.length) fail(miss.join('. '));
+  if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt. Chưa trừ lượt');
+  const m = q.me.map((a, n) => ({ a, b: q.ovr[n], p: arenaCards(st, 'atk', n).map(c => c.pid), q: q.foe.teams[n].map(c => c.pid) }));
   const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
-  if (res === 'win') { A.rank = Math.min(from, at); coin(st, st.cfg.arena.win, 'Đấu trường'); }
-  A.log.push({ res, m, n: f.n, at, from, to: A.rank });
+  if (res === 'win') { A.at[from] = q.foe.n; delete A.at[at]; A.rank = at; coin(st, st.cfg.arena.win, 'Đấu trường'); }
+  A.log.push({ day: st.day, date: st.date, res, m, n: q.foe.n, at, from, to: A.rank });
+  A.log = A.log.slice(-HIST);
   return A.log.at(-1);
 }
 
@@ -549,5 +568,5 @@ function redeem(st, code) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, arena, arenaFull, setArena, fillArena, arenaCards, arenaLeft, teamOf, bot, botAt, foeRanks, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, bot, botAt, foeRanks, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }
