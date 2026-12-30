@@ -1,6 +1,6 @@
 // Luật game ATG Esports Card, không đụng giao diện. Dùng chung cho web và tools/*.mjs.
 // Bản chính thức phải chạy các hàm này phía server (mục VI.3 tài liệu).
-// Thẻ 2 tài liệu: OVR roll theo khoảng, hạng sàn, nâng cấp +0..+5, tiến hóa, phân rã, nguyên liệu, chỉ số theo vị trí, Coach.
+// Thẻ 2 tài liệu: OVR roll theo khoảng, nâng cấp +0..+5, tiến hóa, phân rã, nguyên liệu, chỉ số theo vị trí, Coach.
 {
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'S+', 'SS', 'SSS'];
 const LANES = ['DSL', 'JGL', 'MID', 'ADL', 'SUP'];
@@ -15,19 +15,20 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 7, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
+  packV: 8, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
-    Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1 }, // thẻ nào quay ra S thì là bản VIP nhà vô địch; B, A là thẻ AOG thường
-    Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // như trên, S là bản Legends
+    Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
+    Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
     Region:   { price: 20, odds: [25, 34.5, 27, 13, 0.5] }, // tuyển thủ một khu vực (RPL, GCS) hoặc một mùa cũ đang mở
-    Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1] },
+    Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1], regions: 1 }, // regions: mỗi thẻ quay khu vực trước, AOG và các bộ đang mở chia đều
     Premium:  { price: 20, odds: [25, 34.5, 27, 13, 0.5] },
     Position: { price: 30, odds: [25, 34.5, 27, 13, 0.5] },
     Coach:    { price: 20, odds: [25, 34.5, 27, 13, 0.5] },
     Event:    { price: 0,  odds: [15, 28, 35, 20, 2] }, // không bán
-    Elite:    { price: 50, odds: [0, 16, 45, 35, 4] },
+    Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
+  legend: { from: '2027-01', rounds: [['LEG-adc', 'LEG-xb'], ['LEG-birdlb', 'LEG-maris'], ['LEG-erez', 'LEG-difoxn']] }, // mỗi tháng một đợt Legends kể từ tháng `from`, hết vòng thì mở lại (rerun) từ đợt đầu
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
@@ -39,19 +40,16 @@ const CFG0 = {
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá thẻ +0 máy dùng trên chợ mô phỏng
   matFair: [1, 2, 4, 8, 20, 60, 180, 540],     // giá 1 nguyên liệu trên chợ: bằng Quick Sell, để phân rã Pack không lời hơn giá Pack
   shop: [{ price: 2, limit: 20 }, { price: 4, limit: 10 }], // cửa hàng hệ thống chỉ bán nguyên liệu D, C
+  craft: [5, 10],          // ghép nguyên liệu lên một bậc: 5 D → 1 C, 10 C → 1 B; dừng ở B
+  bots: { card: [30, 38, 32], mat: [20, 30, 50] }, // % hạng D, C, B của thẻ và lô nguyên liệu do máy rao; A trở lên chỉ có từ Pack, tiến hóa, phân rã và người chơi
   evoBonus: 10, evoCap: 7, // OVR gốc mới = trung bình làm tròn xuống + 10; tiến hóa tối đa tới SSS
   styleMix: 40,            // % lệch theo lối chơi riêng của tuyển thủ, còn lại theo hồ sơ vị trí
   spread: 12,              // % lệch tối đa của từng chỉ số phụ giữa các thẻ cùng người, cùng hạng, cùng OVR
   coachPct: 10,            // % mỗi chỉ số của Coach cộng thẳng vào chỉ số đội; OVR đội hình tăng theo cùng tỷ lệ
-  bond: { club: 10, season: 10 }, // % cộng cho cả đội và Coach khi 5 tuyển thủ cùng CLB, cùng mùa giải
-  floor: {},               // hạng sàn từng tuyển thủ, điền ở dưới theo dữ liệu
+  bond: { club: 5, coach: 3, season: 2 }, // % cộng cho cả đội và Coach: 5 tuyển thủ cùng CLB, thêm Coach cùng CLB đó, 5 tuyển thủ cùng mùa giải
   giftcodes: { ATG2026: { coin: 30, pack: 'Premium' }, AOGWINTER: { pack: 'Event' }, TENACITY: { pack: 'Champion' }, LEGENDS: { pack: 'Legend' }, QUOCTE: { pack: 'Region' }, XIBEL: { coin: 500 }, XUNGOAI: { coin: 1200 } },
   achClub: 'Premium', achLane: 'Elite',
 };
-// Hạng sàn mặc định: vinh danh đội có tỷ lệ thắng cao nhất AOG Winter 2026, bắt đầu từ B
-{ const top = Object.entries(DATA.clubs).filter(c => c[1].wr && c[1].region === 'VN').sort((a, b) => b[1].wr - a[1].wr)[0][0];
-  for (const p of DATA.players) if (p.club === top && p.lane !== 'COA') CFG0.floor[p.id] = 2; }
-
 // Lối chơi của HLV: không có số trận riêng nên lấy lối chơi trung bình 5 tuyển thủ của đội mùa đó, nhân 3 độ lệch cho rõ nét
 for (const list of [DATA.players, DATA.past]) for (const p of list) if (p.lane === 'COA') {
   const t = list.filter(x => x.s && x.club === p.club && x.ss === p.ss && x.lane !== 'COA' && !x.sub);
@@ -61,7 +59,7 @@ for (const list of [DATA.players, DATA.past]) for (const p of list) if (p.lane =
 const clone = o => JSON.parse(JSON.stringify(o));
 const ALL = Object.fromEntries([...DATA.players, ...DATA.past, ...DATA.vips, ...DATA.legends].map(p => [p.id, p])), player = id => ALL[id];
 const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không bán, tiến hóa thì giữ nguyên người
-const vipRank = () => VIP_R, vipBase = p => p.leg ? lo(VIP_R) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends càng nhiều cúp OVR gốc càng cao
+const vipRank = () => VIP_R, vipBase = p => p.ttl ? lo(VIP_R) + 5 : p.leg ? lo(VIP_R) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends càng nhiều cúp OVR gốc càng cao, người có danh hiệu riêng (ttl) luôn cao nhất hạng
 const VIP_R = 4;                                   // mở Pack cao nhất ra S, muốn lên S+, SS, SSS phải tiến hóa; FMVP luôn có OVR gốc cao nhất hạng
 const isCoach = c => player(c.pid).lane === 'COA';
 const lo = r => 50 + r * 10;                       // OVR gốc thấp nhất của hạng
@@ -83,7 +81,6 @@ const stats = (c, cfg = CFG0) => {
 const fail = m => { throw new Error(m); };
 let rnd = Math.random;
 const pick = a => a[Math.floor(rnd() * a.length)];
-const floorOf = (st, pid) => st.cfg.floor[pid] ?? 0;
 const rollSeed = () => Math.floor(rnd() * 1e9);
 const rollBase = r => lo(r) + Math.floor(rnd() * 6);
 
@@ -116,7 +113,7 @@ function newGame() {
     market: [], history: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
     stat: { packs: 0, evolved: 0, upgraded: 0, decomposed: 0, predCoin: 0, heroHit: 0, heroTry: 0, winHit: 0, winTry: 0, sold: 0 } };
   coin(st, st.cfg.startCoin, 'Vốn ban đầu');
-  for (const l of LANES) st.squad[l] = newCard(st, pick(DATA.players.filter(p => p.lane === l && !floorOf(st, p.id))).id, 0).id;
+  for (const l of LANES) st.squad[l] = newCard(st, pick(DATA.players.filter(p => p.lane === l)).id, 0).id;
   stockMarket(st, 26);
   log(st, 'Nhận đội hình tân thủ và 1 Basic Pack điểm danh');
   return st;
@@ -128,30 +125,29 @@ function rollRank(odds) {
   for (let i = 0; i < odds.length; i++) if ((x -= odds[i]) < 0) return i;
   return odds.length - 1;
 }
-function packPool(type, choice) {
-  if (type === 'Region') return DATA.past.filter(p => p.ss === choice);
-  const ps = DATA.players.filter(p => (p.lane === 'COA') === (type === 'Coach'));
-  if (type === 'Position') return ps.filter(p => p.lane === choice);
-  return ps;
+const poolOf = ss => ss ? DATA.past.filter(p => p.ss === ss) : DATA.players;
+function packPool(type, choice, ss) { // ss: khu vực vừa quay ra, bỏ trống là AOG mùa hiện tại
+  if (type === 'Region') return poolOf(choice || '-');
+  const ps = poolOf(ss).filter(p => (p.lane === 'COA') === (type === 'Coach'));
+  return type === 'Position' ? ps.filter(p => p.lane === choice) : ps;
 }
-// Hạng sàn: hạng quay ra thấp hơn sàn thì không rút được người đó.
-// Nếu cả pool đều có sàn cao hơn, hạng được nâng lên sàn thấp nhất của pool.
-function drawFrom(st, pool, r) {
-  let ok = pool.filter(p => floorOf(st, p.id) <= r);
-  if (!ok.length) { r = Math.min(...pool.map(p => floorOf(st, p.id))); ok = pool.filter(p => floorOf(st, p.id) <= r); }
-  return [pick(ok).id, r];
+// Đợt Legends của một tháng bất kỳ; trước tháng mở đầu thì tính là đợt đầu
+function legendRound(st, add = 0) {
+  const { from, rounds } = st.cfg.legend, m = d => d.slice(0, 4) * 12 + +d.slice(5, 7), now = Math.max(0, m(st.date) - m(from)) + add, t = m(from) - 1 + now;
+  return { ids: rounds[now % rounds.length], month: `${t % 12 + 1}/${Math.floor(t / 12)}` };
 }
 function openPack(st, type, choice) {
   if (type === 'Region' && choice && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
-  const P = st.cfg.packs[type], pool = packPool(type, choice);
-  if (!pool.length) fail('Chưa chọn vị trí hoặc khu vực');
+  const P = st.cfg.packs[type];
+  if (!packPool(type, choice).length) fail('Chưa chọn vị trí hoặc khu vực');
   if (st.packs[type] > 0) st.packs[type]--;
   else if (type === 'Event') fail('Event Pack không bán');
   else coin(st, -P.price, 'Mua Pack');
   st.stat.packs++;
   return [0, 1, 2].map(() => {
-    const r0 = rollRank(P.odds), v = P.vip && r0 === VIP_R && pick(P.vip === 2 ? DATA.legends : DATA.vips);
-    const [pid, r] = v ? [v.id, r0] : drawFrom(st, pool, r0), isNew = !((pid + '|' + r) in st.owned);
+    const r = rollRank(P.odds), top = P.vip && r === VIP_R && rnd() * 100 < (P.vipPct ?? 100);
+    const v = top && player(pick(P.vip === 2 ? legendRound(st).ids : DATA.vips.map(p => p.id)));
+    const pid = v ? v.id : pick(packPool(type, choice, P.regions && pick([undefined, ...st.cfg.seasons]))).id, isNew = !((pid + '|' + r) in st.owned);
     return { ...newCard(st, pid, r, v ? { b: vipBase(v) } : {}), isNew };
   });
 }
@@ -160,6 +156,7 @@ function openPack(st, type, choice) {
 const inSquad = (st, c) => Object.values(st.squad).includes(c.id);
 const listed = (st, c) => st.market.some(m => m.cid === c.id);
 const free = (st, c) => !c.lock && !inSquad(st, c) && !listed(st, c);
+const usable = (st, c) => !c.lock && !listed(st, c); // nguyên liệu tiến hóa: thẻ đang trong đội hình vẫn được
 const card = (st, id) => st.cards.find(c => c.id === id) || fail('Không tìm thấy thẻ');
 function drop(st, c) { st.cards.splice(st.cards.indexOf(c), 1); }
 const upCost = c => c.u + 1; // D+0 → D+1 tốn 1, D+4 → D+5 tốn 5; tổng lên +5 là 15
@@ -172,26 +169,32 @@ function upgrade(st, id) {
   st.mat[c.r] -= n; c.u++; st.stat.upgraded++;
   return c;
 }
+// Thẻ mạnh nhất còn lại để thế vào vị trí l khi thẻ trong đội hình đem đi tiến hóa
+const spare = (st, l, out) => st.cards.filter(c => player(c.pid).lane === l && !out.includes(c) && !listed(st, c)).sort((a, b) => ovr(b) - ovr(a))[0];
 // Xem trước tiến hóa: trả lỗi đầu tiên hoặc kết quả dự kiến
 function evoPreview(st, ids) {
   const cs = [...new Set(ids)].map(id => card(st, id));
   if (cs.length !== 3) return { err: 'Chọn đủ 3 thẻ khác nhau' };
   const r = cs[0].r, coach = isCoach(cs[0]);
-  if (cs.some(c => !free(st, c))) return { err: 'Thẻ đang dùng, đang bán hoặc bị khóa không ghép được' };
+  if (cs.some(c => !usable(st, c))) return { err: 'Thẻ đang bán hoặc bị khóa không ghép được' };
   const top = [...new Set(cs.filter(isVip).map(c => c.pid))]; // có thẻ đặc biệt thì kết quả luôn là thẻ đó, hai thẻ thường làm nguyên liệu
   if (top.length > 1) return { err: 'Mỗi lần chỉ ghép được một thẻ VIP hoặc Legends, trừ khi trùng người' };
   if (cs.some(c => c.r !== r)) return { err: 'Ba thẻ phải cùng hạng' };
   if (cs.some(c => isCoach(c) !== coach)) return { err: 'Coach chỉ ghép với Coach' };
   if (cs.some(c => c.u < MAXU)) return { err: `Cả ba thẻ phải đã +${MAXU}` };
   if (r >= st.cfg.evoCap) return { err: `${RANKS[r]} là hạng tiến hóa cao nhất` };
-  const pids = top.length ? top : [...new Set(cs.map(c => c.pid))].filter(p => floorOf(st, p) <= r + 1);
-  return { cs, r: r + 1, b: Math.floor(cs.reduce((a, c) => a + c.b, 0) / 3) + st.cfg.evoBonus, pids };
+  const pids = top.length ? top : [...new Set(cs.map(c => c.pid))], lanes = cs.filter(c => inSquad(st, c)).map(c => player(c.pid).lane);
+  // Thẻ mới vào thẳng chỗ của thẻ trong đội hình; có thể ra người khác vị trí thì phải có thẻ dự phòng để đội không bị trống
+  for (const l of lanes) if (pids.some(p => player(p).lane !== l) && !spare(st, l, cs)) return { err: `Cần thêm một thẻ ${l} dự phòng để thế chỗ trong đội hình` };
+  return { cs, lanes, r: r + 1, b: Math.floor(cs.reduce((a, c) => a + c.b, 0) / 3) + st.cfg.evoBonus, pids };
 }
 function evolve(st, ids) {
   const e = evoPreview(st, ids);
   if (e.err) fail(e.err);
   e.cs.forEach(c => drop(st, c)); st.stat.evolved++;
-  return newCard(st, pick(e.pids), e.r, { b: e.b });
+  const c = newCard(st, pick(e.pids), e.r, { b: e.b });
+  for (const l of e.lanes) st.squad[l] = (player(c.pid).lane === l ? c : spare(st, l, [])).id;
+  return c;
 }
 const decompVal = c => 1 + c.u;
 function decompose(st, id) {
@@ -199,6 +202,13 @@ function decompose(st, id) {
   if (!free(st, c)) fail('Thẻ này không phân rã được');
   drop(st, c); st.mat[c.r] += decompVal(c); st.stat.decomposed++;
   return decompVal(c);
+}
+// Ghép nguyên liệu lên một bậc, chắc chắn thành công, không tốn Coin, không đổi ngược
+function craft(st, r, n = 1) {
+  const k = st.cfg.craft[r]; if (!k) fail(`Chỉ ghép được tới bậc ${RANKS[st.cfg.craft.length]}`);
+  if (!Number.isInteger(n) || n < 1) fail('Số lượng phải từ 1');
+  if (st.mat[r] < k * n) fail(`Cần ${k * n} nguyên liệu ${RANKS[r]}, đang có ${st.mat[r]}`);
+  st.mat[r] -= k * n; st.mat[r + 1] += n;
 }
 function quickSell(st, id) {
   const c = st.cards.find(c => c.id === id);
@@ -217,22 +227,26 @@ const coachCard = (st, sq = st.squad) => st.cards.find(c => c.id === sq.COA) || 
 const seasonOf = p => p.leg ? null : p.vip || p.ss || 'now';
 const same = (cs, f) => { const v = f(player(cs[0].pid)); return !!v && cs.every(c => f(player(c.pid)) === v); };
 // Chỉ số đội = trung bình 5 tuyển thủ + 10% từng chỉ số của Coach (cs); OVR đội hình cũng tăng 10% OVR Coach.
-// Gắn kết: 5 tuyển thủ cùng CLB, cùng mùa giải thì cả đội lẫn phần của Coach nhân thêm (cfg.bond)
+// Gắn kết: 5 tuyển thủ cùng CLB (Coach cùng CLB thì cộng thêm), cùng mùa giải thì cả đội lẫn phần của Coach nhân thêm (cfg.bond)
 function team(st, sq = st.squad) {
-  const cs = squadCards(st, sq), co = coachCard(st, sq), B = st.cfg.bond, club = same(cs, p => p.club), season = same(cs, seasonOf), x = 1 + ((club ? B.club : 0) + (season ? B.season : 0)) / 100;
+  const cs = squadCards(st, sq), co = coachCard(st, sq), B = st.cfg.bond, club = same(cs, p => p.club), season = same(cs, seasonOf);
+  const coach = !!co && club && player(co.pid).club === player(cs[0].pid).club, x = 1 + ((club ? B.club : 0) + (coach ? B.coach : 0) + (season ? B.season : 0)) / 100;
   const base = cs.reduce((a, c) => a + ovr(c), 0) / 5, add = co ? ovr(co) * st.cfg.coachPct / 100 : 0, k = co ? stats(co, st.cfg).map(v => v * st.cfg.coachPct / 100 * x) : [0, 0, 0, 0, 0, 0];
-  return { base, add, club, season, bond: Math.round((x - 1) * 100), ovr: Math.round((base + add) * x * 10) / 10, cs: k.map(Math.round), s: k.map((v, i) => Math.round(cs.reduce((a, c) => a + stats(c, st.cfg)[i], 0) / 5 * x + v)) };
+  return { base, add, club, coach, season, bond: Math.round((x - 1) * 100), ovr: Math.round((base + add) * x * 10) / 10, cs: k.map(Math.round), s: k.map((v, i) => Math.round(cs.reduce((a, c) => a + stats(c, st.cfg)[i], 0) / 5 * x + v)) };
 }
 // Đội hình mạnh nhất từ kho: thử đội tự do, từng CLB, từng mùa giải và từng cặp CLB + mùa, lấy OVR cao nhất
 function bestSquad(st) {
   const own = st.cards.filter(c => !listed(st, c)), top = (l, ok) => own.reduce((b, c) => player(c.pid).lane === l && ok(player(c.pid)) && (!b || ovr(c) > ovr(b)) ? c : b, null);
   const any = () => true, clubs = [...new Set(own.map(c => player(c.pid).club))], seasons = [...new Set(own.map(c => seasonOf(player(c.pid))))].filter(Boolean), co = top('COA', any);
-  const rules = [any, ...clubs.map(k => p => p.club === k), ...seasons.map(s => p => seasonOf(p) === s), ...clubs.flatMap(k => seasons.map(s => p => p.club === k && seasonOf(p) === s))];
+  // mỗi luật: điều kiện chọn tuyển thủ và CLB (để thử thêm Coach cùng CLB)
+  const rules = [[any], ...clubs.map(k => [p => p.club === k, k]), ...seasons.map(s => [p => seasonOf(p) === s]), ...clubs.flatMap(k => seasons.map(s => [p => p.club === k && seasonOf(p) === s, k]))];
   let best = { sq: st.squad, ovr: team(st).ovr };
-  for (const ok of rules) {
+  for (const [ok, k] of rules) {
     const cs = LANES.map(l => top(l, ok)); if (cs.includes(null)) continue;
-    const sq = Object.fromEntries(LANES.map((l, i) => [l, cs[i].id])); if (co) sq.COA = co.id;
-    const o = team(st, sq).ovr; if (o > best.ovr) best = { sq, ovr: o };
+    for (const h of new Set([co, k && top('COA', p => p.club === k) || co])) {
+      const sq = Object.fromEntries(LANES.map((l, i) => [l, cs[i].id])); if (h) sq.COA = h.id;
+      const o = team(st, sq).ovr; if (o > best.ovr) best = { sq, ovr: o };
+    }
   }
   return best;
 }
@@ -309,13 +323,13 @@ const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.
 function stockMarket(st, n) {
   const past = DATA.past.filter(p => st.cfg.seasons.includes(p.ss));
   for (let i = 0; i < n; i++) {
-    const r0 = rnd() < .04 ? 5 : rollRank([22, 26, 26, 19, 7]), [pid, r] = drawFrom(st, past.length && rnd() < .35 ? past : DATA.players, r0), u = rnd() < .2 ? 1 + Math.floor(rnd() * MAXU) : 0;
+    const r = rollRank(st.cfg.bots.card), pid = pick(past.length && rnd() < .35 ? past : DATA.players).id, u = rnd() < .2 ? 1 + Math.floor(rnd() * MAXU) : 0;
     const m = { lid: st.seq++, pid, r, b: rollBase(r), u, k: rollSeed(), seller: pick(BOTS), day: st.day };
     m.price = Math.max(st.cfg.quickSell[r] + 1, Math.round(fairOf(st, m) * (.75 + rnd() * .75)));
     st.market.push(m);
   }
-  for (let i = 0; i < 10; i++) { // lô nguyên liệu B trở lên chỉ lưu thông qua chợ
-    const r = rollRank([10, 15, 35, 28, 12]), m = { lid: st.seq++, mat: 1, r, n: [1, 3, 5, 10][Math.floor(rnd() * 4)], seller: pick(BOTS), day: st.day };
+  for (let i = 0; i < 10; i++) { // lô nguyên liệu
+    const r = rollRank(st.cfg.bots.mat), m = { lid: st.seq++, mat: 1, r, n: [1, 3, 5, 10][Math.floor(rnd() * 4)], seller: pick(BOTS), day: st.day };
     m.price = Math.max(1, Math.round(fairOf(st, m) * (.8 + rnd() * .6)));
     st.market.push(m);
   }
@@ -464,8 +478,8 @@ function redeem(st, code) {
   if (g.pack) st.packs[g.pack] = (st.packs[g.pack] || 0) + 1;
   return [g.coin && g.coin + ' Coin', g.pack && '1 ' + g.pack + ' Pack'].filter(Boolean).join(' và ');
 }
-const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + (cfg.packs[t].vip && i === VIP_R ? 0 : o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, packPool, rollRank, inSquad, listed, free,
-  upCost, upgrade, evoPreview, evolve, decompVal, decompose, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, cardVal, assets, SHOW, showcase, setShow, log, floorOf, setRandom: f => { rnd = f; } };
+const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
+globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
+  upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

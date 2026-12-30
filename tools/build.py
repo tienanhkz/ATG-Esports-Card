@@ -111,16 +111,21 @@ for k,x in LEAGUE.items():
             a=aw(p['name'],c)
             if a: p['aw']=a
         past+=new
-# Thẻ Legends: đội hình chính ba đội Việt Nam vô địch quốc tế (Liquipedia): Team Flash 2019, Saigon Phantom APL 2023, V Gaming AIC 2022.
+# Thẻ Legends: từ ba đội Việt Nam vô địch quốc tế (Liquipedia): Team Flash 2019, Saigon Phantom APL 2023, V Gaming AIC 2022.
+# Đang phát hành: LEG_ON và hai danh hiệu LEG_TTL; người còn lại (off) không ra từ Pack nữa, chỉ giữ cho người chơi đã có thẻ. Lịch mở từng đợt ở CFG0.legend trong site/core.js
 # (tên, vị trí, CLB, số cúp AOG tính tới Xuân 2025, cúp quốc tế, danh hiệu cá nhân). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí; OVR gốc tăng theo số cúp
 W19=['AIC 2019','AWC 2019']
 LEG=[('Gấu','DSL','FPT',5,W19,''),('ADC','JGL','FPT',5,W19,'FMVP AWC 2019'),('XB','MID','FPT',6,W19,'FMVP AIC 2019'),('ĐạtKòiii','ADL','FPT',4,W19,''),('ProE','SUP','FPT',6,W19,''),
 ('Jiro','DSL','SGP',6,['APL 2023'],''),('Bâng','JGL','SGP',9,['APL 2023'],'FMVP APL 2023'),('Fish','MID','SGP',7,['APL 2023'],''),('Red','ADL','SGP',8,['APL 2023'],''),('Khoa','SUP','SGP',8,['APL 2023'],''),
 ('BirdLB','DSL','VGM',0,['AIC 2022'],''),('QuangHai','JGL','VGM',0,['AIC 2022'],''),('Maris','MID','VGM',0,['AIC 2022'],'FMVP AIC 2022'),('HoàngTĐ','ADL','VGM',0,['AIC 2022'],''),('Han','SUP','VGM',0,['AIC 2022'],'')]
+LEG_ON={'ADC','XB','BirdLB','Maris'}
+LEG_TTL=[('Erez','JGL','TEN',['Greatest Of','All Time']),('Difoxn','SUP','TEN',['Player Of','Decade'])]
 norm300=lambda b:[int(v) for v in b[:5]]+[300-sum(int(v) for v in b[:5])]
 legends=[]
 for n,l,c,a,w,f in LEG:
-    q=a+len(w); legends.append({'id':'LEG-'+plain(n),'name':n,'club':c,'lane':l,'s':norm300(BASE[LANES.index(l)]),'leg':1,'cup':q,'aw':([f'{a} cúp ĐTDV'] if a else [])+['Vô địch '+x for x in w]+([f] if f else [])})
+    q=a+len(w); legends.append({'id':'LEG-'+plain(n),'name':n,'club':c,'lane':l,'s':norm300(BASE[LANES.index(l)]),'leg':1,'cup':q,'aw':([f'{a} cúp ĐTDV'] if a else [])+['Vô địch '+x for x in w]+([f] if f else [])} | ({} if n in LEG_ON else {'off':1}))
+legends.sort(key=lambda p:p.get('off',0))
+legends[len(LEG_ON):0]=[{'id':'LEG-'+plain(n),'name':n,'club':c,'lane':l,'s':norm300(BASE[LANES.index(l)]),'leg':1,'ttl':t,'aw':[' '.join(t),'Vô địch AIC 2026']} for n,l,c,t in LEG_TTL]
 for p in players+past+vips+legends: rg=clubs[p['club']]['region']; p['who']=('' if rg=='VN' else rg+':')+plain(p['name'])
 for p in past+players+vips+legends:  # ảnh tuyển thủ do tools/add_photo.py tạo
     for k,f in (('photo',''),('photo2','-2')):

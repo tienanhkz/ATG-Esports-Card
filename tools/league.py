@@ -2,9 +2,9 @@
 # Nguồn: mục Participants trên Liquipedia, chỉ lấy người có ra sân. Thứ tự DSL JGL MID ADL SUP | HLV; dấu _ là khoảng trắng.
 LEAGUE = {
  'RPL': {'tid': 2, 'name': 'RPL Đông 2026', 'champ': 'BRU', 'roster': {
-  'BRU': 'Littleboyz AlmondP NuNu Ligky Deawwy|TaoX', 'FS': 'AshEarth Overone Agetsive Sharkz NOARje|Lycan', 'KOG': 'BASKUNG Cinderella PuPu Nightza JDust|Ohm',
+  'BRU': 'Littleboyz AlmondP NuNu Ligky Deawwy|TaoX', 'FS': 'AshEarth Overone Agetsive Sharkz NOARje|Lycan', 'KOG': 'BASKUNG Cinderella PuPu Nightza JDust|Hiwko',
   'SLX': 'FarookLP Myra Psocute 1S1K Pichu|Skye', 'TEN': 'SRY Erez Fakeplayz MOOP Difoxn|Goru', 'BAC': 'MarkKy Bonus Kimsensei Opar Alawin|ThisKen',
-  'eA': 'JKP NBank JDai Negan PJ|TNK', 'HD': 'RNK Happybibi Beamnp Prathan Acapae|TNP', 'GJC': 'NTNz Faye TNTX Larminq Artie|PLA2'},
+  'eA': 'JKP NBank JDai Negan PJ|TNK', 'HD': 'RNK Happybibi Beamnp Prathan Acapae|TNP', 'GJC': 'NTNz Faye TNTX Larminq Artie|Bankyoi'},
   'sub': {'FS': 'Givemeakiss:MID', 'SLX': 'Joelong:SUP', 'TEN': 'PogPog:JGL', 'HD': 'Possu:DSL Commiw:JGL Barely:MID Wonderwall:ADL', 'GJC': 'Lisnyp:JGL Rika:MID'},
   'aw': {'NuNu': 'MVP RPL', 'AshEarth': 'Đội hình tiêu biểu', 'NBank': 'Đội hình tiêu biểu', 'Agetsive': 'Đội hình tiêu biểu', 'Sharkz': 'Đội hình tiêu biểu', 'Deawwy': 'Đội hình tiêu biểu', 'Difoxn': 'Tuyển thủ của thập kỷ'}},
  'GCS': {'tid': 3, 'name': 'GCS Hè 2026', 'champ': 'ANK', 'roster': {

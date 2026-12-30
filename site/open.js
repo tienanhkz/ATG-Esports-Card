@@ -303,7 +303,7 @@ function flip(i = S.cur) {
     .add(() => { mood(c); tally(c, 0); drawLed(c, 0); shown(i); }, .22).to(white(), { opacity: 0, duration: .45 }, .28).to(hero, { s: 1, duration: .4, ease: 'back.out(2)' }, .3); nums(t, c, .3, .7);
 }
 function walkout(i) {
-  const c = S.cs[i], f = S.o.info(c), t = run(gsap.timeline()), L = f.title ? ['title', 'flag', 'lane', 'logo'] : ['flag', 'lane', 'logo'], T0 = 2.25, ST = .85, out = T0 + L.length * ST;
+  const c = S.cs[i], f = S.o.info(c), t = run(gsap.timeline()), L = f.title ? ['flag', 'lane', 'logo', 'title'] : ['flag', 'lane', 'logo'], T0 = 2.25, ST = .85, out = T0 + L.length * ST;
   t.add(() => music(null, { fade: .5 }), 0); cue(t, 0, 'dash', { gain: .7 }); cue(t, .56, 'boom'); cue(t, .7, 'fire'); L.forEach((_, j) => cue(t, T0 + j * ST, 'beat' + (j + 4 - L.length))); cue(t, out - .05, 'dash'); cue(t, out + .74, 'boom', { gain: .8 }); cue(t, out + .9, 'spin');
   t.to(hero, { s: 1.1, duration: .25 }, 0).to(white(), { opacity: 1, duration: .3, ease: 'power2.in' }, 0).to(view, { z: HERO.z + 4, y: HERO.y, ty: HERO.y, duration: .55, ease: 'power3.in' }, .1); flash(t, .4, .2, .9);
   t.add(() => { show('tun'); hero.o = sign.o = 0; dye(); w.doors.forEach(d => d.position.x = 0); Object.assign(view, { x: 0, y: 2.5, ty: 2.5, z: 13, roll: 0 }); fire('fire'); fire('smoke'); fire('warp'); }, .62)
