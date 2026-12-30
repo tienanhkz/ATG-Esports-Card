@@ -36,6 +36,8 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 Ảnh BOOM, BOX, FPL, Fish (SGP) và Tenacity lấy từ bộ "ATG - Ảnh tuyển thủ AIC 2026" trên Google Drive của ATG (ảnh gốc của Garena RoV Thailand, FPT Play; cần xin phép khi phát hành chính thức). PNG đã tách nền sẵn thì `add_photo.py` dùng nguyên khung.
 
+Ưu tiên ảnh nửa thân từ poster welcome, sinh nhật, gameday trên Facebook các đội (43 ảnh, nguồn ghi "Facebook <tên trang>"); chỉ dùng poster có ghi tên hoặc đối chiếu được với poster đội hình có tên.
+
 26 ảnh chân dung (nguồn ghi "ĐTDV Mùa Đông 2026") cắt từ hàng cấm chọn có tên tuyển thủ trong live Garena, thẻ tự làm mờ mép vai. RRQ Yang chưa có ảnh vì không ra sân trong các trận đã xem.
 
 Ảnh còn lại trong `site/img/players/` lấy từ Liquipedia Commons (ảnh chụp tại APL 2026, SEA Games 33), trang file không ghi giấy phép. Nguồn từng ảnh ghi ở `site/img/players/credits.json` và hiện trong hộp chi tiết thẻ. Chủ ảnh yêu cầu thì gỡ bằng `--xoa`.
