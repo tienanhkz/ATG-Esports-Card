@@ -15,17 +15,17 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 6, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
+  packV: 7, // tăng số này mỗi khi đổi giá hoặc tỷ lệ Pack, để save cũ nhận bảng mới
   packs: {
-    Champion: { price: 500, odds: [0, 0, 50, 40, 10], vip: 1 }, // thẻ nào quay ra S thì là bản VIP nhà vô địch; B, A là thẻ AOG thường
-    Legend:   { price: 1200, odds: [0, 0, 50, 40, 10], vip: 2 }, // như trên, S là bản Legends
-    Region:   { price: 20, odds: [22, 32, 30, 15, 1] }, // tuyển thủ một khu vực (RPL, GCS) hoặc một mùa cũ đang mở
-    Basic:    { price: 10, odds: [45, 32, 18, 4.9, .1] },
-    Premium:  { price: 20, odds: [22, 32, 30, 15, 1] },
-    Position: { price: 30, odds: [22, 32, 30, 15, 1] },
-    Coach:    { price: 20, odds: [22, 32, 30, 15, 1] },
-    Event:    { price: 0,  odds: [18, 28, 31, 20, 3] }, // không bán
-    Elite:    { price: 50, odds: [0, 22, 38, 34, 6] },
+    Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1 }, // thẻ nào quay ra S thì là bản VIP nhà vô địch; B, A là thẻ AOG thường
+    Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // như trên, S là bản Legends
+    Region:   { price: 20, odds: [25, 34.5, 27, 13, 0.5] }, // tuyển thủ một khu vực (RPL, GCS) hoặc một mùa cũ đang mở
+    Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1] },
+    Premium:  { price: 20, odds: [25, 34.5, 27, 13, 0.5] },
+    Position: { price: 30, odds: [25, 34.5, 27, 13, 0.5] },
+    Coach:    { price: 20, odds: [25, 34.5, 27, 13, 0.5] },
+    Event:    { price: 0,  odds: [15, 28, 35, 20, 2] }, // không bán
+    Elite:    { price: 50, odds: [0, 16, 45, 35, 4] },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
