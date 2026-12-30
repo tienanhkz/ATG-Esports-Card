@@ -81,7 +81,8 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.
 
 ## Đấu trường
-- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach, mỗi thẻ một đội. So OVR từng cặp, thắng 2 trong 3 được `CFG0.arena.win` Coin, hòa hoặc thua không mất gì. Mỗi ngày `CFG0.arena.foes` đối thủ, mỗi đối thủ một lần.
-- Tùng muốn bán online (thách đấu đội của người khác). Hiện tạm đấu với đội máy vì chưa có máy chủ: khi có thì thay `foes()` trong `core.js` bằng đội hình người chơi đã đăng ký, tính kết quả và cộng Coin ở máy chủ.
+- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach, mỗi thẻ một đội. So OVR từng cặp, thắng 2 trong 3 được `CFG0.arena.win` Coin và chiếm hạng của đối thủ, các đội ở giữa lùi một hạng; hòa hoặc thua không mất gì.
+- Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chọn trong năm đội đứng trên tối đa `reach`% hạng hiện tại. Trình độ đội máy theo hạng ở `CURVE`.
+- Tùng muốn bán online (thách đấu đội của người khác). Hiện tạm đấu với đội máy vì chưa có máy chủ: khi có thì thay `bot()` trong `core.js` bằng đội hình người chơi đã đăng ký, tính kết quả và cộng Coin ở máy chủ.
 
 Coach là một vị trí như năm vị trí tuyển thủ (từ 31/12, bỏ Coach Pack): Pack nào cũng ra Coach, Position Pack chọn được Huấn luyện viên. Coach Pack còn trong túi tự đổi sang Premium.

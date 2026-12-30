@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 13, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 14, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -34,7 +34,7 @@ const CFG0 = {
   maxHeroes: 5,
   quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ
   pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
-  arena: { win: 10, foes: 5 }, // Đấu trường: Coin mỗi trận thắng, số đối thủ mỗi ngày (đội máy từ hạng D lên), mỗi đối thủ đấu một lần
+  arena: { win: 10, turns: 5, size: 1000, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, lượt thách đấu mỗi ngày, số hạng của bảng, thách đấu được đội đứng trên tối đa reach% hạng hiện tại
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá thẻ +0 máy dùng trên chợ mô phỏng
@@ -304,12 +304,13 @@ function send(st, i, ids = []) {
   return roundPay(st, r);
 }
 
-/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng 2 trong 3 là thắng.
-   Đối thủ hiện là đội máy. Khi có máy chủ, chỉ cần thay foes() bằng đội hình người chơi khác đã đăng ký ({ name, teams: [[6 thẻ] × 3] }) */
+/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng 2 trong 3 là thắng và chiếm hạng của đối thủ.
+   Bảng xếp hạng hiện gồm người chơi và đội máy. Khi có máy chủ, thay bot() bằng đội hình người chơi khác đã đăng ký ({ teams: [[6 thẻ] × 3] }) và lưu hạng ở máy chủ */
 const SIX = [...LANES, 'COA'], TEAMS = 3;
 function arena(st) {
-  const A = st.arena ||= { t: Array.from({ length: TEAMS }, () => ({})), day: -1, res: {} };
-  if (A.day !== st.day) { A.day = st.day; A.res = {}; }
+  const A = st.arena ||= { t: Array.from({ length: TEAMS }, () => ({})) };
+  if (!A.log) { A.rank = st.cfg.arena.size; A.day = st.day; A.log = []; delete A.res; } // người mới đứng cuối bảng
+  if (A.day !== st.day) { A.day = st.day; A.log = []; } // log: các trận hôm nay
   for (const t of A.t) for (const l of SIX) { const c = t[l] && st.cards.find(c => c.id === t[l]); if (!c || listed(st, c)) delete t[l]; } // thẻ đã bán, phân rã, tiến hóa thì để trống ô
   return A;
 }
@@ -334,25 +335,39 @@ function fillArena(st) {
 }
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
 const arenaCards = (st, n) => SIX.map(l => st.cards.find(c => c.id === arena(st).t[n][l]) || null);
-// Đội máy tính từ ngày nên ai cũng gặp như nhau: đối thủ thứ i dùng toàn thẻ hạng i, ba đội mốc nâng thấp, vừa, cao theo thứ tự ngẫu nhiên
-function foes(st) {
-  let s = +st.date.replace(/-/g, '') * 6271 % 2147483647; const r = n => Math.floor((s = s * 48271 % 2147483647) / 2147483647 * n); r(1);
+// Trình độ đội máy theo hạng: [hạng tính theo phần của bảng, OVR thẻ trung bình], ở giữa thì nội suy. Cuối bảng toàn thẻ D, No.1 thẻ SS
+const CURVE = [[0, 113], [.01, 110], [.1, 100], [.3, 90], [.5, 80], [.7, 70], [.85, 60], [1, 50]];
+// Đội máy số n (1 mạnh nhất) luôn là một đội cố định. Ba đội của nó lệch nhau vài điểm, thứ tự ngẫu nhiên
+function bot(st, n) {
+  let s = n * 6271 % 2147483647; const r = k => Math.floor((s = s * 48271 % 2147483647) / 2147483647 * k); r(1); r(1);
+  const t = (n - 1) / (st.cfg.arena.size - 1), i = Math.max(1, CURVE.findIndex(c => c[0] >= t)), [x0, y0] = CURVE[i - 1], [x1, y1] = CURVE[i], lv = y0 + (y1 - y0) * (t - x0) / (x1 - x0);
+  const d = [-2, 0, 2]; for (let j = 2; j > 0; j--) { const k = r(j + 1); [d[j], d[k]] = [d[k], d[j]]; }
   const pools = [undefined, ...st.cfg.seasons].map(poolOf);
-  return Array.from({ length: Math.min(st.cfg.arena.foes, 8) }, (_, i) => {
-    const up = [0, 2, 4]; for (let j = 2; j > 0; j--) { const k = r(j + 1); [up[j], up[k]] = [up[k], up[j]]; }
-    const teams = up.map(u => SIX.map((l, j) => { const P = pools[r(pools.length)].filter(p => p.lane === l); return { id: j + 1, pid: P[r(P.length)].id, r: i, b: lo(i) + r(6), u: u + r(2), k: 1 + r(1e9) }; }));
-    return { name: `Đội máy hạng ${RANKS[i]}`, teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
-  });
+  const teams = d.map(d => SIX.map((l, j) => {
+    const P = pools[r(pools.length)].filter(p => p.lane === l), v = Math.max(50, Math.round(lv + d) + r(3) - 1), x = v % 10;
+    return { id: j + 1, pid: P[r(P.length)].id, r: Math.floor(v / 10) - 5, b: v - x + Math.min(5, x), u: Math.max(0, x - 5), k: 1 + r(1e9) };
+  }));
+  return { n, teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
 }
-function fight(st, i) {
-  const A = arena(st), f = foes(st)[i];
-  if (!f || A.res[i]) fail('Đối thủ này đã đấu hôm nay');
+// Đội đang đứng ở một hạng: người chơi chen vào giữa nên đội máy phía sau lùi một hạng
+const botAt = (st, rank) => bot(st, rank < arena(st).rank ? rank : rank - 1);
+// Năm hạng được thách đấu, rải đều phía trên; sát đầu bảng không đủ thì thêm các đội đứng ngay dưới
+function foeRanks(st) {
+  const { rank } = arena(st), { reach, size } = st.cfg.arena, span = Math.max(5, Math.round(rank * reach / 100)), out = [5, 4, 3, 2, 1].map(k => rank - Math.round(span * k / 5)).filter(x => x > 0);
+  for (let x = rank + 1; out.length < 5 && x <= size; x++) out.push(x);
+  return out;
+}
+const arenaLeft = st => Math.max(0, st.cfg.arena.turns - arena(st).log.length);
+function fight(st, at) {
+  const A = arena(st);
+  if (!arenaLeft(st)) fail('Hôm nay đã hết lượt thách đấu');
+  if (!foeRanks(st).includes(at)) fail('Hạng này không còn thách đấu được');
   if (!arenaFull(st)) fail('Cần xếp đủ ba đội, mỗi đội 5 tuyển thủ và 1 Coach');
-  const m = f.teams.map((t, n) => { const me = arenaCards(st, n); return { a: teamOf(st, me).ovr, b: teamOf(st, t).ovr, p: me.map(c => c.pid) }; });
-  const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw';
-  A.res[i] = { res, m };
-  if (res === 'win') coin(st, st.cfg.arena.win, 'Đấu trường');
-  return A.res[i];
+  const f = botAt(st, at), m = f.teams.map((t, n) => { const me = arenaCards(st, n); return { a: teamOf(st, me).ovr, b: teamOf(st, t).ovr, p: me.map(c => c.pid) }; });
+  const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
+  if (res === 'win') { A.rank = Math.min(from, at); coin(st, st.cfg.arena.win, 'Đấu trường'); }
+  A.log.push({ res, m, n: f.n, at, from, to: A.rank });
+  return A.log.at(-1);
 }
 
 /* Tổng tài sản và trang cá nhân */
@@ -534,5 +549,5 @@ function redeem(st, code) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, arena, arenaFull, setArena, fillArena, arenaCards, teamOf, foes, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, arena, arenaFull, setArena, fillArena, arenaCards, arenaLeft, teamOf, bot, botAt, foeRanks, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }
