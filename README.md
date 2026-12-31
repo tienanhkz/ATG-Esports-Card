@@ -40,7 +40,9 @@
 - Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
 ## Bản Cloudflare Pages
-`tools/deploy-cf.sh` đẩy `site/` và `functions/` lên dự án `atg-esports-card` (tài khoản Cloudflare riêng, tách khỏi ATG Tools), cần `wrangler login` một lần. `functions/api/esports.js` lấy lịch đấu thay cho gọi thẳng ATG Tools. Thử trên máy: `wrangler pages dev site --port 8788`.
+`tools/deploy-cf.sh` đẩy `site/` và `functions/` lên dự án `atg-esports-card` (tài khoản Cloudflare riêng, tách khỏi ATG Tools), cần `wrangler login` một lần. `functions/api/esports.js` lấy lịch đấu thay cho gọi thẳng ATG Tools. Thử trên máy: `wrangler pages dev --port 8788` (file `.dev.vars` chứa GOOGLE_ID, GOOGLE_SECRET giả, không commit).
+
+Đăng nhập Google và lưu tiến trình: `functions/api/auth/`, `functions/api/save.js`, database D1 `db/schema.sql`, phần game ở khối "Tài khoản" trong `ui.js`. GOOGLE_ID ở `wrangler.toml`, GOOGLE_SECRET đặt trong Cloudflare (Settings, Variables and secrets). Mỗi lần lưu tăng `ver`; hai máy cùng đổi thì người chơi tự chọn bản. Gửi tối đa một lần mỗi phút và khi rời trang. Máy chủ chưa tự tính Coin, mở Pack nên người chơi vẫn sửa được save của mình: chưa mở BXH hay chợ chung.
 
 ## Nguồn ảnh tuyển thủ
 Ảnh các bộ đang mở và Legends (31/12/2026) đã canh theo đội: khung 640×596, cùng đội thì mặt cùng cỡ và đỉnh đầu ngang nhau, mép ảnh cụt nằm ngoài khung thẻ. Thêm ảnh mới thì giữ khung này và canh cỡ mặt theo đồng đội.

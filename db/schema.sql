@@ -1,0 +1,5 @@
+-- Chạy lại được: wrangler d1 execute atg-esports-card --remote --file db/schema.sql
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, sub TEXT NOT NULL UNIQUE, name TEXT NOT NULL, created INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS sessions_uid ON sessions (uid);
+CREATE TABLE IF NOT EXISTS saves (uid INTEGER PRIMARY KEY, ver INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);

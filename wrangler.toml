@@ -1,0 +1,12 @@
+# Cloudflare Pages. Mã bí mật GOOGLE_SECRET không nằm ở đây: đặt bằng `wrangler pages secret put GOOGLE_SECRET`
+name = "atg-esports-card"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-01"
+
+[vars]
+GOOGLE_ID = "144543972399-jdfto9jnofpef6hk9l0unp672ngdrr13.apps.googleusercontent.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "atg-esports-card"
+database_id = "85d242ae-81dc-49de-8c4c-dc77288cd33d"

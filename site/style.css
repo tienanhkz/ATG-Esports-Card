@@ -131,6 +131,8 @@ main{max-width:1240px;margin:auto;padding:24px max(3vw,16px) calc(56px + var(--n
 .lot .cn{background:var(--on);box-shadow:none}
 .lot .dim{text-align:center}
 .none{grid-column:1/-1;padding:28px 0}
+#acc{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 16px;padding:10px max(3vw,16px);background:var(--up);border-bottom:1px solid var(--line)}#acc[hidden]{display:none}a.btn.pri{background:var(--y);color:var(--on);border-color:var(--y);font-weight:700}
+.picks{display:grid;gap:10px;margin-top:14px}.picks button{display:grid;gap:4px;padding:12px 14px;text-align:left}.picks small{font-weight:500}
 .tick{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:6px;cursor:pointer}.tick input{width:20px;height:20px;min-height:0;margin:0;accent-color:var(--y)}
 .lack .ph,.lack .cf{filter:grayscale(1) brightness(.6)}.lack.any :is(.ov,.ovl,.rk,.sts b){visibility:hidden}
 .rd{display:inline-block;width:9px;height:9px;background:var(--k);transform:rotate(45deg);margin-right:8px}

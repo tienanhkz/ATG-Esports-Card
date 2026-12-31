@@ -7,3 +7,4 @@ Thumbs.db
 app/node_modules/
 app/dist/
 .wrangler/
+.dev.vars

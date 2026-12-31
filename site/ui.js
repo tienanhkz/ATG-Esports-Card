@@ -62,7 +62,7 @@ async function checkAdmin() {
 }
 // Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
 const SRC = 'https://atg-tools.pages.dev/', LIVE_ERR = { e: '' };
-const save = () => { saved = JSON.stringify(st); try { localStorage.setItem(KEY, saved); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình'); } };
+const save = () => { if (AC.off) return; saved = JSON.stringify(st); try { localStorage.setItem(KEY, saved); later(); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình'); } };
 // Mở nhiều tab: tab khác vừa lưu thì lấy bản đó trước khi làm tiếp. Không có bước này thì tab cũ ghi đè save cũ, Coin đã mở Pack quay lại
 function sync() {
   const raw = localStorage.getItem(KEY);
@@ -362,11 +362,11 @@ ${A.log.length ? `<div class="panel mt"><h3>Lịch sử đấu</h3>${A.log.map(p
   },
   me() {
     const a = Core.assets(st), sh = Core.showcase(st), vnN = n => n.toLocaleString('vi-VN');
-    return `${hd(esc(st.name || 'Người chơi'))}<section class="panel arena prof" aria-label="Tổng tài sản"><div class="sum"><div class="big num"><small>Tổng tài sản</small>${vnN(a.total)}</div><div class="split"><span>Thẻ <b class="num">${vnN(a.cards)}</b></span><span>Coin <b class="num">${vnN(a.coin)}</b></span><span>Nguyên liệu <b class="num">${vnN(a.mats)}</b></span><span>Số thẻ <b class="num">${st.cards.length}</b></span><span>OVR đội hình <b class="num">${f1(Core.team(st).ovr)}</b></span><span>BXH mô phỏng <b class="num">${no(Core.arena(st).rank)}</b></span></div></div>
+    return `${hd(esc(st.name || 'Người chơi'))}${accPanel()}<section class="panel arena prof" aria-label="Tổng tài sản"><div class="sum"><div class="big num"><small>Tổng tài sản</small>${vnN(a.total)}</div><div class="split"><span>Thẻ <b class="num">${vnN(a.cards)}</b></span><span>Coin <b class="num">${vnN(a.coin)}</b></span><span>Nguyên liệu <b class="num">${vnN(a.mats)}</b></span><span>Số thẻ <b class="num">${st.cards.length}</b></span><span>OVR đội hình <b class="num">${f1(Core.team(st).ovr)}</b></span><span>BXH mô phỏng <b class="num">${no(Core.arena(st).rank)}</b></span></div></div>
 <div class="case"><div class="vipset">${sh.map((c, i) => `<div>${c ? card(c, `data-a="showpick" data-v="${i}" aria-label="Đổi thẻ ô ${i + 1}: ${esc(player(c.pid).name)}"`) : `<button class="empty" data-a="showpick" data-v="${i}">+ Gắn thẻ</button>`}<div class="cap num">${c ? COIN + vnN(Core.cardVal(st, c)) : `Ô ${i + 1}`}</div></div>`).join('')}</div><button data-a="showtop">Gắn ${Core.SHOW} thẻ giá trị nhất</button></div></section>
 <div class="cols"><form class="panel" data-form="name"><h3>Tên hiển thị</h3><div class="row mt"><input id="name" maxlength="20" value="${esc(st.name || '')}" placeholder="Người chơi" aria-label="Tên hiển thị" style="flex:1"><button>Lưu</button></div></form>
 <div class="panel"><h3>Cách tính tài sản</h3><p class="dim">Thẻ và nguyên liệu quy ra Coin theo giá chuẩn trên chợ, thẻ đã nâng thì cao hơn. Thẻ AIC và Legends tính theo giá Pack có thẻ đó.</p><div class="row mt">${admin ? '<button data-a="tab" data-v="admin">Admin: cân bằng kinh tế</button>' : ''}<button data-a="bgm">${BGM.on ? 'Tắt' : 'Bật'} nhạc nền</button><button data-a="reset">Chơi lại từ đầu</button></div>
-<h3 class="mt">Chuyển sang máy khác</h3><p class="dim">Tiến trình lưu riêng trên từng trình duyệt và trong app. Xuất ra file rồi nhập ở nơi mới để chơi tiếp.</p><div class="row mt"><button data-a="savefile">Xuất file tiến trình</button><button data-a="loadfile">Nhập file tiến trình</button>${/Windows/.test(navigator.userAgent) && !INAPP ? `<a class="btn" href="${APPURL}">Tải app Windows</a>` : ''}</div><p class="dim mt">Nhạc: E.P.I.C Lives On và Vinh Quang Đang Chờ Ta của Garena Liên Quân Mobile; các bài khác của Kevin MacLeod, <a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>, giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>`;
+<h3 class="mt">File tiến trình</h3><p class="dim">Xuất tiến trình ra file để cất giữ, hoặc nhập ở trình duyệt khác và trong app để chơi tiếp.</p><div class="row mt"><button data-a="savefile">Xuất file tiến trình</button><button data-a="loadfile">Nhập file tiến trình</button>${/Windows/.test(navigator.userAgent) && !INAPP ? `<a class="btn" href="${APPURL}">Tải app Windows</a>` : ''}</div><p class="dim mt">Nhạc: E.P.I.C Lives On và Vinh Quang Đang Chờ Ta của Garena Liên Quân Mobile; các bài khác của Kevin MacLeod, <a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>, giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>`;
   },
   album() {
     const ss = U.al, list = ss === NOW ? DATA.players : DATA.past.filter(p => p.ss === ss), sfx = ss === NOW ? '' : ' ' + SEA[ss], base = Object.keys(st.owned).filter(k => { const p = player(k.split('|')[0]); return !p.vip && !p.leg && ssOf(p) === ss; }).length, has = v => v.id in st.album, clubs = Object.keys(DATA.clubs).filter(c => list.some(p => p.club === c));
@@ -627,11 +627,89 @@ function loadLive() {
   }).catch(e => { LIVE_ERR.e = e.message; render(); });
 }
 A.reload = loadLive;
+// Tài khoản: bản trên Cloudflare lưu tiến trình lên máy chủ. localStorage vẫn là bản đang chơi, máy chủ giữ bản sao có số ver tăng dần.
+// META nhớ bản cuối đã khớp với máy chủ: tài khoản, ver, mã băm. Băm khác nghĩa là máy này có thay đổi chưa gửi.
+const CLOUD = location.hostname.endsWith('.pages.dev') || location.port === '8788', META = KEY + '-cloud';
+const AC = { login: false, user: null, clash: null, t: 0, seen: 0, off: false };
+const meta = () => { try { return JSON.parse(localStorage.getItem(META)); } catch { return null; } };
+const setMeta = (ver, raw) => localStorage.setItem(META, JSON.stringify({ uid: AC.user.id, ver, h: raw == null ? '' : hash(raw) }));
+function hash(s) { let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length; }
+const unsent = () => hash(localStorage.getItem(KEY) || '') !== meta()?.h;
+const lockCloud = f => navigator.locks ? navigator.locks.request(META, f) : f(); // nhiều tab: mỗi lúc một tab gửi
+const busy = () => !$('#modal').hidden || document.querySelector('#op:not([hidden])');
+const later = () => { if (CLOUD && AC.user && !AC.t && !AC.clash) AC.t = setTimeout(() => { AC.t = 0; push(); }, 60e3); };
+const call = async (method, body, more) => { const r = await fetch('/api/save', { method, headers: body ? { 'content-type': 'application/json' } : {}, body: body && JSON.stringify(body), ...more }); return [r.status, await r.json().catch(() => ({}))]; };
+function push(more) {
+  if (!AC.user || AC.clash || AC.off) return Promise.resolve();
+  return lockCloud(async () => {
+    if (!unsent()) return;
+    const raw = localStorage.getItem(KEY), ver = meta()?.ver || 0;
+    const [code, r] = await call('PUT', { ver, data: raw }, more);
+    if (code === 200) setMeta(r.ver, raw);
+    else if (code === 401) { AC.user = null; paint(); toast('Phiên đăng nhập đã hết, đăng nhập lại để lưu tiếp'); }
+    else if (code === 409) r.data === raw ? setMeta(r.ver, raw) : clash(r);
+    else throw Error('HTTP ' + code);
+  }).then(() => { if (tab === 'me') paintSaved(); }).catch(() => later()); // mất mạng thì lát nữa gửi lại
+}
+// Lấy bản trên tài khoản về máy; bản đang có được cất lại một bản phòng khi cần
+function adopt(r) {
+  if (saved) localStorage.setItem(KEY + '-bak', saved);
+  AC.clash = null; setMeta(r.ver, r.data); st = load(r.data); if (!admin) st.cfg = Core.clone(Core.CFG0);
+  FULL.clear(); close(); paint(); newDay();
+}
+const brief = raw => { const s = JSON.parse(raw); return `${s.cards.length} thẻ, ${(+s.coin || 0).toLocaleString('vi-VN')} Coin, ngày ${vn(s.date)}`; };
+function clash(r) { AC.clash = r; paint(); if (!busy()) clashModal(); }
+const clashModal = () => modal(`<h2>Chọn tiến trình để chơi tiếp</h2><p>Tài khoản và máy này đang có hai tiến trình khác nhau. Bản không chọn sẽ bị thay.</p><div class="picks"><button class="pri" data-a="useacc">Bản trên tài khoản<small>${brief(AC.clash.data)}</small></button><button data-a="usehere">Bản trên máy này<small>${brief(localStorage.getItem(KEY))}</small></button></div>`);
+// boot: bản lưu trên máy lúc vừa mở trang, trước khi game tự nhận quà ngày mới
+async function account(boot) {
+  if (!CLOUD || AC.off) return;
+  const m = meta(), clean = boot !== undefined ? !!m && hash(boot || '') === m.h : !unsent();
+  let r; try { const q = await fetch('/api/save?ver=' + (m?.ver || 0), { cache: 'no-store' }); r = await q.json(); } catch { return; }
+  AC.seen = Date.now(); AC.login = !!r.login; AC.user = r.user || null; paint(); if (!AC.user || AC.clash) return;
+  const mine = m?.uid === AC.user.id;
+  if (!r.ver) { if (m && !mine) { st = Core.newGame(); newDay(); } setMeta(0); return push(); } // tài khoản mới: đưa tiến trình đang chơi lên, trừ khi nó thuộc tài khoản khác
+  if (mine && r.ver === m.ver) return push();
+  if (busy()) return; // đang mở Pack hoặc hộp thoại: lần sau quay lại trang sẽ xét tiếp
+  if (!r.data) return;
+  const fresh = !boot || JSON.parse(boot).cards.length <= 5;
+  if (mine ? clean : m || fresh) return adopt(r);
+  clash(r);
+}
+function paint() {
+  const e = $('#acc'); e.hidden = !(AC.login && !AC.user) && !AC.clash;
+  e.innerHTML = AC.clash ? '<span>Máy này và tài khoản có hai tiến trình khác nhau, chưa lưu tiếp được.</span><button class="pri" data-a="clash">Chọn bản để chơi</button>'
+    : AC.login && !AC.user ? '<span>Đăng nhập để không mất thẻ và chơi tiếp trên máy khác.</span><a class="btn pri" href="/api/auth/google">Đăng nhập bằng Google</a>' : '';
+  if (tab === 'me') render();
+}
+const savedText = () => AC.clash ? 'Đang chờ bạn chọn tiến trình.' : unsent() ? 'Có thay đổi chưa lưu lên tài khoản, sẽ tự lưu trong một phút.' : 'Đã lưu lên tài khoản.';
+const paintSaved = () => { if ($('#svd')) $('#svd').textContent = savedText(); };
+const accPanel = () => !AC.login ? '' : `<div class="panel mt"><h3>Tài khoản</h3>${AC.user ? `<p>Đang đăng nhập: <b>${esc(AC.user.name)}</b>. <span id="svd">${savedText()}</span></p><div class="row mt"><button data-a="savenow">Lưu ngay</button><button data-a="logout">Đăng xuất</button><button data-a="delacc" data-sure="Bấm lần nữa để xóa hẳn">Xóa tài khoản</button></div><p class="dim mt">Xóa tài khoản là xóa hết dữ liệu trên máy chủ, tiến trình trên máy này vẫn còn.` : '<p>Đăng nhập để lưu tiến trình và chơi tiếp trên máy khác.</p><div class="row mt"><a class="btn pri" href="/api/auth/google">Đăng nhập bằng Google</a></div><p class="dim mt">Game chỉ nhận tên và mã tài khoản Google, không nhận email hay mật khẩu.'} <a href="privacy.html">Quyền riêng tư</a></p></div>`;
+Object.assign(A, {
+  clash: clashModal,
+  useacc: () => adopt(AC.clash),
+  usehere: () => { const r = AC.clash; AC.clash = null; setMeta(r.ver); close(); paint(); push(); toast('Giữ tiến trình trên máy này'); },
+  savenow: () => push().then(() => { paintSaved(); toast(unsent() ? 'Chưa lưu được, kiểm tra mạng rồi thử lại' : 'Đã lưu lên tài khoản'); }),
+  logout: async () => {
+    await push(); if (unsent() || AC.clash) return toast('Chưa lưu được tiến trình lên tài khoản nên chưa đăng xuất');
+    const r = await fetch('/api/auth/logout', { method: 'POST' }).catch(() => 0); if (!r?.ok) return toast('Chưa đăng xuất được, kiểm tra mạng');
+    AC.off = true; [KEY, META, KEY + '-bak'].forEach(k => localStorage.removeItem(k)); location.replace('./'); // máy dùng chung: không để lại tiến trình
+  },
+  delacc: async () => { const [code] = await call('DELETE').catch(() => [0]); if (code !== 200) return toast('Chưa xóa được, thử lại sau'); AC.user = AC.clash = null; localStorage.removeItem(META); paint(); toast('Đã xóa tài khoản và dữ liệu trên máy chủ'); },
+});
 if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
 $('#cog').innerHTML = IC.cog; $('#me').innerHTML = IC.me; $('#snd').innerHTML = IC.snd;
+const boot = saved;
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
+account(boot);
+if (CLOUD) {
+  const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', off: 'Đăng nhập chưa mở' }[q] || 'Đăng nhập chưa thành công, thử lại nhé'); }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { if (Date.now() - AC.seen > 30e3) { sync(); account(); } return; }
+    if (AC.user && !AC.clash && unsent()) push(localStorage.getItem(KEY).length < 3e4 ? { keepalive: true } : {}); // rời trang thì gửi ngay
+  });
+}
 // Để mở qua nửa đêm vẫn sang ngày mới
 setInterval(() => { if (Core.vnDate() !== st.date) newDay(); }, 60e3);
 }
