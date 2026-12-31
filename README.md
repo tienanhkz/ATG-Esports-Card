@@ -69,6 +69,11 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Mỗi loại Pack một bài (`site/audio/pack/<loại>.mp3`), phát khi lật ra thẻ hạng A trở lên. Champion: E.P.I.C Lives On (AIC 2026, từ giây 132); Legend: Vinh Quang Đang Chờ Ta (từ giây 86): nhạc Garena Liên Quân Mobile, chủ dự án đã xin phép Garena. Còn lại của Kevin MacLeod: Basic Voltaic, Premium Super Power Cool Dude, Region Urban Gauntlet, Position Cut and Run, Event Heroic Age, Elite Undaunted.
 - Nhạc nền còn lại (`site/bgm.js`, `bg1–6`): Voltaic, Super Power Cool Dude, Cut and Run, Urban Gauntlet, Unity, Full On của Kevin MacLeod, incompetech.com, CC BY 4.0. Phải giữ dòng ghi tên ở trang cá nhân.
 
+## App Windows (`app/`)
+- Electron, mở thẳng web đang chạy nên web cập nhật là app có bản mới, không phải cài lại. Chỉ phát hành lại khi sửa thư mục `app/`: tăng `version` trong `app/package.json`, rồi đẩy tag `app-v<version>`; workflow `app.yml` tự đóng gói và đăng lên Releases.
+- Thử trên máy: `cd app && npm ci && npm start`; đặt `ATG_URL` để mở địa chỉ khác. File chưa ký số nên Windows SmartScreen hiện cảnh báo lần đầu.
+- App lưu tiến trình riêng với trình duyệt; chuyển bằng nút Xuất, Nhập file tiến trình ở trang cá nhân.
+
 ## Admin
 - Nút Admin chỉ hiện trên máy đã mở link `#admin=<khóa>` một lần; mã nguồn chỉ giữ mã băm (`AHASH` trong `site/ui.js`). Khóa không nằm trong repo. Máy thường luôn chạy `CFG0`. Xem ở localhost thì Admin luôn bật.
 

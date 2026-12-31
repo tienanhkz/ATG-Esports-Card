@@ -19,6 +19,7 @@ h3+p{margin-top:6px}
 button,select,input{font:500 16px 'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px}
 select{padding-right:6px}
 ::placeholder{color:#9d94ba;opacity:1}
+a.btn{display:inline-flex;align-items:center;color:var(--ink);background:var(--up);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:0 14px;text-decoration:none}
 button{cursor:pointer;touch-action:manipulation}
 button:active:not(:disabled,.card){transform:translateY(1px)}
 button:disabled{opacity:.45;cursor:default}

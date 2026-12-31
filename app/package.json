@@ -1,0 +1,52 @@
+{
+  "name": "atg-esports-card",
+  "productName": "ATG Esports Card",
+  "version": "1.0.0",
+  "description": "Game sưu tập thẻ tuyển thủ Liên Quân Mobile",
+  "author": "ATG",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "vn.atg.esportscard",
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.ico"
+    ],
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        "nsis",
+        "portable"
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "ATG-Esports-Card-Setup.exe",
+      "shortcutName": "ATG Esports Card",
+      "runAfterFinish": true
+    },
+    "portable": {
+      "artifactName": "ATG-Esports-Card-Portable.exe"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "tienanhkz",
+      "repo": "ATG-Esports-Card",
+      "releaseType": "release"
+    }
+  }
+}

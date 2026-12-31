@@ -4,3 +4,5 @@ dist/
 .DS_Store
 Thumbs.db
 Ảnh/
+app/node_modules/
+app/dist/

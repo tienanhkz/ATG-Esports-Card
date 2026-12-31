@@ -1,0 +1,21 @@
+# Đóng gói app Windows và đăng lên Releases. Chạy khi đẩy tag app-v*, ví dụ app-v1.0.0 (trùng version trong app/package.json)
+name: Windows app
+on:
+  push:
+    tags: ['app-v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24 }
+      - run: npm ci
+      - run: npx electron-builder --win --publish never
+      - name: Đăng file cài
+        shell: bash
+        run: gh release create "$GITHUB_REF_NAME" dist/ATG-Esports-Card-Setup.exe dist/ATG-Esports-Card-Portable.exe --title "ATG Esports Card cho Windows ${GITHUB_REF_NAME#app-v}" --notes "Tải ATG-Esports-Card-Setup.exe để cài, hoặc bản Portable để chạy luôn không cần cài. Windows 10 trở lên, 64-bit."
+        env: { GH_TOKEN: '${{ github.token }}' }
