@@ -380,7 +380,7 @@ ${r.done ? `<div class="sent">${r.done.map(face).join('')}<b class="ok">Đã th�
     // Chưa chọn thì lấy người đứng ngay trên
     const f = fs.find(q => q.at === U.af) || fs.at(-1); U.ak = f?.key || '';
     const lack = Core.SIX.map(l => [l, 3 - stock().filter(c => player(c.pid).lane === l).length]).filter(x => x[1] > 0);
-    const step = q => `<button role="tab" aria-selected="${q === f}" data-a="foe" data-v="${q.at}"><b class="num">${no(q.at)}</b><span class="num">${rate(q.foe)}</span><small>${esc(q.foe.name)}</small></button>`;
+    const step = q => `<button role="tab" aria-selected="${q === f}" data-a="foe" data-v="${q.at}"><b class="num">${no(q.at)}</b><span class="num" title="Tỷ lệ thắng">${rate(q.foe).replace('Thắng ', '<i>Thắng </i>')}</span><small>${esc(q.foe.name)}</small></button>`;
     const swap = (s, n) => n < 2 ? `<button class="sw" data-a="armove" data-v="${s}|${n}">⇅ Đổi chỗ Đội ${n + 1} và Đội ${n + 2}</button>` : '';
     // Trước trận chỉ thấy đội mình, đội hình và OVR đối thủ hiện sau khi đấu
     const pair = n => { const cs = Core.arenaCards(st, 'atk', n), a = f.me[n];
