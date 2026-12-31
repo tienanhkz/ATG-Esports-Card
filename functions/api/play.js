@@ -14,8 +14,8 @@ const LOOK = {
 // Việc phải ghi cùng lúc với tiến trình. CASE không khớp thì ra NULL, cả giao dịch bị hủy
 const ALSO = {
   buy: (db, u, x, r, t) => [db.prepare('UPDATE offers SET status = CASE WHEN status = 0 THEN 1 END, buyer = ?, at = ? WHERE id = ?').bind(u.id, t, x.lid)],
-  fight: (db, u, x, r) => { // tỷ lệ thắng tính cho cả hai bên; thắng thì đổi hạng
-    const sql = 'UPDATE ladder SET play = play + 1, win = win + ?2' + (r.res === 'win' ? ', rank = CASE WHEN rank = ?3 THEN ?4 END' : '') + ' WHERE uid = ?1', one = (uid, won, ...ranks) => db.prepare(sql).bind(uid, +won, ...r.res === 'win' ? ranks : []);
+  fight: (db, u, x, r) => { // tỷ lệ thắng tính cho cả hai bên; thắng người đứng trên thì đổi hạng
+    const up = r.to < r.from, sql = 'UPDATE ladder SET play = play + 1, win = win + ?2' + (up ? ', rank = CASE WHEN rank = ?3 THEN ?4 END' : '') + ' WHERE uid = ?1', one = (uid, won, ...ranks) => db.prepare(sql).bind(uid, +won, ...up ? ranks : []);
     return [one(u.id, r.res === 'win', r.from, r.to), one(x.n, r.res === 'lose', r.to, r.from)];
   },
 };

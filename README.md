@@ -105,7 +105,7 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.
 
 ## Đấu trường
-- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach. Đội n gặp đội n, OVR cao hơn thắng kèo; thắng ít nhất 2 kèo được `CFG0.arena.win` Coin và đổi hạng với đối thủ. Hòa hoặc thua không mất gì.
+- Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach. Đội n gặp đội n, OVR cao hơn thắng kèo; thắng ít nhất 2 kèo được `CFG0.arena.win` Coin, đối thủ đứng trên thì đổi hạng, đứng dưới thì giữ hạng. Hòa hoặc thua không mất gì.
 - Đối thủ là đội phòng thủ của người chơi khác (bảng `ladder`), không còn đội máy. Xếp đủ ba đội tấn công là vào bảng ở cuối; chưa xếp phòng thủ thì dùng đội tấn công. Bản chụp đội cập nhật mỗi lần người đó có thao tác.
 - Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chỉ thách đấu lên trên, xa nhất `reach`% hạng hiện tại (tối thiểu 5 hạng), mỗi đối thủ một lần mỗi ngày.
 - `st.arena`: `atk`, `def` lưu riêng; `rank` do máy chủ báo; `log` 30 trận gần nhất, đủ đội hình hai bên để xem lại.
