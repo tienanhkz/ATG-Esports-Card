@@ -341,7 +341,7 @@ function fillArena(st, set = 'atk') {
   });
 }
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
-const arenaCards = (st, set, n) => SIX.map(l => st.cards.find(c => c.id === arena(st)[set][n][l]) || null);
+const arenaCards = (st, set, n) => { const t = arena(st)[set][n]; return SIX.map(l => t[l] && st.cards.find(c => c.id === t[l]) || null); };
 // Trình độ đội máy theo hạng: [hạng tính theo phần của bảng, OVR thẻ trung bình], ở giữa thì nội suy. Cuối bảng toàn thẻ D, No.1 thẻ SS
 const CURVE = [[0, 113], [.01, 110], [.1, 100], [.3, 90], [.5, 80], [.7, 70], [.85, 60], [1, 50]];
 // Đội máy số n (1 mạnh nhất) luôn là một đội cố định. Ba đội của nó lệch nhau vài điểm, thứ tự ngẫu nhiên
