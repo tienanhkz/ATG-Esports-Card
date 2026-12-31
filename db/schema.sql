@@ -9,3 +9,10 @@ CREATE TABLE IF NOT EXISTS games (uid INTEGER PRIMARY KEY, ver INTEGER NOT NULL,
 CREATE TABLE IF NOT EXISTS backups (uid INTEGER NOT NULL, day TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (uid, day)) WITHOUT ROWID;
 -- Giftcode chỉ nằm ở đây, không nằm trong mã nguồn. off = 1 là ngừng nhận
 CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, coin INTEGER NOT NULL DEFAULT 0, pack TEXT, off INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+-- Tin bán trên chợ. status: 0 đang bán, 1 đã có người mua (người bán chưa nhận Coin), 2 đã hủy hoặc hết hạn, 3 đã trả Coin cho người bán. lid: mã tin trong tiến trình người bán
+CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lid INTEGER NOT NULL, name TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, end INTEGER NOT NULL, buyer INTEGER, at INTEGER);
+CREATE INDEX IF NOT EXISTS offers_uid ON offers (uid, status);
+CREATE INDEX IF NOT EXISTS offers_open ON offers (status, end);
+-- Bảng xếp hạng đấu trường: def là bản chụp ba đội phòng thủ
+CREATE TABLE IF NOT EXISTS ladder (uid INTEGER PRIMARY KEY, rank INTEGER NOT NULL, name TEXT NOT NULL, ovr REAL NOT NULL, def TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS ladder_rank ON ladder (rank);

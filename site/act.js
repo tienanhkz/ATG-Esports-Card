@@ -19,7 +19,7 @@ const Acts = {
   qs: (st, id) => Core.quickSell(st, int(id)),
   lock(st, id) { const c = st.cards.find(c => c.id === int(id)) || bad(); if (c.lock) delete c.lock; else c.lock = true; },
   shop: (st, r, n) => Core.buyShop(st, int(r, 0, 1), int(n, 1, 100)),
-  buy: (st, lid) => Core.buy(st, int(lid)),
+  buy: (st, lid, ...r) => Core.buy(st, r.at(-1)), // tham số cuối do máy chủ tra: tin đang bán, đối thủ, quà của mã
   list(st, id, price) { Core.list(st, int(id), int(price, 1, 999999)); },
   listMat(st, r, n, unit) { Core.listMat(st, int(r, 0, 7), int(n, 1, 999999), int(unit, 1, 999999)); },
   unlist: (st, lid) => Core.unlist(st, int(lid)),
@@ -39,7 +39,7 @@ const Acts = {
     A[one(set, SETS)] = T.map(t => { const o = {}; for (const l of Core.SIX) if (t?.[l]) { const c = st.cards.find(c => c.id === t[l]); if (!c || Core.player(c.pid).lane !== l || Core.listed(st, c) || used.has(c.id)) bad(); used.add(c.id); o[l] = c.id; } return o; });
   },
   arset: (st, set, n, id) => Core.setArena(st, one(set, SETS), int(n, 0, 2), int(id)),
-  fight: (st, at, key) => Core.fight(st, int(at, 1), typeof key === 'string' ? key : bad()),
+  fight: (st, at, key, ...r) => Core.fight(st, r.at(-1), typeof key === 'string' ? key : bad()),
   show(st, a) { if (!Array.isArray(a) || a.length > Core.SHOW) bad(); const s = a.map(id => id ? (st.cards.some(c => c.id === id) ? id : bad()) : null); if (new Set(s.filter(Boolean)).size !== s.filter(Boolean).length) bad(); st.show = s; },
   name(st, n) { if (typeof n !== 'string') bad(); st.name = n.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 20); },
   redeem: (st, code, ...r) => Core.redeem(st, typeof code === 'string' ? code : bad(), r.at(-1)),

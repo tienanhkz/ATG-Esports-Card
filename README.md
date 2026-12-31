@@ -65,9 +65,10 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 - Giá và tỷ lệ Pack ở `CFG0.packs` trong `site/core.js`. Đổi bất kỳ số nào trong `CFG0` thì tăng `packV` để save cũ nhận bộ số mới. Basic, Premium, Elite, Position, Event (`regions`): mỗi thẻ quay khu vực trước, AOG, RPL, GCS chia đều, rồi mới quay hạng và người; thẻ thường của Champion và Legend chỉ ra AOG, Region Pack ra đúng khu vực đã chọn (AOG, RPL, GCS), kể cả HLV. Hạng S: Basic 0,1%, Premium/Region/Position/Coach 0,5%, Event 2%, Elite 4% (bảng Tiến Anh chốt 30/12/2026). Không Pack nào ra cao hơn S. Champion 500 Coin (B 45%, A 35%, S 20%), Legend 1000 Coin (B 40%, A 35%, S 25%): thẻ S của Champion 50% là bản VIP, 50% là S thường (`vipPct`), thẻ S của Legend luôn là Legends; B, A là thẻ AOG thường.
 - Nâng cấp +0 → +5 giữ nguyên hạng, mỗi mốc +1 OVR, tốn số nguyên liệu cùng hạng bằng mốc đích (tổng 15).
 - Tiến hóa: 3 thẻ cùng hạng đều +5 → thẻ hạng trên +0, OVR gốc = trung bình OVR gốc làm tròn xuống + 10. Khác người thì quay đều trong số họ. Coach chỉ ghép với Coach. Thẻ đang trong đội hình ghép được: thẻ mới vào thay, ra người khác vị trí thì thẻ mạnh nhất còn lại vào thay, không còn ai thì không cho ghép.
-- Ghép nguyên liệu (`CFG0.craft`): 5 D thành 1 C, 10 C thành 1 B, dừng ở B, không tốn Coin, không đổi ngược. Máy trên chợ chỉ rao thẻ và nguyên liệu D, C, B (`CFG0.bots`); người chơi vẫn rao được A, S.
+- Ghép nguyên liệu (`CFG0.craft`): 5 D thành 1 C, 10 C thành 1 B, dừng ở B, không tốn Coin, không đổi ngược. Chợ chỉ có tin của người chơi.
 - Tab Nâng cấp gom nâng cấp, tiến hóa và phân rã (chọn nhiều thẻ một lượt). Đội hình nhận lúc đầu là thẻ thường, bán và phân rã được khi không còn trong đội hình.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
+- Chợ giữa người chơi (`functions/api/market.js`, bảng `offers`): tin treo `CFG0.market.days` ngày, mỗi người tối đa `max` tin, giá từ Quick Sell tới `cap` lần giá chuẩn (chặn dồn Coin từ tài khoản phụ). Người bán nhận Coin ở lần tải kế tiếp. Mọi thao tác ghi qua `turn()` trong `functions/_lib/game.js`: một giao dịch, giá trị đã đổi thì cột NOT NULL nhận NULL, cả giao dịch hủy rồi làm lại. Sửa phần này thì chạy `tools/check-server.mjs`.
 - Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
 - Gắn kết: 5 tuyển thủ cùng CLB +5%, có thêm Coach cùng CLB đó +3%, cùng mùa giải +2% (`CFG0.bond`), nhân cho OVR, chỉ số và phần của Coach. VIP tính là mùa AIC 2026, Legends không thuộc mùa nào.
 - Mỗi thẻ có hạt giống `k` tạo sáu độ lệch riêng (tối đa `CFG0.spread`%), làm tròn sao cho trung bình sáu chỉ số đúng bằng OVR.
@@ -95,7 +96,7 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 ## Dự đoán theo ngày thật
 - Lịch và kết quả lấy lúc chạy từ `data/esports.json` của web ATG TOOLS (https://atg-tools.pages.dev; file `_headers` bên đó chỉ cho phép https://tienanhkz.github.io, nên xem trên máy sẽ không tải được lịch). Workflow `sync-esports.yml` bên đó gọi Liquipedia mỗi đêm 23:30 giờ VN, dự phòng 09:00; mục `upcoming` là trận đã có 2 đội nhưng chưa đấu.
 - Dự đoán khóa khi tới giờ trận hoặc trận đã có ván. Thưởng cộng khi dữ liệu có kết quả trận đấu xong (đủ số ván thắng của BO); trận dời ngày vẫn khớp theo cặp đội.
-- Sang ngày mới theo giờ VN: nhận 1 Basic Pack, chợ chạy theo số ngày đã qua (tối đa 7). Admin có nút "Sang ngày mới (thử)".
+- Sang ngày mới theo giờ VN: nhận 1 Basic Pack. Admin có nút "Sang ngày mới (thử)".
 
 ## Thẻ VIP nhà vô địch
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
@@ -105,9 +106,9 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 
 ## Đấu trường
 - Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach. Đội n gặp đội n, OVR cao hơn thắng kèo; thắng ít nhất 2 kèo được `CFG0.arena.win` Coin và đổi hạng với đối thủ. Hòa hoặc thua không mất gì.
-- Gọi là "BXH mô phỏng" vì mỗi máy một bảng, đối thủ là đội máy (`bot()`, trình độ theo hạng ở `CURVE`). Chỉ gọi "BXH máy chủ" khi người chơi dùng chung một bảng.
+- Đối thủ là đội phòng thủ của người chơi khác (bảng `ladder`), không còn đội máy. Xếp đủ ba đội tấn công là vào bảng ở cuối; chưa xếp phòng thủ thì dùng đội tấn công. Bản chụp đội cập nhật mỗi lần người đó có thao tác.
 - Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chỉ thách đấu lên trên, xa nhất `reach`% hạng hiện tại (tối thiểu 5 hạng), mỗi đối thủ một lần mỗi ngày.
-- `st.arena`: `atk`, `def` lưu riêng; `rank`; `at` ghi hạng nào đang do đội máy khác giữ sau khi đổi hạng; `log` 30 trận gần nhất, đủ đội hình hai bên để xem lại.
+- `st.arena`: `atk`, `def` lưu riêng; `rank` do máy chủ báo; `log` 30 trận gần nhất, đủ đội hình hai bên để xem lại.
 - `quote()` tính kèo và mã kèo (ngày, hạng, đối thủ, OVR, 18 thẻ). `fight()` phải nhận đúng mã đang xem, sai thì báo "Kèo đã thay đổi", chưa trừ lượt. Khi có máy chủ, hai hàm này chạy ở máy chủ, đối thủ dùng đội `def` của người chơi.
 - Giao diện (`V.arena`, `fightModal` trong `ui.js`): chọn hạng ở trên, kèo đấu ở giữa (thấy OVR và đội hình đối thủ, đổi chỗ đội được), ba đội ở dưới. Màn đấu lộ từng kèo theo `BEAT` giây, có nút Bỏ qua; máy bật giảm chuyển động thì hiện kết quả ngay.
 

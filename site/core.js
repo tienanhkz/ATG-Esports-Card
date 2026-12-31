@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 21, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 22, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -34,14 +34,14 @@ const CFG0 = {
   maxHeroes: 5,
   quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ
   pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
-  arena: { win: 10, turns: 5, size: 1000, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, lượt thách đấu mỗi ngày, số hạng của bảng, thách đấu được đội đứng trên tối đa reach% hạng hiện tại
+  arena: { win: 10, turns: 5, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, lượt thách đấu mỗi ngày, thách đấu được đội đứng trên tối đa reach% hạng hiện tại
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
-  fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá thẻ +0 máy dùng trên chợ mô phỏng
+  fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá chuẩn thẻ +0: tính tài sản, gợi ý và chặn trên giá bán
   matFair: [1, 2, 4, 8, 20, 60, 180, 540],     // giá 1 nguyên liệu trên chợ: bằng Quick Sell, để phân rã Pack không lời hơn giá Pack
   shop: [{ price: 2, limit: 20 }, { price: 4, limit: 10 }], // cửa hàng hệ thống chỉ bán nguyên liệu D, C
   craft: [5, 10],          // ghép nguyên liệu lên một bậc: 5 D → 1 C, 10 C → 1 B; dừng ở B
-  bots: { card: [30, 38, 32], mat: [20, 30, 50] }, // % hạng D, C, B của thẻ và lô nguyên liệu do máy rao; A trở lên chỉ có từ Pack, tiến hóa, phân rã và người chơi
+  market: { days: 3, cap: 10, max: 30 }, // chợ: số ngày một tin được treo, giá tối đa bằng mấy lần giá chuẩn (chặn dồn Coin từ tài khoản phụ), số tin mỗi người
   evoBonus: 10, evoCap: 7, // OVR gốc mới = trung bình làm tròn xuống + 10; tiến hóa tối đa tới SSS
   styleMix: 40,            // % lệch theo lối chơi riêng của tuyển thủ, còn lại theo hồ sơ vị trí
   spread: 12,              // % lệch tối đa của từng chỉ số phụ giữa các thẻ cùng người, cùng hạng, cùng OVR
@@ -109,11 +109,10 @@ function coin(st, n, why) {
 function newGame() {
   const st = { v: 3, cfg: clone(CFG0), seq: 1, coin: 0, day: 0, date: vnDate(), cards: [], squad: {}, packs: { Basic: 1 }, album: {}, owned: {}, ach: {},
     mat: Array(8).fill(0), shopDay: { day: 0, n: [0, 0] }, orders: [],
-    market: [], history: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
+    market: [], pred: {}, results: {}, codes: {}, log: [], flow: {}, streak: 1,
     stat: { packs: 0, evolved: 0, upgraded: 0, decomposed: 0, predCoin: 0, heroHit: 0, heroTry: 0, winHit: 0, winTry: 0, sold: 0 } };
   coin(st, st.cfg.startCoin, 'Vốn ban đầu');
   for (const l of LANES) st.squad[l] = newCard(st, pick(DATA.players.filter(p => p.lane === l)).id, 0).id;
-  stockMarket(st, 26);
   log(st, 'Nhận đội hình tân thủ và 1 Basic Pack điểm danh');
   return st;
 }
@@ -305,17 +304,11 @@ function send(st, i, ids = []) {
 }
 
 /* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng ít nhất 2 kèo là thắng và đổi hạng với đối thủ.
-   Bảng xếp hạng là mô phỏng: chỉ có người chơi và đội máy. Khi có máy chủ, thay bot() bằng đội phòng thủ (def) của người chơi khác;
-   việc kiểm tra kèo, đổi hạng, ghi kết quả và cộng Coin trong fight() phải chạy ở máy chủ */
+   Đối thủ là đội phòng thủ của người chơi thật, máy chủ giữ bảng xếp hạng chung (bảng ladder) và đưa vào đây */
 const SIX = [...LANES, 'COA'], TEAMS = 3, SLOT = { DSL: 'Đường Tà Thần', JGL: 'Rừng', MID: 'Đường Giữa', ADL: 'Xạ Thủ', SUP: 'Trợ Thủ', COA: 'Coach' }, HIST = 30;
-// atk, def: đội hình tấn công và phòng thủ, lưu riêng. rank: hạng người chơi. at: hạng nào đang do đội máy khác giữ (sau khi đổi hạng). log: lịch sử, mới nhất ở cuối
+// atk, def: đội hình tấn công và phòng thủ, lưu riêng. rank: hạng máy chủ báo, chưa vào bảng thì null. log: lịch sử, mới nhất ở cuối
 function arena(st) {
-  const none3 = () => Array.from({ length: TEAMS }, () => ({})), size = st.cfg.arena.size, A = st.arena ||= { atk: none3(), def: none3(), rank: size, at: {}, log: [] };
-  if (!A.atk) { // save trước khi tách đội phòng thủ
-    A.atk = A.t; A.def = clone(A.t); A.rank ??= size; A.at = A.rank < size ? { [size]: A.rank } : {};
-    A.log = (A.log || []).map(r => ({ ...r, day: A.day, date: st.date, m: r.m.map((x, i) => ({ ...x, q: bot(st, r.n).teams[i].map(c => c.pid) })) }));
-    delete A.t; delete A.res; delete A.day;
-  }
+  const none3 = () => Array.from({ length: TEAMS }, () => ({})), A = st.arena ||= { atk: none3(), def: none3(), rank: null, log: [] };
   for (const t of [...A.atk, ...A.def]) for (const l of SIX) { const c = t[l] && st.cards.find(c => c.id === t[l]); if (!c || listed(st, c)) delete t[l]; } // thẻ đã bán, phân rã, tiến hóa thì để trống ô
   return A;
 }
@@ -343,48 +336,43 @@ function fillArena(st, set = 'atk') {
 }
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
 const arenaCards = (st, set, n) => { const t = arena(st)[set][n]; return SIX.map(l => t[l] && st.cards.find(c => c.id === t[l]) || null); };
-// Trình độ đội máy theo hạng: [hạng tính theo phần của bảng, OVR thẻ trung bình], ở giữa thì nội suy. Cuối bảng toàn thẻ D, No.1 thẻ SS
-const CURVE = [[0, 113], [.01, 110], [.1, 100], [.3, 90], [.5, 80], [.7, 70], [.85, 60], [1, 50]];
-// Đội máy số n (1 mạnh nhất) luôn là một đội cố định. Ba đội của nó lệch nhau vài điểm, thứ tự ngẫu nhiên
-function bot(st, n) {
-  let s = n * 6271 % 2147483647; const r = k => Math.floor((s = s * 48271 % 2147483647) / 2147483647 * k); r(1); r(1);
-  const t = (n - 1) / (st.cfg.arena.size - 1), i = Math.max(1, CURVE.findIndex(c => c[0] >= t)), [x0, y0] = CURVE[i - 1], [x1, y1] = CURVE[i], lv = y0 + (y1 - y0) * (t - x0) / (x1 - x0);
-  const d = [-2, 0, 2]; for (let j = 2; j > 0; j--) { const k = r(j + 1); [d[j], d[k]] = [d[k], d[j]]; }
-  const pools = [undefined, ...st.cfg.seasons].map(poolOf);
-  const teams = d.map(d => SIX.map((l, j) => {
-    const P = pools[r(pools.length)].filter(p => p.lane === l), v = Math.max(50, Math.round(lv + d) + r(3) - 1), x = v % 10;
-    return { id: j + 1, pid: P[r(P.length)].id, r: Math.floor(v / 10) - 5, b: v - x + Math.min(5, x), u: Math.max(0, x - 5), k: 1 + r(1e9) };
-  }));
-  return { n, teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
+// Bản chụp đội phòng thủ để người khác thách đấu; chưa xếp đủ thì dùng đội tấn công, cả hai chưa đủ thì chưa vào bảng
+function defense(st) {
+  const set = ['def', 'atk'].find(s => !arenaMiss(st, s).length); if (!set) return null;
+  const teams = [0, 1, 2].map(n => arenaCards(st, set, n).map((c, j) => ({ id: j + 1, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k })));
+  return { teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
 }
-const botAt = (st, rank) => bot(st, arena(st).at[rank] ?? rank);
 const arenaToday = st => arena(st).log.filter(r => r.day === st.day);
 const arenaLeft = st => Math.max(0, st.cfg.arena.turns - arenaToday(st).length);
 // Hạng cao nhất với tới được. Mỗi đối thủ chỉ đấu một lần mỗi ngày, dù đã đổi hạng
-const arenaTop = st => { const { rank } = arena(st); return Math.max(1, rank - Math.max(5, Math.round(rank * st.cfg.arena.reach / 100))); };
-const fought = (st, at) => { const n = arena(st).at[at] ?? at; return arenaToday(st).some(r => r.n === n); };
-function foeRanks(st) { // gợi ý năm hạng rải đều trong phạm vi
-  const { rank } = arena(st), all = []; for (let x = arenaTop(st); x < rank; x++) if (!fought(st, x)) all.push(x);
-  return all.length <= 5 ? all : [0, 1, 2, 3, 4].map(k => all[Math.round(k * (all.length - 1) / 5)]);
+const arenaTop = (st, rank) => Math.max(1, rank - Math.max(5, Math.round(rank * st.cfg.arena.reach / 100)));
+const fought = (st, n) => arenaToday(st).some(r => r.n === n);
+function pickFoes(st, rows) { // rows: [{ n, rank }] trong phạm vi, xếp theo hạng. Gợi ý năm người rải đều
+  const all = rows.filter(x => !fought(st, x.n));
+  return all.length <= 5 ? all : [0, 1, 2, 3, 4].map(k => all[Math.round(k * (all.length - 1) / 4)]);
 }
 // Kèo hiện tại: OVR từng đội hai bên và mã kèo. Chốt trận phải đưa đúng mã đang xem
-function quote(st, at) {
-  const { rank } = arena(st);
-  if (!Number.isInteger(at) || at >= rank || at < arenaTop(st)) fail(rank === 1 ? 'Bạn đang đứng đầu bảng' : `Chỉ thách đấu được từ hạng ${arenaTop(st)} đến ${rank - 1}`);
-  if (fought(st, at)) fail('Đối thủ này đã đấu hôm nay');
-  const f = botAt(st, at), mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr), foe = f.teams.map(t => teamOf(st, t).ovr);
-  return { at, foe: f, me, ovr: foe, key: JSON.stringify([st.date, rank, at, f.n, foe, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
+// foe: { n, name, rank, teams, ovr } do máy chủ đưa
+function quote(st, foe) {
+  const { rank } = arena(st), at = foe?.rank;
+  if (!rank) fail('Xếp đủ ba đội để vào bảng xếp hạng');
+  if (rank === 1) fail('Bạn đang đứng đầu bảng');
+  if (!foe || at >= rank || at < arenaTop(st, rank)) fail(`Chỉ thách đấu được từ hạng ${arenaTop(st, rank)} đến ${rank - 1}`);
+  if (fought(st, foe.n)) fail('Đối thủ này đã đấu hôm nay');
+  const mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr), ovrs = foe.teams.map(t => teamOf(st, t).ovr);
+  return { at, foe, me, ovr: ovrs, key: JSON.stringify([st.date, rank, at, foe.n, ovrs, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
 }
 // Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không mất lượt; mỗi trận ghi và trả thưởng đúng một lần
-function fight(st, at, key) {
-  const A = arena(st), q = quote(st, at), miss = arenaMiss(st);
+function fight(st, foe, key) {
+  const A = arena(st), miss = arenaMiss(st);
   if (!arenaLeft(st)) fail('Hôm nay đã hết lượt thách đấu');
   if (miss.length) fail(miss.join('. '));
+  const q = quote(st, foe);
   if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt. Chưa trừ lượt');
-  const m = q.me.map((a, n) => ({ a, b: q.ovr[n], p: arenaCards(st, 'atk', n).map(c => c.pid), q: q.foe.teams[n].map(c => c.pid) }));
+  const m = q.me.map((a, n) => ({ a, b: q.ovr[n], p: arenaCards(st, 'atk', n).map(c => c.pid), q: foe.teams[n].map(c => c.pid) }));
   const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
-  if (res === 'win') { A.at[from] = q.foe.n; delete A.at[at]; A.rank = at; coin(st, st.cfg.arena.win, 'Đấu trường'); }
-  A.log.push({ day: st.day, date: st.date, res, m, n: q.foe.n, at, from, to: A.rank });
+  if (res === 'win') { A.rank = q.at; coin(st, st.cfg.arena.win, 'Đấu trường'); }
+  A.log.push({ day: st.day, date: st.date, res, m, n: foe.n, name: foe.name, at: q.at, from, to: A.rank });
   A.log = A.log.slice(-HIST);
   return A.log.at(-1);
 }
@@ -404,39 +392,26 @@ function setShow(st, i, id) {
   st.show = showcase(st).map((c, j) => j === i ? id || null : c && c.id !== id ? c.id : null);
 }
 
-/* Marketplace mô phỏng: người mua và bán khác là máy. Một tin là thẻ (pid) hoặc lô nguyên liệu (mat) */
-const BOTS = ['hoang.aov', 'linhDSL', 'minh_jgl', 'TuanMid', 'ngocADL', 'QuanSP', 'baoFan', 'khanh.trade'];
-const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r] * m.n;
-function stockMarket(st, n) {
-  const past = DATA.past.filter(p => st.cfg.seasons.includes(p.ss));
-  for (let i = 0; i < n; i++) {
-    const r = rollRank(st.cfg.bots.card), pid = pick(past.length && rnd() < .35 ? past : DATA.players).id, u = rnd() < .2 ? 1 + Math.floor(rnd() * MAXU) : 0;
-    const m = { lid: st.seq++, pid, r, b: rollBase(r), u, k: rollSeed(), seller: pick(BOTS), day: st.day };
-    m.price = Math.max(st.cfg.quickSell[r] + 1, Math.round(fairOf(st, m) * (.75 + rnd() * .75)));
-    st.market.push(m);
-  }
-  for (let i = 0; i < 10; i++) { // lô nguyên liệu
-    const r = rollRank(st.cfg.bots.mat), m = { lid: st.seq++, mat: 1, r, n: [1, 3, 5, 10][Math.floor(rnd() * 4)], seller: pick(BOTS), day: st.day };
-    m.price = Math.max(1, Math.round(fairOf(st, m) * (.8 + rnd() * .6)));
-    st.market.push(m);
-  }
-}
-function buy(st, lid) {
-  const m = st.market.find(m => m.lid === lid);
-  if (!m || m.mine) fail('Tin này không còn trên chợ');
+/* Chợ giữa người chơi với nhau. st.market chỉ giữ tin của mình; tin của người khác nằm ở bảng offers, máy chủ đưa vào khi mua.
+   Một tin là thẻ (pid) hoặc lô nguyên liệu (mat) */
+const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r]; // giá chuẩn một thẻ hoặc một nguyên liệu
+const priceRange = (st, m) => [m.pid ? st.cfg.quickSell[m.r] : 1, Math.round(fairOf(st, m) * st.cfg.market.cap)];
+function buy(st, m) {
+  if (!m) fail('Tin này không còn trên chợ');
   coin(st, -m.price, m.mat ? 'Mua nguyên liệu' : 'Mua trên chợ');
-  st.market.splice(st.market.indexOf(m), 1);
-  st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
   if (m.mat) { st.mat[m.r] += m.n; return m; }
   daily(st).buy++;
-  return newCard(st, m.pid, m.r, { b: m.b, u: m.u, k: m.k ?? m.lid });
+  return newCard(st, m.pid, m.r, { b: m.b, u: m.u, k: m.k });
 }
-const okPrice = p => Number.isInteger(p) && p >= 1 && p <= 999999 || fail('Giá phải là số nguyên từ 1');
+function okPrice(st, m, p) {
+  const [a, b] = priceRange(st, m); if (!Number.isInteger(p) || p < a || p > b) fail(`Giá phải là số nguyên từ ${a} đến ${b} Coin`);
+  if (st.market.length >= st.cfg.market.max) fail(`Mỗi người treo tối đa ${st.cfg.market.max} tin`);
+}
 function list(st, id, price) {
   const c = st.cards.find(c => c.id === id);
   if (!c || !free(st, c) || isVip(c)) fail('Thẻ này không niêm yết được');
-  okPrice(price);
-  const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: price, price, seller: 'Bạn', day: st.day };
+  okPrice(st, c, price);
+  const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: price, price, day: st.day };
   st.market.push(m); order(st, m); daily(st).sell++; // đăng bán là xong nhiệm vụ, không đợi có người mua
   return m;
 }
@@ -446,9 +421,9 @@ function close(st, m, status, got) { const o = (st.orders || []).find(o => o.lid
 function listMat(st, r, n, unit) { // unit = đơn giá 1 nguyên liệu
   if (!Number.isInteger(n) || n < 1) fail('Số lượng phải từ 1');
   if (st.mat[r] < n) fail(`Chỉ có ${st.mat[r]} nguyên liệu ${RANKS[r]}`);
-  okPrice(unit); okPrice(unit * n);
+  okPrice(st, { r }, unit);
   st.mat[r] -= n; // giữ lại trong lúc niêm yết
-  const m = { lid: st.seq++, mine: 1, mat: 1, r, n, unit, price: unit * n, seller: 'Bạn', day: st.day };
+  const m = { lid: st.seq++, mine: 1, mat: 1, r, n, unit, price: unit * n, day: st.day };
   st.market.push(m); order(st, m);
   return m;
 }
@@ -460,32 +435,21 @@ function unlist(st, lid) {
   close(st, m, 'cancel');
 }
 const net = (st, price) => price - Math.floor(price * st.cfg.fee / 100); // phí làm tròn xuống (Tùng, 31/12/2026): dưới 20 Coin không mất phí
-function avgPrice(st, pid, r) {
-  const cs = st.history.filter(x => x.pid && x.r === r && !x.u);
-  let h = cs.filter(x => x.pid === pid), own = h.length > 0;
-  if (!own) h = cs;
-  return h.length ? { v: Math.round(h.reduce((a, x) => a + x.price, 0) / h.length), n: h.length, own } : null;
+// h: giao dịch gần đây của cả chợ, máy chủ đưa
+function avgPrice(h, pid, r) {
+  const cs = h.filter(x => x.pid && x.r === r && !x.u), me = cs.filter(x => x.pid === pid), own = me.length > 0, a = own ? me : cs;
+  return a.length ? { v: Math.round(a.reduce((n, x) => n + x.price, 0) / a.length), n: a.length, own } : null;
 }
-function avgMat(st, r) {
-  const h = st.history.filter(x => x.mat && x.r === r);
-  return h.length ? { v: Math.round(h.reduce((a, x) => a + x.price / x.n, 0) / h.length * 10) / 10, n: h.length } : null;
+const whatOf = m => m.mat ? `${m.n} nguyên liệu ${RANKS[m.r]}` : `${player(m.pid).name} ${RANKS[m.r]}+${m.u}`;
+const pull = (st, lid) => st.market.splice(st.market.findIndex(m => m.lid === lid), 1)[0];
+// Tin đã có người mua: giao thẻ đi, nhận Coin
+function sold(st, lid) {
+  const m = pull(st, lid), got = net(st, m.price); if (m.cid) drop(st, st.cards.find(c => c.id === m.cid));
+  coin(st, got, m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++; close(st, m, 'sold', got);
+  log(st, `Bán ${whatOf(m)} giá ${m.price}, thực nhận ${got} Coin`); return `${whatOf(m)}, +${got} Coin`;
 }
-function tickMarket(st) {
-  for (const m of [...st.market]) {
-    const q = m.price / fairOf(st, m);
-    const p = q <= .8 ? .95 : q <= 1 ? .95 - (q - .8) * 1.5 : Math.max(.02, .65 - (q - 1) * 1.4);
-    const what = m.mat ? `${m.n} nguyên liệu ${RANKS[m.r]}` : `${player(m.pid).name} ${RANKS[m.r]}+${m.u}`;
-    if (rnd() < p * (m.mine ? 1 : .5)) {
-      st.history.push({ pid: m.pid, mat: m.mat, r: m.r, n: m.n, u: m.u, price: m.price, day: st.day });
-      if (m.mine) {
-        if (m.cid) drop(st, st.cards.find(c => c.id === m.cid));
-        coin(st, net(st, m.price), m.mat ? 'Bán nguyên liệu' : 'Bán trên chợ'); st.stat.sold++; close(st, m, 'sold', net(st, m.price));
-        log(st, `Bán ${what} giá ${m.price}, thực nhận ${net(st, m.price)} Coin`);
-      }
-    } else if (m.mine) { if (m.mat) st.mat[m.r] += m.n; close(st, m, 'expired'); log(st, `${what} hết hạn niêm yết, đã về kho`); }
-  }
-  st.history = st.history.slice(-400);
-  st.market = []; // hết 24 giờ
+function expired(st, lid) {
+  const m = pull(st, lid); if (m.mat) st.mat[m.r] += m.n; close(st, m, 'expired'); log(st, `${whatOf(m)} hết hạn niêm yết, đã về kho`);
 }
 
 /* Dự đoán theo lịch thật: data/esports.json của repo ATG, sync từ Liquipedia mỗi đêm */
@@ -546,15 +510,13 @@ function settleAll(st) {
 }
 const unsettled = st => Object.entries(st.pred).some(([k, p]) => !st.results[k] && (p.win || p.heroes?.length) && k.slice(0, 10) <= st.date);
 const pending = st => Object.entries(st.pred).filter(([k, p]) => !st.results[k] && (p.win || p.heroes?.length) && k.slice(0, 10) < st.date).map(([k]) => k);
-// Sang ngày thật: điểm danh, chợ chạy theo số ngày đã qua (tối đa 7)
+// Sang ngày thật: điểm danh
 function catchUp(st, d = vnDate()) {
   if (!st.date || st.date >= d) return 0;
   const gap = Math.round((Date.parse(d) - Date.parse(st.date)) / 864e5);
-  for (let i = 0; i < Math.min(gap, 7); i++) { tickMarket(st); st.day++; }
-  st.date = d; st.streak = gap === 1 ? st.streak + 1 : 1;
+  st.day += gap; st.date = d; st.streak = gap === 1 ? st.streak + 1 : 1;
   st.packs.Basic = (st.packs.Basic || 0) + 1;
   if (st.streak % 7 === 0) { st.packs.Premium = (st.packs.Premium || 0) + 1; log(st, 'Điểm danh đủ 7 ngày: nhận thêm 1 Premium Pack'); }
-  stockMarket(st, 26);
   return gap;
 }
 // g: quà của mã, máy chủ tra từ database
@@ -568,7 +530,7 @@ function redeem(st, code, g) {
 }
 // Đưa save về đúng dữ liệu hiện tại: bộ số mới, Pack đã bỏ, tuyển thủ đã bỏ
 function tidy(s) {
-  s.cfg ||= clone(CFG0); const open = p => !p.ss || p.ss === NOW || s.cfg.seasons.includes(p.ss);
+  s.cfg ||= clone(CFG0);
   s.orders ||= [];
   if (s.cfg.packV !== CFG0.packV) s.cfg = clone(CFG0); // bộ số gốc đã đổi: bỏ số cũ trong save
   for (const g of ['Season', 'Club', 'Coach']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
@@ -577,7 +539,7 @@ function tidy(s) {
   const ren = pid => GONE[pid] || pid;
   const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
   const moved = s.cards.filter(c => GONE[c.pid]?.startsWith('LEG-'));
-  for (const c of [...s.cards, ...s.market, ...s.orders, ...(s.history || [])]) if (c.pid) c.pid = ren(c.pid);
+  for (const c of [...s.cards, ...s.market, ...s.orders]) if (c.pid) c.pid = ren(c.pid);
   for (const c of moved) { // Legends đổi người: OVR gốc không thấp hơn trước; khác vị trí thì rời ô cũ
     c.b = Math.max(c.b, vipBase(player(c.pid)) + lo(c.r) - lo(VIP_R));
     for (const t of [s.squad, ...(s.arena?.atk || []), ...(s.arena?.def || [])]) for (const l in t) if (t[l] === c.id && player(c.pid).lane !== l) {
@@ -586,11 +548,12 @@ function tidy(s) {
   }
   s.owned = fix(s.owned); s.album = fix(s.album); // bỏ người không còn trong dữ liệu, nếu không Album sẽ lỗi
   s.cards = s.cards.filter(c => player(c.pid));
-  s.market = s.market.filter(m => m.mine ? !m.pid || player(m.pid) : m.r < s.cfg.bots.card.length && (!m.pid || player(m.pid) && open(player(m.pid)))); // tin của máy: bỏ bộ đã đóng và hạng A trở lên
+  s.market = s.market.filter(m => m.mine && (!m.pid || player(m.pid))); delete s.history; // bỏ tin và giao dịch của máy (trước 01/01/2027)
+  if (s.arena && (s.arena.at || !s.arena.atk)) s.arena = s.arena.atk && { atk: s.arena.atk, def: s.arena.def, rank: null, log: [] }; // bảng xếp hạng với đội máy: chỉ giữ đội hình
   return s;
 }
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, bot, botAt, foeRanks, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, priceRange, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }
