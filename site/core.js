@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 20, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 21, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -27,7 +27,7 @@ const CFG0 = {
     Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
-  legend: { from: '2027-01-01', daily: 4, rounds: [['LEG-jiro', 'LEG-bang', 'LEG-fish', 'LEG-red', 'LEG-khoa'], ['LEG-gau', 'LEG-xb', 'LEG-adc', 'LEG-elly', 'LEG-datkoiii', 'LEG-proe'], ['LEG-birdlb', 'LEG-maris', 'LEG-quanghai', 'LEG-hoangtd', 'LEG-han'], ['LEG-erez', 'LEG-difoxn']] }, // từ ngày `from`: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì mở lại từ đợt đầu
+  legend: { from: '2027-01-01', daily: 4, rounds: [['LEG-bang'], ['LEG-xb', 'LEG-adc'], ['LEG-maris'], ['LEG-erez', 'LEG-difoxn']] }, // từ ngày `from`: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì mở lại từ đợt đầu
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
@@ -572,9 +572,18 @@ function tidy(s) {
   s.orders ||= [];
   if (s.cfg.packV !== CFG0.packV) s.cfg = clone(CFG0); // bộ số gốc đã đổi: bỏ số cũ trong save
   for (const g of ['Season', 'Club', 'Coach']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
-  const GONE = { 'LEG-bronzev': 'LEG-jiro', 'HD-ADL-R2': 'HD-ADL' }, ren = pid => GONE[pid] || pid; // người đã bỏ hẳn: đổi sang người cùng đội, cùng vị trí
+  const GONE = { 'HD-ADL-R2': 'HD-ADL' }; // người đã bỏ hẳn: đổi sang người cùng đội
+  for (const [to, ids] of [['bang', 'bronzev jiro fish red khoa'], ['xb', 'gau elly datkoiii proe'], ['maris', 'birdlb quanghai hoangtd han']]) for (const x of ids.split(' ')) GONE['LEG-' + x] = 'LEG-' + to;
+  const ren = pid => GONE[pid] || pid;
   const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
+  const moved = s.cards.filter(c => GONE[c.pid]?.startsWith('LEG-'));
   for (const c of [...s.cards, ...s.market, ...s.orders, ...(s.history || [])]) if (c.pid) c.pid = ren(c.pid);
+  for (const c of moved) { // Legends đổi người: OVR gốc không thấp hơn trước; khác vị trí thì rời ô cũ
+    c.b = Math.max(c.b, vipBase(player(c.pid)) + lo(c.r) - lo(VIP_R));
+    for (const t of [s.squad, ...(s.arena?.atk || []), ...(s.arena?.def || [])]) for (const l in t) if (t[l] === c.id && player(c.pid).lane !== l) {
+      delete t[l]; if (t === s.squad) t[l] = (spare(s, l, []) || newCard(s, pick(DATA.players.filter(p => p.lane === l)).id, 0)).id;
+    }
+  }
   s.owned = fix(s.owned); s.album = fix(s.album); // bỏ người không còn trong dữ liệu, nếu không Album sẽ lỗi
   s.cards = s.cards.filter(c => player(c.pid));
   s.market = s.market.filter(m => m.mine ? !m.pid || player(m.pid) : m.r < s.cfg.bots.card.length && (!m.pid || player(m.pid) && open(player(m.pid)))); // tin của máy: bỏ bộ đã đóng và hạng A trở lên
