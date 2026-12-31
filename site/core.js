@@ -15,10 +15,10 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 22, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 23, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
-    Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
+    Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
     Region:   { price: 20, odds: [25, 34.5, 27, 13, 0.5] }, // tuyển thủ một khu vực (AOG, RPL, GCS) hoặc một mùa cũ đang mở
     Basic:    { price: 10, odds: [50, 30, 16, 3.9, 0.1], regions: 1 }, // regions: mỗi thẻ quay khu vực trước, AOG và các bộ đang mở chia đều
     Premium:  { price: 20, odds: [25, 34.5, 27, 13, 0.5], regions: 1 },
@@ -27,7 +27,6 @@ const CFG0 = {
     Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
-  legend: { from: '2027-01-01', daily: 4, rounds: [['LEG-bang'], ['LEG-xb', 'LEG-adc'], ['LEG-maris'], ['LEG-erez', 'LEG-difoxn']] }, // từ ngày `from`: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì mở lại từ đợt đầu
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
@@ -130,12 +129,6 @@ function packPool(type, choice, ss) { // ss: khu vực vừa quay ra, bỏ trố
   const ps = poolOf(ss); // Coach là một vị trí như năm vị trí tuyển thủ, Pack nào cũng ra
   return type === 'Position' ? ps.filter(p => p.lane === choice) : ps;
 }
-// Đợt Legends: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì quay lại. Trước ngày `from` tính là đợt đầu. add = 1 là đợt kế tiếp
-function legendRound(st, add = 0) {
-  const { from, daily: D, rounds } = st.cfg.legend, DAY = 864e5, n = Math.max(0, Math.round((Date.parse(st.date) - Date.parse(from)) / DAY));
-  const k = (n < D ? n : D + Math.floor((n - D) / 7)) + add, at = k => new Date(Date.parse(from) + (k < D ? k : D + (k - D) * 7) * DAY).toISOString().slice(0, 10);
-  return { ids: rounds[k % rounds.length], from: at(k), next: at(k + 1) };
-}
 function openPack(st, type, choice) {
   if (type === 'Region' && choice && choice !== NOW && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
   const P = st.cfg.packs[type];
@@ -146,7 +139,7 @@ function openPack(st, type, choice) {
   st.stat.packs++;
   return [0, 1, 2].map(() => {
     const r = rollRank(P.odds), top = P.vip && r === VIP_R && rnd() * 100 < (P.vipPct ?? 100);
-    const v = top && player(pick(P.vip === 2 ? legendRound(st).ids : DATA.vips.map(p => p.id)));
+    const v = top && player(pick(P.vip === 2 ? DATA.legends : DATA.vips).id);
     const pid = v ? v.id : pick(packPool(type, choice, P.regions && pick([undefined, ...st.cfg.seasons]))).id, isNew = !((pid + '|' + r) in st.owned);
     return { ...newCard(st, pid, r, v ? { b: vipBase(v) } : {}), isNew };
   });
@@ -553,7 +546,7 @@ function tidy(s) {
   return s;
 }
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
+globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
   buy, list, listMat, matListed, unlist, net, avgPrice, priceRange, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

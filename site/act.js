@@ -8,7 +8,6 @@ const SETS = ['atk', 'def'];
 const Acts = {
   open(st, type, choice) {
     one(type, Object.keys(st.cfg.packs)); if (st.cards.length > 2990) Core.fail('Kho đã đầy, phân rã hoặc bán bớt thẻ');
-    if (type === 'Legend' && choice && choice !== Core.legendRound(st).from) Core.fail('Đợt Legends vừa đổi, xem lại rồi mở. Chưa trừ Coin');
     return Core.openPack(st, type, type === 'Position' ? one(choice, Core.SIX) : type === 'Region' ? one(choice, ['W26', ...st.cfg.seasons]) : undefined);
   },
   squad(st, a) { for (const id of ids(a, 6)) Core.setSquad(st, id); },

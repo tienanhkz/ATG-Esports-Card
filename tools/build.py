@@ -112,7 +112,7 @@ for k,x in LEAGUE.items():
             if a: p['aw']=a
         past+=new
 # Thẻ Legends: FMVP các giải quốc tế Việt Nam vô địch (Liquipedia): Team Flash 2019, Saigon Phantom APL 2023, V Gaming AIC 2022.
-# Thêm hai danh hiệu LEG_TTL. Lịch mở từng đợt ở CFG0.legend trong site/core.js
+# Thêm hai danh hiệu LEG_TTL.
 # (tên, vị trí, CLB, số cúp AOG tính tới Xuân 2025, cúp quốc tế, danh hiệu cá nhân). Không có số trận cũ nên 6 chỉ số theo hồ sơ vị trí; OVR gốc tăng theo số cúp
 W19=['AIC 2019','AWC 2019']
 LEG=[('ADC','JGL','FPT',5,W19,'FMVP AWC 2019'),('XB','MID','FPT',6,W19,'FMVP AIC 2019'),('Bâng','JGL','SGP',9,['APL 2023'],'FMVP APL 2023'),('Maris','MID','VGM',0,['AIC 2022'],'FMVP AIC 2022')]
