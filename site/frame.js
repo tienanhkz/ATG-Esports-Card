@@ -57,6 +57,7 @@ document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style=
 <g transform="scale(.76)"><path id="aovh" fill="url(#gGold)" d="M0-642L203-205C250-104 313-27 388 0C313 27 250 104 203 205L96 428L33 294L149 42Q156 32 234 0Q156-32 149-42L-63-508Z"/><use href="#aovh" transform="rotate(180)"/><path fill="url(#gGold)" d="M0-161L75 0 0 161-75 0Z"/></g></g>
 <path fill="url(#gShade)" d="M144 58H420L442 76H635L658 58H888L970 140V788L954 804V1378L866 1480H606L589 1463H140L51 1374V1024L67 1008V136Z"/>
 </symbol>
+<symbol id="cardedge" viewBox="0 0 1024 1536"><path style="fill:var(--ln)" d="M128 27H430L452 45H625L648 27H900L1000 127V800L984 816V1392L880 1510H593L576 1493H128L23 1388V1012L39 996V118Z"/></symbol>
 <symbol id="cardwhite" viewBox="0 0 1024 1536"><path fill="#fff" d="M128 27H430L452 45H625L648 27H900L1000 127V800L984 816V1392L880 1510H593L576 1493H128L23 1388V1012L39 996V118Z"/></symbol>
 <symbol id="cardfront" viewBox="0 0 1024 1536">
 <path style="fill:var(--p0)" opacity=".93" d="M92 88H300L345 133V275L302 318H92Z"/>

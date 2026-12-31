@@ -22,6 +22,11 @@
 
 - Nút chính luôn ở ô giữa phía dưới, lúc đang diễn thì đúng chỗ đó là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
 
+## 3D ngoài màn mở thẻ (`site/tilt.js`, `site/tilt.css`)
+- Thẻ và túi Pack nghiêng theo chuột hoặc chỗ chạm; ảnh, nền, chữ trượt lệch nhau để ảnh nổi khỏi thẻ. Chỉ thẻ đang rê mới chạy. Hạng S trở lên, vô địch, Legends có thêm dải cầu vồng.
+- `viewCard()` là lớp xem thẻ xoay 360°, mở từ hộp chi tiết thẻ, chợ và Album. `pack3d()` là túi Pack có bề dày, dùng bóng chung `img/packs/_edge.webp`.
+- Chỉ dùng CSS, không cần WebGL. Máy vẽ chậm tự thêm class `slow3d` (thôi đung đưa, bỏ cầu vồng); máy bật giảm chuyển động thì không nghiêng, không tự xoay.
+
 ## Thẻ theo mùa và Legends
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.
 - Dữ liệu mùa cũ: `python tools/seasons.py` tra Liquipedia (kết quả, tướng từng ván, giải cá nhân) ra `tools/seasons.json`, rồi `python tools/build.py`. Thêm mùa: khai báo ở `SEASONS` trong `seasons.py`, thêm ảnh `site/img/players/<mã>.webp` và nguồn ở `credits.json`. Liquipedia có đủ từ 2017.
@@ -40,7 +45,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 
 Ưu tiên ảnh nửa thân từ poster welcome, sinh nhật, gameday trên Facebook các đội (74 ảnh cả AOG, RPL, GCS, nguồn ghi "Facebook <tên trang>", POTM AIC 2026, Valor Awards); chỉ dùng poster có ghi tên hoặc đối chiếu được với poster đội hình có tên.
 
-26 ảnh chân dung (nguồn ghi "ĐTDV Mùa Đông 2026") cắt từ hàng cấm chọn có tên tuyển thủ trong live Garena, thẻ tự làm mờ mép vai. RRQ Yang chưa có ảnh vì không ra sân trong các trận đã xem.
+26 ảnh chân dung (nguồn ghi "ĐTDV Mùa Đông 2026") cắt từ hàng cấm chọn có tên tuyển thủ trong live Garena, thẻ tự làm mờ mép vai.
 
 Ảnh còn lại trong `site/img/players/` lấy từ Liquipedia Commons (ảnh chụp tại APL 2026, SEA Games 33), trang file không ghi giấy phép. Nguồn từng ảnh ghi ở `site/img/players/credits.json` và hiện trong hộp chi tiết thẻ. Chủ ảnh yêu cầu thì gỡ bằng `--xoa`.
 
