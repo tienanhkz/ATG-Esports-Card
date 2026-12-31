@@ -667,7 +667,21 @@ function gate(err) {
   const v = err ? 'err' : AC.asked ? 'login' : 'load'; if (v === AC.view) return; AC.view = v;
   document.documentElement.classList.toggle('door', v !== 'load'); // ảnh nền chỉ tải khi thật sự phải đăng nhập
   $('#main').innerHTML = v === 'load' ? '<p class="gate">Đang tải...</p>' : v === 'err' ? `<div class="panel gate"><h2>Chưa vào được game</h2><p>${esc(err)}</p><button class="pri" data-a="retry">Thử lại</button></div>`
-    : '<div class="panel gate"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì bấm nút dưới, tạo miễn phí bằng Google.</p><a class="btn pri" href="/api/auth/atg">Đăng nhập bằng ATG Tools</a><p class="dim"><a href="privacy.html">Quyền riêng tư</a></p></div>';
+    : `<section class="u050"><div class="lxfan" aria-hidden="true">${Core.legendRound(st).ids.slice(0, 3).map(id => `<div>${vipCard(player(id))}</div>`).join('')}</div><div class="u050-card"><span class="u050-glare" aria-hidden="true"></span><div class="u050-body"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì tạo miễn phí bằng Google ở bước sau.</p><a class="u211-bt" href="/api/auth/atg"><span class="u211-in"><span class="u211-lb">Đăng nhập bằng ATG Tools</span><svg class="u211-ar" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg><span class="u211-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></a><p><a href="privacy.html">Quyền riêng tư</a></p></div></div></section>`;
+  if (v === 'login') doorFx($('.u050'));
+}
+// Lucian #050, #211: thẻ nghiêng theo chuột, nút báo đang chuyển trang
+function doorFx(root) {
+  const set = (k, v) => root.style.setProperty(k, v), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  root.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') return;
+    const q = root.getBoundingClientRect(), x = (e.clientX - q.left) / q.width, y = (e.clientY - q.top) / q.height;
+    root.classList.add('is-live'); set('--mx', (x * 100).toFixed(1) + '%'); set('--my', (y * 100).toFixed(1) + '%'); if (still) return;
+    set('--tx', (x - .5).toFixed(3)); set('--ty', (y - .5).toFixed(3)); set('--ry', ((x - .5) * 14).toFixed(2) + 'deg'); set('--rx', ((.5 - y) * 10).toFixed(2) + 'deg');
+  });
+  root.addEventListener('pointerleave', () => { root.classList.remove('is-live'); set('--rx', '0deg'); set('--ry', '0deg'); set('--tx', 0); set('--ty', 0); });
+  root.querySelector('.u211-bt').addEventListener('click', e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) root.classList.add('is-load'); });
+  addEventListener('pageshow', () => root.classList.remove('is-load')); // bấm Quay lại từ ATG Tools
 }
 const send = async (url, method) => { let r; try { r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: '{}' }); } catch {} if (!r?.ok) throw Object.assign(new Error('Chưa làm được, kiểm tra mạng rồi thử lại'), { rule: 1 }); location.replace('./'); };
 const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;

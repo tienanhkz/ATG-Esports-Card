@@ -1,0 +1,37 @@
+/* Lucian UX/UI Prompt #050 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#050 : thẻ đăng nhập nghiêng theo chuột, viền sáng đi theo con trỏ */
+.u050{--mx:50%;--my:30%;--rx:0deg;--ry:0deg;--tx:0;--ty:0;position:relative;width:min(400px,100%);margin:clamp(150px,22dvh,210px) auto 24px;perspective:1000px}
+.u050-card{position:relative;border-radius:24px;background:#1a162bf2;box-shadow:0 0 0 1px #ffffff1f,0 30px 60px -24px #000c;transform:rotateX(var(--rx)) rotateY(var(--ry));transition:transform .6s cubic-bezier(.2,.8,.2,1),box-shadow .5s;overflow:hidden;isolation:isolate;animation:lxin .7s cubic-bezier(.2,.8,.2,1) both}
+.u050.is-live .u050-card{transition:transform .12s linear,box-shadow .5s}
+.u050-card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;background:radial-gradient(200px circle at var(--mx) var(--my),var(--y),transparent 70%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0;transition:opacity .4s;pointer-events:none;z-index:3}
+.u050-glare{position:absolute;inset:0;z-index:2;pointer-events:none;background:radial-gradient(260px circle at var(--mx) var(--my),#ffffff47,transparent 60%);mix-blend-mode:soft-light;opacity:0;transition:opacity .4s}
+.u050.is-live .u050-card::after,.u050.is-live .u050-glare{opacity:1}
+.u050-body{display:grid;gap:14px;padding:64px 28px 24px;text-align:center}
+.u050-body h2{font-size:34px}
+.u050-body p{margin:0;color:var(--dim)}
+/* Ba thẻ Legends của đợt đang mở, xòe ra trên mép thẻ đăng nhập */
+.lxfan{position:absolute;left:0;right:0;bottom:calc(100% - 48px);z-index:2;display:flex;justify-content:center;pointer-events:none;transform:translate(calc(var(--tx)*-14px),calc(var(--ty)*-10px));transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.lxfan>div{width:clamp(96px,27vw,124px);margin:0 -9px;transform-origin:50% 120%;animation:lxdeal .8s cubic-bezier(.34,1.45,.64,1) both}
+.lxfan>:nth-child(1){--r:-11deg;--d:14px;animation-delay:.25s}.lxfan>:nth-child(2){--r:0deg;--d:0px;z-index:1;animation-delay:.15s}.lxfan>:nth-child(3){--r:11deg;--d:14px;animation-delay:.35s}
+@keyframes lxin{from{opacity:0;translate:0 26px}}
+@keyframes lxdeal{from{opacity:0;transform:translateY(90px) rotate(0) scale(.8)}to{transform:translateY(var(--d)) rotate(var(--r))}}
+/* Lucian UX/UI Prompt #211 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#211 : nút viền sáng chạy vòng, bấm thì ba chấm nhảy trong lúc chuyển trang */
+@property --u211-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+.u211-bt{position:relative;display:block;height:54px;border-radius:999px;background:conic-gradient(from var(--u211-a),#ffe15a,#ff9d3c,#e0447c,#7a5cff,#ffe15a);text-decoration:none;isolation:isolate;animation:u211-r 4s linear infinite;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s;box-shadow:0 10px 26px -14px #ffb83e}
+.u211-bt::before{content:"";position:absolute;inset:-6px;border-radius:inherit;background:inherit;filter:blur(14px);opacity:.35;z-index:-1;transition:opacity .3s}
+.u211-bt:hover{transform:translateY(-2px);animation-duration:1.4s}
+.u211-bt:hover::before{opacity:.75}
+.u211-bt:active{transform:scale(.97)}
+.u211-bt:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@keyframes u211-r{to{--u211-a:360deg}}
+.u211-in{position:absolute;inset:3px;border-radius:inherit;background:var(--y);color:var(--on);display:flex;align-items:center;justify-content:center;gap:8px;font-size:17px;font-weight:700;overflow:hidden}
+.u211-ar{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.3,1.6,.5,1)}
+.u211-bt:hover .u211-ar{transform:translateX(4px)}
+.u211-dots{display:none;gap:5px}
+.u211-dots i{width:7px;height:7px;border-radius:50%;background:var(--on);animation:u211-d .9s ease-in-out infinite}
+.u211-dots i:nth-child(2){animation-delay:.12s}
+.u211-dots i:nth-child(3){animation-delay:.24s}
+@keyframes u211-d{40%{transform:translateY(-5px);opacity:.6}}
+.is-load .u211-dots{display:flex}
+.is-load :is(.u211-lb,.u211-ar){display:none}
+@media(max-width:420px){.u050-body{padding:64px 18px 20px}.u211-in{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.u050-card,.lxfan>div,.u211-bt,.u211-dots i{animation:none}.lxfan>div{transform:translateY(var(--d)) rotate(var(--r))}}
