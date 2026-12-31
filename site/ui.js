@@ -57,7 +57,7 @@ async function checkAdmin() {
 }
 // Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
 const SRC = 'https://atg-tools.pages.dev/', LIVE_ERR = { e: '' };
-const save = () => { if (CLOUD) return; saved = JSON.stringify(st); try { localStorage.setItem(KEY, saved); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình'); } };
+const save = () => { if (CLOUD) return; saved = JSON.stringify(st); try { localStorage.setItem(KEY, saved); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình', 1); } };
 // Mở nhiều tab: tab khác vừa lưu thì lấy bản đó trước khi làm tiếp. Không có bước này thì tab cũ ghi đè save cũ, Coin đã mở Pack quay lại
 function sync() {
   if (CLOUD) return false;
@@ -69,8 +69,39 @@ const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';'
 const vn = d => d.split('-').reverse().join('/');
 const pct = n => n.toLocaleString('vi-VN') + '%';
 const f1 = n => n.toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-let tt;
-const toast = m => { const t = $('#toast'); t.textContent = m; t.className = 'on'; clearTimeout(tt); tt = setTimeout(() => t.className = '', 2600); };
+// Lucian #435: thông báo xếp chồng, tối đa 3. bad = báo lỗi hoặc nhắc, hiện dấu chấm than thay dấu tích
+function toast(m, bad) {
+  const box = $('#toast'), el = document.createElement('div'), off = t => { t.classList.add('gone'); lay(); setTimeout(() => t.remove(), 400); };
+  const lay = () => [...box.querySelectorAll('.u435-t:not(.gone)')].reverse().forEach((t, i) => { t.style.cssText = `--y:${-i * 11}px;--s:${1 - i * .055};--o:${i < 3 ? 1 : 0};z-index:${20 - i}`; t.classList.toggle('is-back', i > 0); });
+  el.className = 'u435-t gone' + (bad ? ' bad' : '');
+  el.innerHTML = `<span class="u435-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="${bad ? 'M12 5v8M12 18v.5' : 'm6 12.5 4 4 8-9'}"/></svg></span><b></b><span class="u435-pb" aria-hidden="true"><i></i></span>`;
+  el.children[1].textContent = m; box.append(el); void el.offsetWidth;
+  el.classList.remove('gone'); el.classList.add('is-in'); lay(); setTimeout(off, 3200, el);
+}
+// Lucian #039: viền chọn trượt từ chỗ cũ sang chỗ mới. Trang vẽ lại bằng innerHTML nên phải nhớ chỗ cũ theo khóa
+const SL = {};
+function slide(box, key) {
+  const on = box.querySelector('.on'); if (!on) { delete SL[key]; return; }
+  const p = document.createElement('i'), to = [on.offsetLeft, on.offsetWidth], put = ([x, w]) => { p.style.setProperty('--x', x + 'px'); p.style.setProperty('--w', w + 'px'); };
+  p.className = 'u039-pill'; p.style.transition = 'none'; put(SL[key] || to); box.prepend(p); void p.offsetWidth; p.style.transition = ''; put(SL[key] = to);
+}
+const slides = () => { document.querySelectorAll('.u039-pill').forEach(p => p.remove()); slide($('#nav'), 'nav'); document.querySelectorAll('#main .seg').forEach(s => slide(s, s.firstElementChild.dataset.v.split('|')[0])); };
+addEventListener('resize', slides); document.fonts.ready.then(slides);
+addEventListener('keydown', e => { // mũi tên trái, phải đổi mục trong thanh chọn
+  const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key], b = d && e.target.closest?.('.seg button'); if (!b) return;
+  const a = [...b.parentNode.querySelectorAll('button')], n = a[(a.indexOf(b) + d + a.length) % a.length]; e.preventDefault(); n.focus(); n.click();
+});
+// Lucian #098: từng chữ số lăn tới số mới
+function roll(box, n) {
+  const s = n.toLocaleString('vi-VN'), shape = s.replace(/\d/g, '0');
+  if (box.dataset.shape !== shape) {
+    box.dataset.shape = shape;
+    box.innerHTML = COIN + '<span class="u098-num" role="img">' + [...s].map((c, i) => c === '.' ? '<span>.</span>' : `<span class="u098-col" style="--d:0;--i:${i}">${[...'0123456789'].map(d => `<span>${d}</span>`).join('')}</span>`).join('') + '</span>';
+    void box.offsetWidth;
+  }
+  box.lastChild.setAttribute('aria-label', s + ' Coin');
+  const d = s.replace(/\D/g, ''); box.querySelectorAll('.u098-col').forEach((c, i) => c.style.setProperty('--d', d[i]));
+}
 // Vẽ lại bằng innerHTML làm mất focus bàn phím, nên nhớ phần tử theo id hoặc hành động rồi trả lại
 const keyOf = e => e?.id ? '#' + CSS.escape(e.id) : e?.dataset?.a ? `[data-a="${e.dataset.a}"]${e.dataset.v ? `[data-v="${CSS.escape(e.dataset.v)}"]` : ''}` : '';
 const focus = e => e?.focus({ preventScroll: true });
@@ -248,7 +279,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
   },
   m_buy() {
     const sw = seg('mb', [['card', 'Thẻ'], ['mat', 'Nguyên liệu']]);
-    if (U.mb === 'card') return `<div class="row end tool"><p>Người mua, bán khác hiện là máy mô phỏng, người chơi thật chưa thấy tin của nhau. Thẻ bạn đăng nằm đầu danh sách, 0h mỗi ngày mới xét có người mua.</p>${sw}</div>${filters(true)}<div class="grid" id="list">${V.marketList()}</div>`;
+    if (U.mb === 'card') return `<div class="row end tool"><p class="keep">Người mua, bán khác đang là máy, người chơi thật chưa thấy tin của nhau. Thẻ bạn đăng nằm đầu danh sách, 0h mỗi ngày mới xét có người mua.</p>${sw}</div>${filters(true)}<div class="grid" id="list">${V.marketList()}</div>`;
     const lots = st.market.filter(m => m.mat && !m.mine).sort((a, b) => a.r - b.r || a.price / a.n - b.price / b.n);
     return `<div class="row end tool"><p>Cửa hàng hệ thống chỉ bán D và C, có hạn mức mỗi ngày. Bậc A trở lên chỉ có từ phân rã thẻ và người chơi khác. D và C ghép lên được tới B ở Kho, mục Nguyên liệu.</p>${sw}</div>
 <div class="panel mt"><h3>Cửa hàng hệ thống</h3><table class="mats">${st.cfg.shop.map((s, r) => { const left = Core.shopLeft(st, r); return `<tr class="${+U.sr === r ? 'hl' : ''}"><td>${matTag(r)}<td class="n num">${s.price} Coin/cái<td class="n dim num">còn ${left}/${s.limit}<td class="n num"><button data-a="shop" data-v="${r}|1" ${left < 1 || st.coin < s.price ? 'disabled' : ''}>+1</button> <button data-a="shop" data-v="${r}|5" ${left < 5 || st.coin < s.price * 5 ? 'disabled' : ''}>+5</button></tr>`; }).join('')}</table></div>
@@ -256,7 +287,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
   },
   marketList() {
     const so = { price: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, new: (a, b) => b.lid - a.lid }[F.sort];
-    return st.market.filter(m => m.pid && match(m)).sort((a, b) => (b.mine || 0) - (a.mine || 0) || so(a, b)).map(m => m.mine ? `<div class="lot mine">${card(m, '', '', 'Của bạn')}<button data-a="unlist" data-v="${m.lid}">Hủy bán ${COIN}${m.price}</button><div class="dim">Chờ người mua lúc 0h</div></div>` : `<div class="lot">${card(m)}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${m.seller}</div></div>`).join('') || none();
+    return st.market.filter(m => m.pid && match(m)).sort((a, b) => (b.mine || 0) - (a.mine || 0) || so(a, b)).map(m => m.mine ? `<div class="lot mine">${card(m, '', '', 'Của bạn')}<button data-a="unlist" data-v="${m.lid}" aria-label="Hủy bán ${esc(player(m.pid).name)} giá ${m.price} Coin">Hủy ${COIN}${m.price}</button><div class="dim">Đang rao bán</div></div>` : `<div class="lot">${card(m)}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${m.seller}</div></div>`).join('') || none();
   },
   m_sell() {
     const sw = seg('sk', [['card', 'Thẻ'], ['mat', 'Nguyên liệu']]);
@@ -271,7 +302,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
     if (!c) return `<div class="row end tool"><p>Chọn thẻ rảnh để rao bán.</p>${sw}</div><p class="mt">Chưa có thẻ nào bán được. Thẻ đang trong đội hình hoặc bị khóa không bán được.</p>`;
     U.sel = c.id;
     const a = Core.avgPrice(st, c.pid, c.r), pr = +U.sp || (a && !c.u ? a.v : Math.round(st.cfg.fair[c.r] * (1 + c.u * .5)));
-    return `<div class="row end tool"><p>0h mỗi ngày xét có người mua: giá càng thấp hơn giá thị trường càng dễ bán. Không ai mua thì thẻ tự về kho, không mất phí.</p>${sw}</div>
+    return `<div class="row end tool"><p class="keep">0h mỗi ngày xét có người mua: giá càng thấp hơn giá thị trường càng dễ bán. Không ai mua thì thẻ tự về kho, không mất phí.</p>${sw}</div>
 <div class="two"><div>${card(c)}</div><form data-form="sell" class="panel sell"><h3>${esc(player(c.pid).name)} ${rankTag(c)}, OVR ${Core.ovr(c)}</h3><label>Giá bán (Coin)<input id="s-p" type="number" min="1" step="1" value="${pr}" required></label>
 <div class="dim">${a ? `Giá trung bình thẻ +0 ${a.own ? 'của người này' : 'cùng hạng'}: ${a.v} Coin (${a.n} giao dịch).` : 'Chưa có giao dịch nào để tham khảo giá.'} Quick Sell: ${st.cfg.quickSell[c.r]} Coin.</div>
 <div id="s-sum" class="ssum">${sellSum(1, pr)}</div><button class="pri">Xác nhận đăng bán</button></form></div>
@@ -395,18 +426,23 @@ function sellSum(n, p) {
   const tot = n * p, got = Core.net(st, tot);
   return `<div><span>${n} × ${p}</span><b class="num">${tot} Coin</b></div><div><span>Phí chợ ${st.cfg.fee}%</span><b class="num bad">−${tot - got}</b></div><div class="tot"><span>Thực nhận nếu bán hết</span><b class="num ok">${got} Coin</b></div>`;
 }
+let shown;
 function render() {
   if (CLOUD && !AC.ready) return gate();
   document.documentElement.classList.remove('out', 'door');
   save();
   const k = $('#main').contains(document.activeElement) || $('#nav').contains(document.activeElement) ? keyOf(document.activeElement) : '';
-  $('#coin').innerHTML = `${COIN}<span class="num" aria-label="${st.coin} Coin">${st.coin.toLocaleString('vi-VN')}</span>`;
+  roll($('#coin'), st.coin);
   $('#day').innerHTML = `${vn(st.date)}<br>${Core.today(st)[0]?.tour || 'Ngày chơi thứ ' + (st.day + 1)}`;
   $('#cog').hidden = !admin; $('#cog').className = tab === 'admin' ? 'on' : ''; $('#me').className = tab === 'me' ? 'on' : '';
   $('#snd').className = BGM.on ? '' : 'off'; $('#snd').title = BGM.on ? 'Tắt nhạc nền' : 'Bật nhạc nền'; $('#snd').setAttribute('aria-label', $('#snd').title);
   const todo = { pack: packCount(), pve: pveCount() };
   $('#nav').innerHTML = Object.entries(TABS).map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''} data-a="tab" data-v="${k}">${IC[k]}<span>${n}</span>${todo[k] ? `<b>${todo[k]}</b>` : ''}</button>`).join('');
-  $('#main').innerHTML = V[tab](); watch();
+  $('#main').innerHTML = V[tab](); watch(); slides();
+  if (shown !== tab) { // đổi trang: nội dung trượt vào từ phía vừa bấm
+    const o = Object.keys(TABS), m = $('#main'); m.style.setProperty('--dir', o.indexOf(tab) < o.indexOf(shown) ? -1 : 1);
+    m.classList.remove('in'); void m.offsetWidth; m.classList.add('in'); shown = tab;
+  }
   if (tab === 'pack') { packPace(); prep(); }
   if (k) focus($(k));
 }
@@ -531,13 +567,13 @@ const A = {
   heroes: heroModal,
   hero: (v, el) => {
     const [id, h] = v.split(/\|(?=[^|]+$)/), a = st.pred[id].heroes, i = a.indexOf(h);
-    if (i >= 0) a.splice(i, 1); else if (a.length >= st.cfg.maxHeroes) return toast(`Tối đa ${st.cfg.maxHeroes} tướng`); else a.push(h);
+    if (i >= 0) a.splice(i, 1); else if (a.length >= st.cfg.maxHeroes) return toast(`Tối đa ${st.cfg.maxHeroes} tướng`, 1); else a.push(h);
     el.classList.toggle('on'); $('#hc').textContent = `${a.length}/${st.cfg.maxHeroes} tướng`; later(id);
   },
   claim: async k => { const n = await act('claim', k); render(); toast(`+${n} Coin từ nhiệm vụ`); },
   sendteam: async i => { const n = await act('send', +i); render(); toast(`Đội hình thắng, +${n} Coin`); },
   round: i => { sq = { i: +i, ids: Core.suggest(st, Core.daily(st).rounds[i]).map(c => c.id) }; roundModal(); },
-  rndpick: v => { const i = sq.ids.indexOf(+v), n = Core.daily(st).rounds[sq.i].n; if (i >= 0) sq.ids.splice(i, 1); else if (sq.ids.length < n) sq.ids.push(+v); else return toast(`Vòng này chỉ cần ${n} người, bỏ bớt một người trước`); const y = $('#modal').scrollTop; roundModal(); $('#modal').scrollTop = y; },
+  rndpick: v => { const i = sq.ids.indexOf(+v), n = Core.daily(st).rounds[sq.i].n; if (i >= 0) sq.ids.splice(i, 1); else if (sq.ids.length < n) sq.ids.push(+v); else return toast(`Vòng này chỉ cần ${n} người, bỏ bớt một người trước`, 1); const y = $('#modal').scrollTop; roundModal(); $('#modal').scrollTop = y; },
   rndgo: async () => { const n = await act('send', sq.i, sq.ids); close(); render(); toast(`Thắng vòng ${sq.i + 1}, +${n} Coin`); },
   arfill: async v => { const t = Core.clone(st); Core.fillArena(t, v); await act('arteams', v, Core.arena(t)[v]); render(); toast(Core.arenaMiss(st, v).length ? 'Kho chưa đủ thẻ cho ba đội' : 'Đã xếp ba đội mạnh nhất'); },
   arcopy: async () => { await act('arteams', 'def', Core.arena(st).atk); render(); toast('Đội phòng thủ giống đội tấn công'); },
@@ -564,12 +600,12 @@ const A = {
   savefile: () => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(st)], { type: 'application/json' })), download: `atg-esports-card-${st.date}.json` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5e3); toast('Đã xuất file tiến trình'); },
   loadfile: () => { const f = Object.assign(document.createElement('input'), { type: 'file', accept: '.json,application/json' }); f.onchange = async () => {
     try { const raw = await f.files[0].text(), s = JSON.parse(raw); if (!Array.isArray(s.cards) || !s.squad || !(s.v >= 2)) throw 0; incoming = raw; modal(`<h2>Dùng file tiến trình này?</h2><p>File có ${s.cards.length} thẻ và ${(+s.coin || 0).toLocaleString('vi-VN')} Coin. Tiến trình đang có trên máy này (${st.cards.length} thẻ, ${st.coin.toLocaleString('vi-VN')} Coin) sẽ bị thay.</p><div class="row mt"><button class="pri" data-a="loadgo">Dùng file này</button><button data-a="close">Giữ nguyên</button></div>`); }
-    catch { toast('File này không phải tiến trình của game'); } }; f.click(); },
+    catch { toast('File này không phải tiến trình của game', 1); } }; f.click(); },
   loadgo: () => { const old = st; try { st = load(incoming); if (!admin) st.cfg = Core.clone(Core.CFG0); tab = 'squad'; FULL.clear(); close(); render(); newDay(); toast('Đã nhập tiến trình'); } catch (e) { st = old; render(); toast('File bị lỗi, đã giữ tiến trình cũ'); } },
   reset: () => modal('<h2>Chơi lại từ đầu?</h2><p>Toàn bộ thẻ, Coin, nguyên liệu sẽ mất.</p><div class="row mt"><button class="pri" data-a="reset2">Chơi lại</button><button data-a="close">Giữ nguyên</button></div>'),
   reset2: () => { st = Core.newGame(); tab = 'squad'; close(); render(); },
 };
-const run = async f => { try { sync(); await f(); } catch (e) { if (e.quiet) return; if (!e.rule) console.error(e); toast(e.message); } };
+const run = async f => { try { sync(); await f(); } catch (e) { if (e.quiet) return; if (!e.rule) console.error(e); toast(e.message, 1); } };
 addEventListener('click', e => { if (e.target.id === 'modal') return A.close(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   if (b.dataset.sure && !b.classList.contains('arm')) { // hành động không lấy lại được: chạm lần đầu chỉ hỏi
     const h = b.innerHTML; b.classList.add('arm'); b.textContent = b.dataset.sure;
@@ -693,7 +729,7 @@ Object.assign(A, {
 });
 if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
 $('#cog').innerHTML = IC.cog; $('#me').innerHTML = IC.me; $('#snd').innerHTML = IC.snd;
-if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', denied: 'Bạn chưa đồng ý bên ATG Tools' }[q] || 'Đăng nhập chưa thành công, thử lại nhé'); } render(); }
+if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', denied: 'Bạn chưa đồng ý bên ATG Tools' }[q] || 'Đăng nhập chưa thành công, thử lại nhé', q !== 'ok'); } render(); }
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
