@@ -152,10 +152,10 @@ const pveCount = () => { const q = Core.daily(st); return arenaLeft() + q.rounds
 const packCount = () => Object.values(st.packs).reduce((a, b) => a + b, 0);
 // Thẻ trong kho (trừ thẻ đang rao), hạng cao trước. Thẻ nào cũng có chỉ số phụ riêng nên không gom chồng
 const stock = () => st.cards.filter(c => !Core.listed(st, c)).sort((a, b) => b.r - a.r || Core.ovr(b) - Core.ovr(a));
-// Người chưa có thẻ nào trong kho; chọn hạng thì là người chưa có thẻ hạng đó. Bỏ Legends ngừng phát hành
+// Người chưa có thẻ nào trong kho; chọn hạng thì là người chưa có thẻ hạng đó
 const lacking = r => {
   const own = new Set(st.cards.flatMap(c => [c.pid, c.pid + '|' + c.r]));
-  return [...DATA.players, ...DATA.past.filter(p => isOpen(p.ss)), ...DATA.vips, ...DATA.legends.filter(p => !p.off)].map(p => { const R = p.vip || p.leg ? Core.VIP_R : +r; return { id: 0, pid: p.id, r: R, b: Core.vipBase(p) ?? Core.lo(R), u: 0 }; }).filter(c => !own.has(r === '' ? c.pid : c.pid + '|' + c.r));
+  return [...DATA.players, ...DATA.past.filter(p => isOpen(p.ss)), ...DATA.vips, ...DATA.legends].map(p => { const R = p.vip || p.leg ? Core.VIP_R : +r; return { id: 0, pid: p.id, r: R, b: Core.vipBase(p) ?? Core.lo(R), u: 0 }; }).filter(c => !own.has(r === '' ? c.pid : c.pid + '|' + c.r));
 };
 const cardOf = id => st.cards.find(c => c.id === +id);
 const sellable = () => stock().filter(c => Core.free(st, c) && !Core.isVip(c));
@@ -203,7 +203,7 @@ const V = {
       const own = st.packs[n] || 0, sel = n === 'Position' ? LV : n === 'Region' ? openSea() : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
       return `<div class="panel pk${P.vip ? ' top' : ''}" style="--g:${GLOW[n]}"><button class="pkart" data-a="odds" data-v="${n}" aria-label="Xem tỷ lệ ${n} Pack">${pack3d(n)}</button><div class="pki"><div class="pkh"><h3>${n} Pack</h3><button data-a="odds" data-v="${n}" aria-label="Tỷ lệ ${n} Pack">Tỷ lệ</button><div class="dim">${PK[n]}</div>${P.vip === 2 ? `<div class="rnd2"><b>${legNames(0)}</b><span class="dim">Đợt sau, tháng ${Core.legendRound(st, 1).month}: ${legNames(1)}</span></div>` : ''}</div>${sel ? `<select id="ch-${n}" data-ch="${n}" aria-label="${n === 'Region' ? 'Chọn khu vực' : 'Chọn vị trí'}">${opts(sel, choice[n])}</select>` : ''}
 <div><div class="odds">${P.odds.map((o, i) => o ? `<i class="r${i}" style="width:${o}%"></i>` : '').join('')}</div><div class="ol num mt" style="margin-top:6px">${P.odds.map((o, i) => o ? `<span><i class="rd r${i}" style="margin-right:5px"></i>${RANKS[i]} ${pct(o)}</span>` : '').join('')}</div></div>
-<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? Core.legendRound(st).ids : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
+<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? Core.legendRound(st).ids.slice(0, 3) : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
     };
     return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
   },
@@ -377,7 +377,7 @@ ${A.log.length ? `<div class="panel mt"><h3>Lịch sử đấu</h3>${A.log.map(p
     };
     return `<div class="row end mt"><h3>Đã sưu tập ${base}/${list.length * 8} thẻ</h3>${Object.keys(openSea()).length > 1 ? seg('al', Object.entries(openSea()).map(([k, n]) => [k, k === NOW ? 'AOG' : k === 'RPL' || k === 'GCS' ? k : n])) : ''}</div><p>Bán, phân rã hay tiến hóa thẻ không làm mất tiến độ. Đủ 5 tuyển thủ và Coach một CLB nhận ${st.cfg.achClub} Pack, đủ ${clubs.length} người một vị trí nhận ${st.cfg.achLane} Pack. Người dự bị nằm hàng dưới, không bắt buộc.</p>
 <div class="alb"><div class="club top"><div>CLB</div>${SLOTS.map(l => `<div>${LV[l]}${st.ach[l + sfx] ? ' <span class="ok">✓</span>' : ''}</div>`).join('')}</div>${clubs.map(c => [c, DATA.clubs[c]]).map(([c, k]) => `<div class="club"><div class="cn1">${logo(c, '')}<span><b>${k.name}${DATA.champ[ss] === c ? ' <span class="cup">Vô địch</span>' : ''}</b><small>${list.filter(p => p.club === c && !p.sub && p.id in st.album).length}/6${st.ach[k.name + sfx] ? ' <span class="ok">đã nhận thưởng</span>' : ''}</small></span></div>${SLOTS.map(l => cell(k, list.find(p => p.club === c && p.lane === l && !p.sub))).join('')}${list.filter(p => p.club === c && p.sub).map(p => cell(k, p, 'sub')).join('')}</div>`).join('')}</div>
-${ss !== NOW ? '' : set('Legends', `Mỗi tháng Legend Pack mở một đợt, lỡ đợt thì chờ mở lại. Đang mở: ${legNames(0)}. Tháng ${Core.legendRound(st, 1).month}: ${legNames(1)}.`, DATA.legends.filter(p => !p.off || has(p))) + set('Nhà vô địch AIC 2026', `Tenacity thắng ANK Gaming 4-0 ở chung kết. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Champion Pack.`, DATA.vips)}`;
+${ss !== NOW ? '' : set('Legends', `Mỗi tháng Legend Pack mở một đợt, lỡ đợt thì chờ mở lại. Đang mở: ${legNames(0)}. Tháng ${Core.legendRound(st, 1).month}: ${legNames(1)}.`, DATA.legends) + set('Nhà vô địch AIC 2026', `Tenacity thắng ANK Gaming 4-0 ở chung kết. Mở ra ở hạng ${RANKS[Core.VIP_R]}, chỉ có trong Champion Pack.`, DATA.vips)}`;
   },
   admin() {
     const inp = (path, v) => `<input id="c-${path.replace(/\W/g, '-')}" type="number" min="0" step="any" data-cfg="${path}" value="${v}" aria-label="${path}">`;

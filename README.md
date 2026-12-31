@@ -36,7 +36,7 @@
 - Đội hình lấy 5 người đá chính theo bảng LINE UP trên live Garena, đối chiếu mục Participants. Chỉ số tính từ tướng và tỷ lệ thắng của chính mùa đó, so với các đội cùng mùa.
 - Hiện mở AOG Đông 2026, RPL và GCS. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, thêm `'S26'`; Region Pack, chợ, album, bộ lọc tự bật theo.
 - Khi mở, mùa cũ được chia đều cùng AOG, RPL, GCS ở các Pack có `regions`, chọn được ở Region Pack và có trên chợ. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
-- Legends (`LEG`, `LEG_ON`, `LEG_TTL` trong `build.py`): đang phát hành 7 người, mỗi tháng Legend Pack chỉ ra một đợt theo `CFG0.legend`: ADC, XB và Elly, BirdLB và Maris, Erez (Greatest Of All Time) và Difoxn (Player Of Decade), hết vòng thì mở lại từ đầu. 11 Legends cũ đánh dấu `off`: không ra nữa, ai đã có thì giữ. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), người có danh hiệu riêng luôn 95; lên S+ trở đi phải tiến hóa.
+- Legends (`LEG`, `LEG_TTL` trong `build.py`): 18 người, mỗi tháng Legend Pack chỉ ra một đợt theo `CFG0.legend`: SGP 2023, Team Flash 2019, V Gaming 2022, rồi Erez (Greatest Of All Time) và Difoxn (Player Of Decade), hết vòng thì mở lại từ đầu. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), người có danh hiệu riêng luôn 95; lên S+ trở đi phải tiến hóa.
 - Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
 ## Nguồn ảnh tuyển thủ

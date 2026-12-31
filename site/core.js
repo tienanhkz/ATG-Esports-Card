@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 15, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 16, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -27,7 +27,7 @@ const CFG0 = {
     Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
-  legend: { from: '2027-01', rounds: [['LEG-adc', 'LEG-xb', 'LEG-elly'], ['LEG-birdlb', 'LEG-maris'], ['LEG-erez', 'LEG-difoxn']] }, // mỗi tháng một đợt Legends kể từ tháng `from`, hết vòng thì mở lại (rerun) từ đợt đầu
+  legend: { from: '2027-01', rounds: [['LEG-jiro', 'LEG-bang', 'LEG-fish', 'LEG-red', 'LEG-khoa'], ['LEG-gau', 'LEG-xb', 'LEG-adc', 'LEG-elly', 'LEG-datkoiii', 'LEG-proe'], ['LEG-birdlb', 'LEG-maris', 'LEG-quanghai', 'LEG-hoangtd', 'LEG-han'], ['LEG-erez', 'LEG-difoxn']] }, // mỗi tháng một đợt Legends kể từ tháng `from`, hết vòng thì mở lại (rerun) từ đợt đầu
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
