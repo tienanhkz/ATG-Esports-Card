@@ -1,6 +1,6 @@
 // Trò chơi chạy ở đây: trình duyệt chỉ gửi tên lệnh và tham số, máy chủ tự kiểm, tự quay số, tự giữ ngày giờ rồi trả tiến trình mới về
 import '../../site/data.js'; import '../../site/core.js'; import '../../site/act.js';
-import { Bad, google, json, me, now, post, view, who } from '../_lib/auth.js';
+import { Bad, json, me, now, post, who } from '../_lib/auth.js';
 import { live } from '../_lib/live.js';
 const buf = new Uint32Array(256); let bi = 256;
 Core.setRandom(() => { if (bi > 255) { crypto.getRandomValues(buf); bi = 0; } return buf[bi++] / 4294967296; });
@@ -24,11 +24,11 @@ async function turn(env, uid, f) {
   throw new Bad('Máy chủ đang bận, thử lại', 409);
 }
 export async function onRequestGet({ request, env }) {
-  const u = await who(request, env); if (!u?.uname) return json({ google: google(env), user: view(u) });
-  return json({ google: google(env), user: view(u), now: Date.now(), ...await turn(env, u.id, () => null) });
+  const u = await who(request, env); if (!u) return json({ user: null });
+  return json({ user: { name: u.name }, now: Date.now(), ...await turn(env, u.id, () => null) });
 }
 export const onRequestPost = post(async (b, request, env) => {
-  const u = await me(request, env); if (!u.uname) throw new Bad('Đặt tên đăng nhập trước đã', 401);
+  const u = await me(request, env);
   const act = Object.hasOwn(Acts, b.a) ? Acts[b.a] : null; if (!act || !Array.isArray(b.v)) throw new Bad('Yêu cầu không hợp lệ');
   if (act.live && !await live()) throw new Bad('Chưa tải được lịch đấu, thử lại sau');
   let gift = null; if (b.a === 'redeem') gift = await env.DB.prepare('SELECT coin, pack FROM codes WHERE code = ? AND off = 0').bind(String(b.v[0]).trim().toUpperCase().slice(0, 40)).first();

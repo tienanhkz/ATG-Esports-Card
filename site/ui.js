@@ -589,7 +589,6 @@ addEventListener('storage', e => { if (e.key === KEY && sync()) { if (!$('#op'))
 addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.dataset.form;
   run(async () => {
-    if (FORMS[f]) return FORMS[f](e.target.elements);
     if (f === 'code') { const r = await act('redeem', $('#code').value); render(); toast('Nhận ' + r); return; }
     if (f === 'foe') { const at = +$('#foe').value; Core.quote(st, at); U.af = at; render(); return; }
     if (f === 'name') { await act('name', $('#name').value); render(); toast('Đã lưu tên'); return; }
@@ -629,7 +628,7 @@ function loadLive() {
 }
 A.reload = loadLive;
 // Tài khoản và máy chủ. Bản chính thức: trình duyệt chỉ gửi lệnh (act.js), máy chủ tính rồi trả tiến trình mới về để vẽ
-const AC = { ready: false, user: null, google: false, view: '', mode: 'login', seen: 0, skew: 0 }, nowDate = () => Core.vnDate(Date.now() + AC.skew);
+const AC = { ready: false, user: null, view: '', seen: 0, skew: 0 }, nowDate = () => Core.vnDate(Date.now() + AC.skew);
 const quiet = () => Object.assign(new Error('Đang xử lý'), { quiet: 1 });
 async function ask(url, body) {
   let r, j; try { r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); j = await r.json(); } catch { throw new Error('Mất kết nối máy chủ, kiểm tra mạng rồi thử lại'); }
@@ -660,42 +659,27 @@ async function refresh() {
   if (flying) return; let j;
   try { j = await ask('/api/play'); } catch (e) { if (AC.ready) return; AC.view = ''; return gate(e.message); }
   if (flying) return; // vừa có lệnh gửi đi: lấy kết quả của lệnh đó
-  AC.asked = 1; AC.google = j.google; AC.user = j.user; AC.ready = !!j.st; if (j.st) { AC.view = ''; take(j); } render();
+  AC.asked = 1; AC.user = j.user; AC.ready = !!j.st; if (j.st) { AC.view = ''; take(j); } render();
 }
-const G = t => AC.google ? `<a class="btn" href="/api/auth/google">${t}</a>` : '', T = t => `<a class="btn" href="/api/auth/atg">${t}</a>`;
-const field = (id, label, more) => `<label for="${id}">${label}<input id="${id}" name="${id}" required ${more}></label>`;
-const F_NAME = 'autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_.]+" title="Chữ không dấu, số, dấu chấm, gạch dưới"', F_NEW = 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', F_OLD = 'type="password" autocomplete="current-password" maxlength="72"';
-// Màn trước khi vào game. Chỉ vẽ lại khi đổi màn, để không mất chữ đang gõ
+// Màn trước khi vào game: chỉ có một cách, tài khoản ATG Tools
 function gate(err) {
   document.documentElement.classList.add('out');
-  const v = err ? 'err' : !AC.asked ? 'load' : AC.user ? 'setup' : AC.mode; if (v === AC.view) return; AC.view = v;
+  const v = err ? 'err' : AC.asked ? 'login' : 'load'; if (v === AC.view) return; AC.view = v;
   document.documentElement.classList.toggle('door', v !== 'load'); // ảnh nền chỉ tải khi thật sự phải đăng nhập
   $('#main').innerHTML = v === 'load' ? '<p class="gate">Đang tải...</p>' : v === 'err' ? `<div class="panel gate"><h2>Chưa vào được game</h2><p>${esc(err)}</p><button class="pri" data-a="retry">Thử lại</button></div>`
-    : v === 'setup' ? `<form class="panel gate" data-form="setup"><h2>Đặt tên đăng nhập</h2><p>Chỉ cần làm một lần. Lần sau vào bằng ATG Tools, Google hoặc tên và mật khẩu này đều được. Đã có tài khoản game từ trước thì bấm Dùng tài khoản khác, đăng nhập rồi liên kết trong Trang cá nhân.</p>${field('user', 'Tên đăng nhập', F_NAME)}${field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW)}${field('again', 'Nhập lại mật khẩu', F_NEW)}<button class="pri">Vào chơi</button><button type="button" data-a="logout">Dùng tài khoản khác</button></form>`
-    : `<form class="panel gate" data-form="${v}"><h2>${v === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập'}</h2>${field('user', 'Tên đăng nhập', F_NAME)}${v === 'reg' ? field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW) + field('again', 'Nhập lại mật khẩu', F_NEW) : field('pass', 'Mật khẩu', F_OLD)}<button class="pri">${v === 'reg' ? 'Tạo tài khoản và chơi' : 'Đăng nhập'}</button>${T('Tiếp tục bằng ATG Tools')}${G('Tiếp tục bằng Google')}<button type="button" class="txt" data-a="mode" data-v="${v === 'reg' ? 'login' : 'reg'}">${v === 'reg' ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo mới'}</button><p class="dim">${v === 'reg' ? 'Nhớ kỹ mật khẩu. Muốn lấy lại được khi quên, hãy liên kết ATG Tools hoặc Google trong Trang cá nhân.' : 'Quên mật khẩu: vào bằng ATG Tools hoặc Google đã liên kết rồi đặt mật khẩu mới.'} <a href="privacy.html">Quyền riêng tư</a></p></form>`;
+    : '<div class="panel gate"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì bấm nút dưới, tạo miễn phí bằng Google.</p><a class="btn pri" href="/api/auth/atg">Đăng nhập bằng ATG Tools</a><p class="dim"><a href="privacy.html">Quyền riêng tư</a></p></div>';
 }
-const twice = e => { if (e.pass.value !== e.again.value) throw Object.assign(new Error('Hai lần nhập mật khẩu chưa giống nhau'), { rule: 1 }); return e.pass.value; };
-const once = async (url, body) => { if (flying) throw quiet(); flying = true; document.documentElement.classList.add('wait'); try { return await ask(url, body); } finally { flying = false; document.documentElement.classList.remove('wait'); } };
-const enter = async () => { tab = 'squad'; AC.view = ''; await refresh(); scrollTo(0, 0); };
-const FORMS = {
-  login: async e => { await once('/api/auth/login', { username: e.user.value, password: e.pass.value }); await enter(); },
-  reg: async e => { await once('/api/auth/register', { username: e.user.value, password: twice(e) }); await enter(); },
-  setup: async e => { await once('/api/auth/account', { do: 'setup', username: e.user.value, password: twice(e) }); await enter(); },
-  pass: async e => { await once('/api/auth/account', { do: 'password', old: e.old?.value, password: twice(e) }); close(); await refresh(); toast('Đã đổi mật khẩu, các máy khác đã bị đăng xuất'); },
-  del: async e => { await once('/api/auth/account', { do: 'delete', old: e.old?.value }); location.replace('./'); },
-};
-const oldPass = () => AC.user.haspass && !AC.user.g ? field('old', 'Mật khẩu hiện tại', F_OLD) : '';
-const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>${AC.user.linked || AC.user.atg ? `Đã liên kết ${[AC.user.atg && 'ATG Tools', AC.user.linked && 'Google'].filter(Boolean).join(' và ')}. Quên mật khẩu thì vào bằng đó rồi đặt lại.` : 'Chưa liên kết ATG Tools hay Google. Quên mật khẩu là không lấy lại được tài khoản, nên liên kết ngay.'}</p><div class="row mt">${AC.user.atg ? '' : T('Liên kết ATG Tools')}${AC.user.linked ? '' : G('Liên kết Google')}<button data-a="passwd">${AC.user.haspass ? 'Đổi' : 'Đặt'} mật khẩu</button><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
+const send = async (url, method) => { let r; try { r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: '{}' }); } catch {} if (!r?.ok) throw Object.assign(new Error('Chưa làm được, kiểm tra mạng rồi thử lại'), { rule: 1 }); location.replace('./'); };
+const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
 Object.assign(A, {
   retry: () => { AC.view = ''; return refresh(); },
-  mode: v => { AC.mode = v; gate(); $('#user').focus(); },
-  passwd: () => modal(`<form class="gate" data-form="pass"><h2>Đổi mật khẩu</h2>${oldPass()}${field('pass', 'Mật khẩu mới, ít nhất 8 ký tự', F_NEW)}${field('again', 'Nhập lại mật khẩu mới', F_NEW)}<button class="pri">Đổi mật khẩu</button></form>`),
-  delacc: () => modal(`<form class="gate" data-form="del"><h2>Xóa tài khoản?</h2><p>Toàn bộ thẻ, Coin và tài khoản bị xóa hẳn, không lấy lại được.</p>${oldPass()}<button class="pri">Xóa vĩnh viễn</button><button type="button" data-a="close">Giữ lại</button></form>`),
-  logout: async () => { await once('/api/auth/logout', {}); location.replace('./'); },
+  delacc: () => modal('<h2>Xóa tài khoản game?</h2><p>Toàn bộ thẻ và Coin bị xóa hẳn, không lấy lại được. Tài khoản ATG Tools vẫn còn.</p><div class="row mt"><button data-a="delgo" data-sure="Bấm lần nữa để xóa hẳn">Xóa vĩnh viễn</button><button class="pri" data-a="close">Giữ lại</button></div>'),
+  delgo: () => send('/api/auth/account', 'DELETE'),
+  logout: () => send('/api/auth/logout', 'POST'),
 });
 if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
 $('#cog').innerHTML = IC.cog; $('#me').innerHTML = IC.me; $('#snd').innerHTML = IC.snd;
-if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', linked: 'Đã liên kết tài khoản', used: 'Tài khoản này đã liên kết với một tài khoản game khác', has: 'Tài khoản game này đã liên kết từ trước', denied: 'Bạn chưa đồng ý bên ATG Tools', failatg: 'Vào bằng ATG Tools chưa thành công, thử lại nhé', off: 'Đăng nhập Google chưa mở' }[q] || 'Vào bằng Google chưa thành công, thử lại nhé'); } render(); }
+if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', denied: 'Bạn chưa đồng ý bên ATG Tools' }[q] || 'Đăng nhập chưa thành công, thử lại nhé'); } render(); }
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
