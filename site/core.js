@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 19, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 20, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -459,7 +459,7 @@ function unlist(st, lid) {
   if (m.mat) st.mat[m.r] += m.n;
   close(st, m, 'cancel');
 }
-const net = (st, price) => price - Math.ceil(price * st.cfg.fee / 100);
+const net = (st, price) => price - Math.floor(price * st.cfg.fee / 100); // phí làm tròn xuống (Tùng, 31/12/2026): dưới 20 Coin không mất phí
 function avgPrice(st, pid, r) {
   const cs = st.history.filter(x => x.pid && x.r === r && !x.u);
   let h = cs.filter(x => x.pid === pid), own = h.length > 0;
