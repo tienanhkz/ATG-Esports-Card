@@ -178,7 +178,7 @@ const match = x => { const p = player(x.pid); return (!F.q || bare(p.name).inclu
 const MK = { list: [], hist: [], at: 0 }, AR = { rank: null, total: 0, top: [], foes: [], at: 0 };
 async function pull(o, url, show) { // đang tải thì thôi, lỗi mạng thì giữ dữ liệu cũ
   if (!CLOUD || !AC.ready || o.busy) return; o.busy = 1;
-  try { const j = await ask(url); Object.assign(o, j, { at: Date.now() }); } catch (e) { o.at ||= Date.now(); if (!e.rule) toast(e.message, 1); } finally { o.busy = 0; }
+  try { Object.assign(o, await ask(url)); } catch (e) { toast(e.message, 1); } finally { o.busy = 0; o.at = Date.now(); } // lỗi cũng tính là vừa tải, nếu không thì vẽ lại sẽ gọi tiếp không dừng
   show();
 }
 // Thẻ hiếm chưa tới giờ mua: chữ báo giờ mở bán
@@ -186,7 +186,9 @@ const soon = m => m.opens * 1000 > Date.now() + AC.skew ? 'Mở bán ' + new Dat
 const inArena = () => tab === 'pve' && U.pv === 'arena', idle = () => $('#modal').hidden && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName);
 const loadMarket = () => pull(MK, '/api/market', () => { if (tab === 'market' && idle()) render(); });
 const loadArena = at => pull(AR, '/api/arena' + (at ? '?at=' + at : ''), () => { Core.arena(st).rank = AR.rank; if (inArena() && idle()) render(); });
-const fresh = () => { if (document.hidden) return; if (tab === 'market' && Date.now() - MK.at > 15e3) loadMarket(); if (inArena() && Date.now() - AR.at > 30e3) loadArena(U.af); };
+// Mỗi lượt gọi máy chủ đều tính vào hạn mức miễn phí 100.000 lượt/ngày: chỉ tự cập nhật khi đang xem và còn thao tác trong 2 phút qua
+let touched = Date.now(); for (const t of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(t, () => { touched = Date.now(); }, { passive: true });
+const fresh = () => { if (document.hidden || Date.now() - touched > 12e4) return; if (tab === 'market' && Date.now() - MK.at > 30e3) loadMarket(); if (inArena() && Date.now() - AR.at > 12e4) loadArena(U.af); };
 const arenaLeft = () => Core.arenaMiss(st).length || Core.arena(st).rank === 1 || AR.at && !AR.foes.length ? 0 : Core.arenaLeft(st), no = n => '#' + n.toLocaleString('vi-VN');
 const pveCount = () => { const q = Core.daily(st); return arenaLeft() + q.rounds.filter(r => Core.canSend(st, r)).length + Object.keys(st.cfg.quest).filter(k => q[k] && !q.paid[k]).length; }; // việc làm được ngay hôm nay
 const packCount = () => Object.values(st.packs).reduce((a, b) => a + b, 0);
@@ -582,7 +584,7 @@ const A = {
   hero: (v, el) => {
     const [id, h] = v.split(/\|(?=[^|]+$)/), a = st.pred[id].heroes, i = a.indexOf(h);
     if (i >= 0) a.splice(i, 1); else if (a.length >= st.cfg.maxHeroes) return toast(`Tối đa ${st.cfg.maxHeroes} tướng`, 1); else a.push(h);
-    el.classList.toggle('on'); $('#hc').textContent = `${a.length}/${st.cfg.maxHeroes} tướng`; later(id);
+    el.classList.toggle('on'); $('#hc').textContent = `${a.length}/${st.cfg.maxHeroes} tướng`; const p = st.pred[id]; later('pred' + id, () => act('pred', id, p.win, p.lose, p.heroes), () => { st.pred[id] = p; });
   },
   claim: async k => { const n = await act('claim', k); render(); toast(`+${n} Coin từ nhiệm vụ`); },
   sendteam: async i => { const n = await act('send', +i); render(); toast(`Đội hình thắng, +${n} Coin`); },
@@ -590,11 +592,11 @@ const A = {
   rndpick: v => { const i = sq.ids.indexOf(+v), n = Core.daily(st).rounds[sq.i].n; if (i >= 0) sq.ids.splice(i, 1); else if (sq.ids.length < n) sq.ids.push(+v); else return toast(`Vòng này chỉ cần ${n} người, bỏ bớt một người trước`, 1); const y = $('#modal').scrollTop; roundModal(); $('#modal').scrollTop = y; },
   rndgo: async () => { const n = await act('send', sq.i, sq.ids); close(); render(); toast(`Thắng vòng ${sq.i + 1}, +${n} Coin`); },
   arup: () => $('.atl').scrollIntoView({ block: 'start', behavior: 'smooth' }), // tới chỗ xếp ba đội
-  arcopy: async () => { await act('arteams', 'def', Core.arena(st).atk); render(); toast('Đội phòng thủ giống đội tấn công'); },
-  armove: async v => { const [s, n] = v.split('|'), T = [...Core.arena(st)[s]]; [T[+n], T[+n + 1]] = [T[+n + 1], T[+n]]; await act('arteams', s, T); render(); },
+  arcopy: () => { Core.copyArena(st); render(); seat('def'); toast('Đội phòng thủ giống đội tấn công'); },
+  armove: v => { const [s, n] = v.split('|'); Core.swapArena(st, s, +n, +n + 1); render(); seat(s); },
   arslot: v => { const [s, n, l] = v.split('|'), T = Core.arena(st)[s], at = c => T.findIndex(t => t[l] === c.id), cs = stock().filter(c => player(c.pid).lane === l);
     modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2></div>${cs.length ? `<div class="grid">${cells(cs, c => card(c, `data-a="arset" data-v="${s}|${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : ''))}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.</p>`}`); },
-  arset: async v => { const [s, n, id] = v.split('|'); await act('arset', s, +n, +id); close(); render(); },
+  arset: v => { const [s, n, id] = v.split('|'); Core.setArena(st, s, +n, +id); close(); render(); seat(s); },
   fight: async () => { // đấu đúng kèo đang hiện; kèo đã khác thì vẽ lại cho xem, chưa trừ lượt
     const at = +$('.ladder [aria-selected=true]').dataset.v, key = U.ak; if (nowDate() !== st.date) await newDay();
     try { await act('fight', at, key); } catch (e) { await loadArena(U.af); render(); throw e; }
@@ -669,7 +671,7 @@ function newDay() {
 }
 function loadLive() {
   LIVE_ERR.e = '';
-  fetch(CLOUD ? '/api/esports' : SRC + 'data/esports.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
+  fetch(CLOUD ? '/api/esports' : SRC + 'data/esports.json', CLOUD ? {} : { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
     Core.setLive(j); sync(); if (CLOUD) return AC.ready && render();
     const out = Core.settleAll(st), n = out.reduce((a, x) => a + x.o.total, 0);
     if (out.length) toast(`Có kết quả ${out.length} trận: nhận ${n} Coin từ dự đoán`);
@@ -681,7 +683,7 @@ A.reload = loadLive;
 const AC = { ready: false, user: null, view: '', seen: 0, skew: 0 }, nowDate = () => Core.vnDate(Date.now() + AC.skew);
 const quiet = () => Object.assign(new Error('Đang xử lý'), { quiet: 1 });
 async function ask(url, body) {
-  let r, j; try { r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) } : { cache: 'no-store' }); j = await r.json(); } catch { throw new Error('Mất kết nối máy chủ, kiểm tra mạng rồi thử lại'); }
+  let r, j; try { r = await fetch(url, body ? { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), keepalive: true } : { cache: 'no-store' }); if (r.status === 429) throw 0; j = await r.json(); } catch { if (r?.status === 429) throw Object.assign(new Error('Hôm nay game đã hết lượt truy cập, mở lại lúc 7h sáng. Thẻ và Coin vẫn còn nguyên'), { rule: 1 }); throw new Error('Mất kết nối máy chủ, kiểm tra mạng rồi thử lại'); }
   if (r.status === 401 && AC.ready) { AC.ready = false; AC.user = null; close(); render(); }
   if (!r.ok) throw Object.assign(new Error(j.error || 'Máy chủ đang lỗi, thử lại sau ít phút'), { rule: 1 });
   return j;
@@ -692,22 +694,26 @@ function take(j) {
   for (const x of (j.sold || []).slice(-3)) toast('Đã bán ' + x);
   if (j.won?.length) toast(`Có kết quả ${j.won.length} trận: nhận ${j.won.reduce((a, b) => a + b, 0)} Coin từ dự đoán`);
 }
-let flying = false, picked = null; // picked: dự đoán tướng vừa chạm, chưa gửi
+let flying = false, held = null; // held: thay đổi đã hiện trên màn, đợi ngừng bấm mới gửi một lần
 async function act(a, ...v) {
   if (!CLOUD) return Acts[a](st, ...v, null);
-  if (picked && a !== 'pred') await flush();
+  if (held) await flush();
   if (flying) throw quiet(); // bấm dồn: chỉ nhận lệnh đầu
   flying = true; document.documentElement.classList.add('wait');
-  try { const j = await ask('/api/play', { a, v }); take(j); if (/^ar/.test(a)) AR.at = 1; return j.res; } finally { flying = false; document.documentElement.classList.remove('wait'); }
+  try { const j = await ask('/api/play', { a, v }); take(j); held?.fix(); if (a === 'arteams' && !AR.rank) AR.at = 1; return j.res; } finally { flying = false; document.documentElement.classList.remove('wait'); }
 }
-// Chọn tướng: đổi hình ngay, gửi một lần sau khi ngừng chạm
-function later(id) { if (!CLOUD) return save(); clearTimeout(picked?.t); picked = { id, t: setTimeout(() => run(flush), 700) }; }
+// Chọn tướng, xếp đội đấu trường: đổi hình ngay, gửi một lần sau khi ngừng chạm. Lệnh khác, đổi trang hoặc rời tab thì gửi luôn
+async function later(key, send, fix, ms = 700) { // fix: đặt lại thay đổi vừa bấm trong lúc máy chủ đang trả lời lệnh trước
+  if (!CLOUD) return save(); if (held && held.key !== key) await flush();
+  clearTimeout(held?.t); held = { key, send, fix, t: setTimeout(() => run(flush), ms) };
+}
+const seat = set => { const T = Core.clone(Core.arena(st)[set]); run(() => later('ar' + set, () => act('arteams', set, T), () => { Core.arena(st)[set] = T; }, 3000)); };
 async function flush() {
-  if (!picked) return; const { id, t } = picked, p = st.pred[id]; clearTimeout(t); picked = null;
-  try { await act('pred', id, p.win, p.lose, p.heroes); } catch (e) { if (e.quiet) return later(id); await refresh(); throw e; }
+  if (!held) return; const { key, send, fix, t } = held; clearTimeout(t); held = null;
+  try { await send(); render(); } catch (e) { if (e.quiet) return later(key, send, fix); await refresh(); throw e; }
 }
 async function refresh() {
-  if (flying) return; let j;
+  if (flying) return; if (held) return run(flush); let j;
   try { j = await ask('/api/play'); } catch (e) { if (AC.ready) return; AC.view = ''; return gate(e.message); }
   if (flying) return; // vừa có lệnh gửi đi: lấy kết quả của lệnh đó
   AC.asked = 1; AC.user = j.user; AC.ready = !!j.st; const first = AC.view === 'login'; if (j.st) { AC.view = ''; take(j); } else { AC.view = AC.back ? '' : AC.view; } AC.back = 0; if (first && j.st) doorOpen(); else render();
@@ -755,7 +761,7 @@ if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q)
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
-document.addEventListener('visibilitychange', () => { if (CLOUD && AC.ready && !document.hidden && $('#modal').hidden && !$('#op') && Date.now() - AC.seen > 60e3) refresh(); }); // vừa chơi ở máy khác
+document.addEventListener('visibilitychange', () => { if (CLOUD && AC.ready && !document.hidden && $('#modal').hidden && !$('#op') && Date.now() - AC.seen > 18e4) refresh(); if (document.hidden && held) run(flush); }); // vừa chơi ở máy khác
 setInterval(() => { if (CLOUD && AC.ready && idle()) fresh(); }, 5e3); // chợ, đấu trường tự cập nhật khi đang xem
 // Để mở qua nửa đêm vẫn sang ngày mới
 setInterval(() => { if ((!CLOUD || AC.ready && !document.hidden) && nowDate() !== st.date) newDay(); }, 60e3);

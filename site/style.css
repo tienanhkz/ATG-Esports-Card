@@ -27,7 +27,7 @@ button.pri,button.on{background:var(--y);border-color:var(--y);color:var(--on)}
 button.pri{font-weight:700;border:0;clip-path:polygon(0 0,calc(100% - 10px) 0,100% 10px,100% 100%,10px 100%,0 calc(100% - 10px))}
 button.arm{background:#8e2433;border-color:#e4485f;color:#fff}
 button.card{transition:transform .18s}
-@media(hover:hover){button:hover:not(:disabled,.card){filter:brightness(1.15)}button.card:hover{transform:translateY(-5px)}}
+@media(hover:hover){button:hover:not(:disabled,.card){filter:brightness(1.15)}button.card:is(.vip,.leg):hover{transform:translateY(-5px)}}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
 button.pri:focus-visible{outline-color:var(--on);outline-offset:-5px}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;flex:none}

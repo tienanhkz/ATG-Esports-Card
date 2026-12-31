@@ -26,7 +26,7 @@
 - Nút chính luôn ở giữa hàng trên, nút phụ ở hàng dưới; lúc đang diễn thì đúng chỗ nút chính là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
 
 ## 3D ngoài màn mở thẻ (`site/tilt.js`, `site/tilt.css`)
-- Thẻ và túi Pack nghiêng theo chuột hoặc chỗ chạm; ảnh, nền, chữ trượt lệch nhau để ảnh nổi khỏi thẻ. Chỉ thẻ đang rê mới chạy. Hạng S trở lên, vô địch, Legends có thêm dải cầu vồng.
+- Chỉ thẻ nhà vô địch, Legends và túi Pack nghiêng theo chuột hoặc chỗ chạm, thẻ thường nằm yên (Tùng, 01/01/2027); ảnh, nền, chữ trượt lệch nhau để ảnh nổi khỏi thẻ. Chỉ thẻ đang rê mới chạy.
 - `pack3d()` là túi Pack có bề dày, dùng bóng chung `img/packs/_edge.webp`.
 - Chỉ dùng CSS, không cần WebGL. Máy vẽ chậm tự thêm class `slow3d` (thôi đung đưa, bỏ cầu vồng); máy bật giảm chuyển động thì không nghiêng.
 

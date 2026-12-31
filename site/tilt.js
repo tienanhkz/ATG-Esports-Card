@@ -1,4 +1,4 @@
-// Hiệu ứng 3D ngoài màn mở Pack: thẻ và túi Pack nghiêng theo con trỏ. Kiểu dáng ở tilt.css.
+// Hiệu ứng 3D ngoài màn mở Pack: thẻ nhà vô địch, Legends và túi Pack nghiêng theo con trỏ, thẻ thường nằm yên. Kiểu dáng ở tilt.css.
 // Mỗi lúc chỉ thẻ đang rê hoặc chạm mới chạy, nên lưới nhiều thẻ vẫn nhẹ. Máy bật giảm chuyển động thì không nghiêng.
 {
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (v, a) => Math.max(-a, Math.min(a, v));
@@ -28,7 +28,7 @@ function aim(e, ev) {
 }
 function rest() { const s = live.get(on); if (s) { s.X = s.Y = s.T = 0; raf ||= requestAnimationFrame(tick); } on = null; }
 function track(ev) {
-  const e = calm.matches || ev.pointerType === 'touch' && ev.type === 'pointerover' ? null : ev.target.closest?.('.card,.pk3');
+  const e = calm.matches || ev.pointerType === 'touch' && ev.type === 'pointerover' ? null : ev.target.closest?.('.card:is(.vip,.leg),.pk3');
   const ok = e && !e.closest('#op') && !e.disabled ? e : null;
   if (on && on !== ok) rest();
   if (ok) aim(on = ok, ev);

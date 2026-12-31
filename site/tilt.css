@@ -5,11 +5,11 @@
 .tilt .ph2{transform:translate(calc(var(--tx)*-1.8cqw),calc(var(--ty)*-1cqw))}
 .tilt :is(.nm,.vbd,.ov){transform:translate(calc(var(--tx)*1.1cqw),calc(var(--ty)*.7cqw))}
 .tilt :is(.pp,.who,.ph2,.nm,.vbd,.ov){will-change:transform}
-/* Vệt sáng và dải cầu vồng (S trở lên, vô địch, Legends) là lớp vẽ sẵn, chỉ dịch chỗ theo góc nghiêng nên nhẹ */
+/* Vệt sáng và dải cầu vồng là lớp vẽ sẵn, chỉ dịch chỗ theo góc nghiêng nên nhẹ */
 .gl{inset:1.8% 2.3%;overflow:hidden;pointer-events:none;opacity:var(--t);clip-path:polygon(10% 0,88% 0,100% 6.8%,100% 91%,88% 100%,10% 100%,0 91%,0 6%)}
 .gl::before,.gl::after{position:absolute;inset:-50%;will-change:transform;transform:translate(calc(var(--tx)*25%),calc(var(--ty)*25%))}
 .gl::before{content:"";background:radial-gradient(closest-side,#ffffff3d,#ffffff12 45%,transparent)}
-:is(.r4,.r5,.r6,.r7,.vip,.leg)>.gl::after{content:"";background:linear-gradient(115deg,transparent 30%,#ff5f8f2b 37%,#ffd75f30 42%,#6dffb02e 47%,#ffffff3d 50%,#5fc8ff30 53%,#b98cff30 58%,#ff5f8f24 63%,transparent 71%);mix-blend-mode:screen}
+.gl::after{content:"";background:linear-gradient(115deg,transparent 30%,#ff5f8f2b 37%,#ffd75f30 42%,#6dffb02e 47%,#ffffff3d 50%,#5fc8ff30 53%,#b98cff30 58%,#ff5f8f24 63%,transparent 71%);mix-blend-mode:screen}
 .tilt .foil{display:none}
 
 /* Túi Pack: mặt trước và ba lớp bóng _edge.webp phía sau làm bề dày; rê chuột thì có vệt sáng quét */

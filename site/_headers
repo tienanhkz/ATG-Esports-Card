@@ -1,0 +1,5 @@
+# Ảnh, phim, nhạc giữ ở máy người chơi 1 ngày; thay ảnh cùng tên thì người cũ thấy ảnh mới muộn nhất hôm sau. JS, CSS không giữ vì ngay lúc đưa bản mới lên có thể nhận nhầm file cũ
+/img/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
