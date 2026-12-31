@@ -37,9 +37,9 @@ function load(raw) { // đọc save và đưa về bản mới nhất
   s.orders ||= [];
   if (s.cfg.packV !== Core.CFG0.packV) s.cfg = Core.clone(Core.CFG0); // bộ số gốc đã đổi: bỏ số cũ trong save
   for (const g of ['Season', 'Club', 'Coach']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
-  const ren = pid => pid === 'LEG-bronzev' ? 'LEG-jiro' : pid; // Legends đã bỏ hẳn: đổi sang người cùng đội, cùng vị trí
+  const GONE = { 'LEG-bronzev': 'LEG-jiro', 'HD-ADL-R2': 'HD-ADL' }, ren = pid => GONE[pid] || pid; // người đã bỏ hẳn: đổi sang người cùng đội, cùng vị trí
   const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
-  for (const c of s.cards) c.pid = ren(c.pid);
+  for (const c of [...s.cards, ...s.market, ...s.orders, ...(s.history || [])]) if (c.pid) c.pid = ren(c.pid);
   s.owned = fix(s.owned); s.album = fix(s.album); // bỏ người không còn trong dữ liệu, nếu không Album sẽ lỗi
   s.cards = s.cards.filter(c => player(c.pid));
   s.market = s.market.filter(m => m.mine ? !m.pid || player(m.pid) : m.r < s.cfg.bots.card.length && (!m.pid || player(m.pid) && isOpen(ssOf(player(m.pid)), s))); // tin của máy: bỏ bộ đã đóng và hạng A trở lên

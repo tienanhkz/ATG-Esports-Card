@@ -5,7 +5,7 @@ LEAGUE = {
   'BRU': 'Littleboyz AlmondP NuNu Ligky Deawwy|TaoX', 'FS': 'AshEarth Overone Agetsive Sharkz NOARje|Lycan', 'KOG': 'BASKUNG Cinderella PuPu Nightza JDust|Hiwko',
   'SLX': 'FarookLP Myra Psocute 1S1K Pichu|Skye', 'TEN': 'SRY Erez Fakeplayz MOOP Difoxn|Goru', 'BAC': 'MarkKy Bonus Kimsensei Opar Alawin|ThisKen',
   'eA': 'JKP NBank JDai Negan PJ|TNK', 'HD': 'RNK Happybibi Beamnp Prathan Acapae|TNP', 'GJC': 'NTNz Faye TNTX Larminq Artie|Bankyoi'},
-  'sub': {'FS': 'Givemeakiss:MID', 'SLX': 'Joelong:SUP', 'TEN': 'PogPog:JGL', 'HD': 'Possu:DSL Commiw:JGL Barely:MID Wonderwall:ADL', 'GJC': 'Lisnyp:JGL Rika:MID'},
+  'sub': {'FS': 'Givemeakiss:MID', 'SLX': 'Joelong:SUP', 'TEN': 'PogPog:JGL', 'HD': 'Possu:DSL Commiw:JGL Barely:MID', 'GJC': 'Lisnyp:JGL Rika:MID'}, # bỏ Wonderwall (HD): bị cấm thi đấu
   'aw': {'NuNu': 'MVP RPL', 'AshEarth': 'Đội hình tiêu biểu', 'NBank': 'Đội hình tiêu biểu', 'Agetsive': 'Đội hình tiêu biểu', 'Sharkz': 'Đội hình tiêu biểu', 'Deawwy': 'Đội hình tiêu biểu', 'Difoxn': 'Tuyển thủ của thập kỷ'}},
  'GCS': {'tid': 3, 'name': 'GCS Hè 2026', 'champ': 'ANK', 'roster': {
   'ANK': 'WeiT LiTing Long GuoGuy Tao|Alan', 'DCG': 'Weiyu Xcen XinChen YouLun Yaooo|Hanzo', 'FW': 'NaiLiu Zhan Zhenzhe YuXiang WeiZ|Linkou', 'HKA': 'Takeshi Dwei Metaverse Weinnn Yanpu|XianYo',
