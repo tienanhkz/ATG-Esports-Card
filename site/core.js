@@ -148,7 +148,8 @@ function openPack(st, type, choice) {
 /* Kho thẻ */
 const inSquad = (st, c) => Object.values(st.squad).includes(c.id);
 const listed = (st, c) => st.market.some(m => m.cid === c.id);
-const free = (st, c) => !c.lock && !inSquad(st, c) && !listed(st, c);
+const enrolled = (st, c) => !!st.arena && [...st.arena.atk, ...st.arena.def].some(t => t[player(c.pid).lane] === c.id); // đang đứng trong đội đấu trường, tấn công hoặc phòng thủ
+const free = (st, c) => !c.lock && !inSquad(st, c) && !listed(st, c) && !enrolled(st, c); // bán, phân rã được
 const usable = (st, c) => !c.lock && !listed(st, c); // nguyên liệu tiến hóa: thẻ đang trong đội hình vẫn được
 const card = (st, id) => st.cards.find(c => c.id === id) || fail('Không tìm thấy thẻ');
 function drop(st, c) { st.cards.splice(st.cards.indexOf(c), 1); }
@@ -334,16 +335,16 @@ function pickFoes(st, rows) { // rows: [{ n, rank }] trong phạm vi, xếp theo
   const all = rows.filter(x => !fought(st, x.n));
   return all.length <= 5 ? all : [0, 1, 2, 3, 4].map(k => all[Math.round(k * (all.length - 1) / 4)]);
 }
-// Kèo hiện tại: OVR từng đội hai bên và mã kèo. Chốt trận phải đưa đúng mã đang xem
-// foe: { n, name, rank, teams, ovr } do máy chủ đưa
+// Kèo hiện tại: OVR ba đội mình và mã kèo. OVR, đội hình đối thủ giấu tới khi đấu xong. Chốt trận phải đưa đúng mã đang xem
+// foe: { n, name, rank } do máy chủ đưa; lúc đấu có thêm teams
 function quote(st, foe) {
   const { rank } = arena(st), at = foe?.rank;
   if (!rank) fail('Xếp đủ ba đội để vào bảng xếp hạng');
   if (rank === 1) fail('Bạn đang đứng đầu bảng');
   if (!foe || at >= rank || at < arenaTop(st, rank)) fail(`Chỉ thách đấu được từ hạng ${arenaTop(st, rank)} đến ${rank - 1}`);
   if (fought(st, foe.n)) fail('Đối thủ này đã đấu hôm nay');
-  const mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr), ovrs = foe.teams.map(t => teamOf(st, t).ovr);
-  return { at, foe, me, ovr: ovrs, key: JSON.stringify([st.date, rank, at, foe.n, ovrs, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
+  const mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr);
+  return { at, foe, me, key: JSON.stringify([st.date, rank, at, foe.n, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
 }
 // Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không mất lượt; mỗi trận ghi và trả thưởng đúng một lần
 function fight(st, foe, key) {
@@ -352,7 +353,7 @@ function fight(st, foe, key) {
   if (miss.length) fail(miss.join('. '));
   const q = quote(st, foe);
   if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt. Chưa trừ lượt');
-  const m = q.me.map((a, n) => ({ a, b: q.ovr[n], p: arenaCards(st, 'atk', n).map(c => c.pid), q: foe.teams[n].map(c => c.pid) }));
+  const m = q.me.map((a, n) => ({ a, b: teamOf(st, foe.teams[n]).ovr, p: arenaCards(st, 'atk', n).map(c => c.pid), q: foe.teams[n].map(c => c.pid) }));
   const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
   if (res === 'win') { A.rank = q.at; coin(st, st.cfg.arena.win, 'Đấu trường'); }
   A.log.push({ day: st.day, date: st.date, res, m, n: foe.n, name: foe.name, at: q.at, from, to: A.rank });
@@ -399,6 +400,7 @@ function okPrice(st, m, p) {
 }
 function list(st, id, price) {
   const c = st.cards.find(c => c.id === id);
+  if (c && enrolled(st, c)) fail('Thẻ đang đăng ký đấu trường, gỡ ra mới bán được');
   if (!c || !free(st, c)) fail('Thẻ này không niêm yết được');
   okPrice(st, c, price);
   const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: price, price, day: st.day };
@@ -543,7 +545,7 @@ function tidy(s) {
   return s;
 }
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, free, usable,
+globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, enrolled, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
   buy, list, listMat, matListed, unlist, net, avgPrice, priceRange, rangeText, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

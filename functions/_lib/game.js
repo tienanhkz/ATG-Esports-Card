@@ -7,7 +7,7 @@ Core.setRandom(() => { if (bi > 255) { crypto.getRandomValues(buf); bi = 0; } re
 const slim = ({ cfg, ...st }) => st; // bộ số nằm trong mã nguồn, không lưu theo từng người
 export const itemOf = m => m.mat ? { mat: 1, r: m.r, n: m.n } : { pid: m.pid, r: m.r, b: m.b, u: m.u, k: m.k };
 export const offerOf = o => ({ ...JSON.parse(o.item), lid: o.id, price: o.price, opens: o.opens, seller: o.name });
-export const foeOf = o => o && { n: o.uid, name: o.name, rank: o.rank, ovr: o.ovr, teams: JSON.parse(o.def) };
+export const foeOf = o => o && { n: o.uid, name: o.name, rank: o.rank, teams: JSON.parse(o.def) };
 /* Đọc, chạy f, ghi. Mọi thứ một lệnh đụng tới (tiến trình, tin bán, bảng xếp hạng) ghi trong một batch, D1 chạy như một giao dịch.
    Chốt an toàn: cột NOT NULL nhận NULL khi giá trị đang có khác lúc đọc, cả batch bị hủy, đọc bản mới rồi chạy lại. Nhờ vậy một tin chỉ một người mua được */
 export async function turn(env, u, f = () => ({})) {

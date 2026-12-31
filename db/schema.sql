@@ -14,5 +14,5 @@ CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL,
 CREATE INDEX IF NOT EXISTS offers_uid ON offers (uid, status);
 CREATE INDEX IF NOT EXISTS offers_open ON offers (status, end);
 -- Bảng xếp hạng đấu trường: def là bản chụp ba đội phòng thủ
-CREATE TABLE IF NOT EXISTS ladder (uid INTEGER PRIMARY KEY, rank INTEGER NOT NULL, name TEXT NOT NULL, ovr REAL NOT NULL, def TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS ladder (uid INTEGER PRIMARY KEY, rank INTEGER NOT NULL, name TEXT NOT NULL, ovr REAL NOT NULL, def TEXT NOT NULL, win INTEGER NOT NULL DEFAULT 0, play INTEGER NOT NULL DEFAULT 0); -- win, play: số trận thắng, số trận đã đấu, tính cả lúc bị thách đấu. Database cũ: ALTER TABLE ladder ADD COLUMN win ..., ADD COLUMN play ...
 CREATE INDEX IF NOT EXISTS ladder_rank ON ladder (rank);

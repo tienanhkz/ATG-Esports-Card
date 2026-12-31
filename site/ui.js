@@ -183,6 +183,7 @@ async function pull(o, url, show) { // đang tải thì thôi, lỗi mạng thì
 }
 // Thẻ hiếm chưa tới giờ mua: chữ báo giờ mở bán
 const soon = m => m.opens * 1000 > Date.now() + AC.skew ? 'Mở bán ' + new Date(m.opens * 1000 + 7 * 36e5).toISOString().slice(11, 16) : '';
+const rate = x => x.play ? `Thắng ${Math.round(x.win / x.play * 100)}%` : 'Chưa đấu';
 const inArena = () => tab === 'pve' && U.pv === 'arena', idle = () => $('#modal').hidden && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName);
 const loadMarket = () => pull(MK, '/api/market', () => { if (tab === 'market' && idle()) render(); });
 const loadArena = at => pull(AR, '/api/arena' + (at ? '?at=' + at : ''), () => { Core.arena(st).rank = AR.rank; if (inArena() && idle()) render(); });
@@ -200,6 +201,7 @@ const lacking = r => {
   return [...DATA.players, ...DATA.past.filter(p => isOpen(p.ss)), ...DATA.vips, ...DATA.legends].map(p => { const R = p.vip || p.leg ? Core.VIP_R : +r; return { id: 0, pid: p.id, r: R, b: Core.vipBase(p) ?? Core.lo(R), u: 0 }; }).filter(c => !own.has(r === '' ? c.pid : c.pid + '|' + c.r));
 };
 const cardOf = id => st.cards.find(c => c.id === +id);
+const inField = c => !c.lock && !Core.inSquad(st, c) && Core.enrolled(st, c); // hiện ở danh sách bán nhưng không chọn được
 const sellable = () => stock().filter(c => Core.free(st, c));
 // Mốc cao nhất nâng được với số nguyên liệu đang có
 const canUpTo = c => { let u = c.u, m = st.mat[c.r]; while (u < MAXU && m >= u + 1) m -= ++u; return u; };
@@ -314,7 +316,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
 <div id="s-sum" class="ssum">${sellSum(n, pr)}</div><button class="pri" ${st.mat[r] ? '' : 'disabled'}>Xác nhận đăng bán</button></form>`;
     }
     const xs = sellable(), c = xs.find(c => c.id === +U.sel) || xs[0];
-    if (!c) return `<div class="row end tool"><p>Chọn thẻ rảnh để rao bán.</p>${sw}</div><p class="mt">Chưa có thẻ nào bán được. Thẻ đang trong đội hình hoặc bị khóa không bán được.</p>`;
+    if (!c) return `<div class="row end tool"><p>Chọn thẻ rảnh để rao bán.</p>${sw}</div><p class="mt">Chưa có thẻ nào bán được. Thẻ đang trong đội hình, đăng ký đấu trường hoặc bị khóa không bán được.</p>`;
     U.sel = c.id;
     const h = Core.avgPrice(MK.hist, c.pid, c.r), a = h && (h.own || !Core.isVip(c)) ? h : null, pr = +U.sp || (a && !c.u ? a.v : Core.cardVal(st, c)); // thẻ VIP, Legends không so giá với thẻ thường cùng hạng
     return `<div class="row end tool"><p class="keep">Người chơi khác thấy tin ngay. Tin treo ${st.cfg.market.days} ngày, không ai mua thì thẻ tự về kho, không mất phí.</p>${sw}</div>
@@ -324,7 +326,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
 <h3 class="mt">Chọn thẻ để bán</h3>${filters()}<div class="grid" id="list">${V.sellList()}</div>`;
   },
   sellList() {
-    return cells(sorted(sellable().filter(match)), c => card(c, `data-a="u" data-v="sel|${c.id}" aria-pressed="${c.id === U.sel}"`, '', c.id === U.sel ? 'Đang chọn' : ''), 1) || none();
+    return cells(sorted(stock().filter(c => (Core.free(st, c) || inField(c)) && match(c))), c => inField(c) ? card(c, 'disabled', '', 'Đấu trường') : card(c, `data-a="u" data-v="sel|${c.id}" aria-pressed="${c.id === U.sel}"`, '', c.id === U.sel ? 'Đang chọn' : ''), 1) || none();
   },
   m_mine() {
     const ST = { open: ['Đang rao', ''], sold: ['Đã bán', 'ok'], cancel: ['Đã hủy', 'dim'], expired: ['Hết hạn', 'bad'] };
@@ -374,15 +376,15 @@ ${r.done ? `<div class="sent">${r.done.map(face).join('')}<b class="ok">Đã th�
   },
   arena(tabs) {
     const A = Core.arena(st), set = U.as, { win, turns, reach } = st.cfg.arena, left = Core.arenaLeft(st), miss = Core.arenaMiss(st), lackDef = Core.arenaMiss(st, 'def'), top = A.rank ? Core.arenaTop(st, A.rank) : 0;
-    const fs = AR.foes.flatMap(f => { try { return [Core.quote(st, f)]; } catch { return []; } }), wins = q => q.me.filter((a, n) => a > q.ovr[n]).length; // người vừa đấu hoặc ra khỏi phạm vi thì bỏ
-    // Chưa chọn thì gợi ý hạng cao nhất đang thắng được 2 kèo, không có thì hạng dễ nhất
-    const f = fs.find(q => q.at === U.af) || fs.find(q => wins(q) >= 2) || fs.at(-1); U.ak = f?.key || '';
+    const fs = AR.foes.flatMap(f => { try { return [Core.quote(st, f)]; } catch { return []; } }); // người vừa đấu hoặc ra khỏi phạm vi thì bỏ
+    // Chưa chọn thì lấy người đứng ngay trên
+    const f = fs.find(q => q.at === U.af) || fs.at(-1); U.ak = f?.key || '';
     const lack = Core.SIX.map(l => [l, 3 - stock().filter(c => player(c.pid).lane === l).length]).filter(x => x[1] > 0);
-    const step = q => `<button role="tab" aria-selected="${q === f}" data-a="foe" data-v="${q.at}"><b class="num">${no(q.at)}</b><span class="num">OVR ${f1(q.foe.ovr)}</span><small>${esc(q.foe.name)}</small></button>`;
+    const step = q => `<button role="tab" aria-selected="${q === f}" data-a="foe" data-v="${q.at}"><b class="num">${no(q.at)}</b><span class="num">${rate(q.foe)}</span><small>${esc(q.foe.name)}</small></button>`;
     const swap = (s, n) => n < 2 ? `<button class="sw" data-a="armove" data-v="${s}|${n}">⇅ Đổi chỗ Đội ${n + 1} và Đội ${n + 2}</button>` : '';
-    // Trước trận thấy rõ OVR và đội hình từng đội đối thủ để chọn kèo
-    const pair = n => { const cs = Core.arenaCards(st, 'atk', n), a = f.me[n], b = f.ovr[n], k = a === null ? '' : a > b ? 'w' : a < b ? 'l' : '';
-      return `<div class="dm pre ${k}"><div class="ds"><b class="num">${a === null ? `${cs.filter(Boolean).length}/6` : f1(a)}</b><div class="fl">${cs.map(c => c ? face(c.pid) : NOFACE).join('')}</div></div><span class="dn">Kèo ${n + 1}<b>${a === null ? '' : k === 'w' ? `Hơn ${f1(a - b)}` : k ? `Kém ${f1(b - a)}` : 'Hòa'}</b></span><div class="ds"><b class="num">${f1(b)}</b><div class="fl">${f.foe.teams[n].map(c => face(c.pid)).join('')}</div></div></div>${swap('atk', n)}`; };
+    // Trước trận chỉ thấy đội mình, đội hình và OVR đối thủ hiện sau khi đấu
+    const pair = n => { const cs = Core.arenaCards(st, 'atk', n), a = f.me[n];
+      return `<div class="dm pre"><div class="ds"><b class="num">${a === null ? `${cs.filter(Boolean).length}/6` : f1(a)}</b><div class="fl">${cs.map(c => c ? face(c.pid) : NOFACE).join('')}</div></div><span class="dn">Kèo ${n + 1}</span><div class="ds" role="img" aria-label="Đội hình đối thủ được giấu"><b>?</b><div class="fl">${NOFACE.repeat(6)}</div></div></div>${swap('atk', n)}`; };
     const act = !left ? '<p>Hôm nay đã hết lượt thách đấu. Lượt mới lúc 0 giờ.</p>'
       : !miss.length ? `<button class="pri go" data-a="fight">Chốt đội hình &amp; đấu<span>${COIN}${win}</span></button><p class="dim">Chỉ trừ lượt khi trận đã có kết quả.</p>`
       : `<p class="bad">${miss.join('. ')}.</p>${lack.length ? '<button class="pri go" data-a="tab" data-v="pack">Mở Pack lấy thêm thẻ</button>' : '<button class="pri go" data-a="arup">Xếp đội</button>'}`;
@@ -395,8 +397,8 @@ ${f ? `<div class="ladder" role="tablist" aria-label="Chọn đối thủ">${fs.
 <form data-form="foe" class="row pickr"><label for="foe" class="dim">Hạng khác, từ ${no(top)} đến ${no(A.rank - 1)}</label><input id="foe" type="number" inputmode="numeric" min="${top}" max="${A.rank - 1}" required><button>Xem kèo</button></form>
 <section class="panel duel" aria-label="Kèo đấu"><div class="dh"><div><small>Bạn</small><b class="num">${no(A.rank)}</b></div><strong>VS</strong><div><small>${esc(f.foe.name)}</small><b class="num">${no(f.at)}</b></div></div>
 ${[0, 1, 2].map(pair).join('')}<div class="da">${act}</div></section>` : `<div class="panel mt"><p>${!CLOUD ? 'Đấu trường chỉ chạy ở bản chính thức.' : !AR.at ? 'Đang tải bảng xếp hạng...' : !A.rank ? `Xếp đủ ba đội tấn công để vào bảng xếp hạng. ${miss.join('. ')}.` : A.rank === 1 ? 'Bạn đang đứng đầu bảng, không còn đội nào phía trên.' : 'Đã đấu hết các đội trong phạm vi hôm nay. Mỗi đối thủ chỉ đấu một lần mỗi ngày.'}</p>${A.rank || !CLOUD ? '' : miss.length && lack.length ? '<button class="pri mt" data-a="tab" data-v="pack">Mở Pack lấy thêm thẻ</button>' : '<button class="pri mt" data-a="arup">Xếp đội</button>'}</div>`}
-${AR.top.length ? `<div class="panel mt"><h3>Mười hạng đầu, ${AR.total.toLocaleString('vi-VN')} người trong bảng</h3><table>${AR.top.map(x => `<tr class="${x.me ? 'hl' : ''}"><td class="num"><b>${no(x.rank)}</b><td>${esc(x.name)}${x.me ? ' <span class="ok">(bạn)</span>' : ''}<td class="n num">OVR ${f1(x.ovr)}</tr>`).join('')}</table></div>` : ''}
-<details class="arl"><summary>Luật đấu</summary><ul><li>Đối thủ là đội phòng thủ của người chơi khác. Xếp đủ ba đội là vào bảng, người mới đứng cuối.</li><li>Chỉ thách đấu được đội đứng trên, xa nhất ${reach}% hạng hiện tại, ít nhất là 5 hạng. Thắng thì hai bên đổi hạng cho nhau, hòa hoặc thua giữ nguyên.</li><li>Ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Mỗi thẻ chỉ đứng trong một đội, thẻ ở đội hình chính vẫn dùng được.</li><li>Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3. OVR cao hơn thắng kèo, bằng nhau thì hòa. Thắng ít nhất 2 kèo mới thắng trận.</li><li>Thắng được ${win} Coin, tối đa ${win * turns} Coin mỗi ngày. Hòa hoặc thua không mất Coin.</li><li>Mỗi ngày ${turns} lượt, làm mới lúc 0 giờ. Mỗi đối thủ một lần mỗi ngày. Xem kèo, chỉnh đội không tốn lượt.</li></ul></details>
+${AR.top.length ? `<div class="panel mt"><h3>Mười hạng đầu, ${AR.total.toLocaleString('vi-VN')} người trong bảng</h3><table>${AR.top.map(x => `<tr class="${x.me ? 'hl' : ''}"><td class="num"><b>${no(x.rank)}</b><td>${esc(x.name)}${x.me ? ' <span class="ok">(bạn)</span>' : ''}<td class="n num">${rate(x)}${x.play ? ` <small class="dim">${x.win}/${x.play} trận</small>` : ''}</tr>`).join('')}</table></div>` : ''}
+<details class="arl"><summary>Luật đấu</summary><ul><li>Đối thủ là đội phòng thủ của người chơi khác. Xếp đủ ba đội là vào bảng, người mới đứng cuối.</li><li>Chỉ thách đấu được đội đứng trên, xa nhất ${reach}% hạng hiện tại, ít nhất là 5 hạng. Thắng thì hai bên đổi hạng cho nhau, hòa hoặc thua giữ nguyên.</li><li>Ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Mỗi thẻ chỉ đứng trong một đội, thẻ ở đội hình chính vẫn dùng được.</li><li>Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3. Đội hình và OVR đối thủ chỉ hiện sau khi đấu xong. OVR cao hơn thắng kèo, bằng nhau thì hòa. Thắng ít nhất 2 kèo mới thắng trận.</li><li>Tỷ lệ thắng tính cả trận bạn đi thách đấu và trận đội phòng thủ của bạn bị thách đấu, hòa không tính là thắng.</li><li>Thắng được ${win} Coin, tối đa ${win * turns} Coin mỗi ngày. Hòa hoặc thua không mất Coin.</li><li>Mỗi ngày ${turns} lượt, làm mới lúc 0 giờ. Mỗi đối thủ một lần mỗi ngày. Xem kèo, chỉnh đội không tốn lượt.</li></ul></details>
 <div class="row end mt"><h3>Ba đội của bạn</h3>${seg('as', [['atk', 'Tấn công'], ['def', 'Phòng thủ']])}</div>
 <p class="dim">${set === 'atk' ? 'Dùng khi bạn đi thách đấu.' : `Dùng khi người khác thách đấu bạn.${lackDef.length ? ` Chưa xếp đủ nên đang dùng đội tấn công: <span class="bad">${lackDef.join('. ')}.</span>` : ''}`}</p>
 ${set === 'def' ? '<div class="row mt"><button data-a="arcopy">Chép từ đội tấn công</button></div>' : ''}
@@ -470,7 +472,7 @@ function cardModal(k) {
   modal(`<div class="sm">${card(c)}<div class="smi"><h2>${esc(p.name)}</h2><div class="split"><span>OVR <b>${Core.ovr(c)}</b></span><span>Hạng <b>${RANKS[c.r]}</b></span><span>Mốc nâng <b>+${c.u}</b></span><span>OVR gốc <b>${c.b}</b></span><span>Giá trị <b>${Core.cardVal(st, c).toLocaleString('vi-VN')} Coin</b></span></div>
 ${ls.length > 1 ? `<div class="life">${ls.map(x => `<span class="${x.id === p.id ? 'on' : ''}">${logo(x.club, '')}<b>${SEA[ssOf(x)]}</b>${DATA.clubs[x.club].name}${x.lane !== p.lane ? `, ${LV[x.lane]}` : ''}</span>`).join('')}</div>` : ''}${p.aw ? `<div class="split aw">${p.aw.map(a => `<span>${a}</span>`).join('')}</div>` : ''}
 <div class="dim">${DATA.clubs[p.club].name}, ${LV[p.lane]}${p.leg || p.vip ? '' : ', ' + SEA[ssOf(p)]}. Bạn có ${st.cards.filter(x => x.pid === c.pid && x.r === c.r).length} thẻ ${esc(p.name)} hạng ${RANKS[c.r]}, mỗi thẻ có chỉ số phụ riêng.${p.tbd ? ' Chưa có tên HLV mùa này.' : ''}</div></div>
-<div class="acts"><button data-a="use" data-v="${c.id}" ${sq ? 'disabled' : ''}>${sq ? 'Đang trong đội hình' : 'Đưa vào đội hình'}</button>
+${inField(c) ? '<p class="dim">Thẻ đang đăng ký đấu trường, gỡ khỏi đội mới bán hoặc phân rã được.</p>' : ''}<div class="acts"><button data-a="use" data-v="${c.id}" ${sq ? 'disabled' : ''}>${sq ? 'Đang trong đội hình' : 'Đưa vào đội hình'}</button>
 <button class="pri" data-a="forge" data-v="${k}">Nâng cấp, tiến hóa, phân rã</button>
 ${top ? '' : `<button class="h" data-a="qs" data-v="${k}" ${dear ? 'data-sure="Bấm lần nữa để bán"' : ''} ${off}>Quick Sell<small>nhận ${st.cfg.quickSell[c.r]} Coin</small></button>`}
 <button class="h" data-a="go" data-v="sell|card|${k}" ${off}>Bán trên chợ<small>tự đặt giá</small></button>${lock}</div></div>`);
@@ -595,7 +597,8 @@ const A = {
   arcopy: () => { Core.copyArena(st); render(); seat('def'); toast('Đội phòng thủ giống đội tấn công'); },
   armove: v => { const [s, n] = v.split('|'); Core.swapArena(st, s, +n, +n + 1); render(); seat(s); },
   arslot: v => { const [s, n, l] = v.split('|'), T = Core.arena(st)[s], at = c => T.findIndex(t => t[l] === c.id), cs = stock().filter(c => player(c.pid).lane === l);
-    modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2></div>${cs.length ? `<div class="grid">${cells(cs, c => card(c, `data-a="arset" data-v="${s}|${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : ''))}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.</p>`}`); },
+    modal(`<div class="row end"><h2>Đội ${+n + 1}: chọn ${LV[l]}</h2>${T[n][l] ? `<button data-a="arout" data-v="${v}">Gỡ thẻ này</button>` : ''}</div>${cs.length ? `<div class="grid">${cells(cs, c => card(c, `data-a="arset" data-v="${s}|${n}|${c.id}"`, at(c) >= 0 ? `Đội ${at(c) + 1}` : ''))}</div>` : `<p>Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.</p>`}`); },
+  arout: v => { const [s, n, l] = v.split('|'); delete Core.arena(st)[s][n][l]; close(); render(); seat(s); },
   arset: v => { const [s, n, id] = v.split('|'); Core.setArena(st, s, +n, +id); close(); render(); seat(s); },
   fight: async () => { // đấu đúng kèo đang hiện; kèo đã khác thì vẽ lại cho xem, chưa trừ lượt
     const at = +$('.ladder [aria-selected=true]').dataset.v, key = U.ak; if (nowDate() !== st.date) await newDay();

@@ -14,7 +14,10 @@ const LOOK = {
 // Việc phải ghi cùng lúc với tiến trình. CASE không khớp thì ra NULL, cả giao dịch bị hủy
 const ALSO = {
   buy: (db, u, x, r, t) => [db.prepare('UPDATE offers SET status = CASE WHEN status = 0 THEN 1 END, buyer = ?, at = ? WHERE id = ?').bind(u.id, t, x.lid)],
-  fight: (db, u, x, r) => r.res !== 'win' ? [] : [[u.id, r.from, r.to], [x.n, r.to, r.from]].map(a => db.prepare('UPDATE ladder SET rank = CASE WHEN rank = ?2 THEN ?3 END WHERE uid = ?1').bind(...a)),
+  fight: (db, u, x, r) => { // tỷ lệ thắng tính cho cả hai bên; thắng thì đổi hạng
+    const sql = 'UPDATE ladder SET play = play + 1, win = win + ?2' + (r.res === 'win' ? ', rank = CASE WHEN rank = ?3 THEN ?4 END' : '') + ' WHERE uid = ?1', one = (uid, won, ...ranks) => db.prepare(sql).bind(uid, +won, ...r.res === 'win' ? ranks : []);
+    return [one(u.id, r.res === 'win', r.from, r.to), one(x.n, r.res === 'lose', r.to, r.from)];
+  },
 };
 export async function onRequestGet({ request, env }) {
   const u = await who(request, env); if (!u) return json({ user: null });
