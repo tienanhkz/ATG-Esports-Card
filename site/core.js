@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 18, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 19, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -27,7 +27,7 @@ const CFG0 = {
     Elite:    { price: 50, odds: [0, 16, 45, 35, 4], regions: 1 },
   },
   seasons: ['RPL', 'GCS'], // bộ thẻ đang mở ngoài AOG mùa hiện tại; mùa AOG cũ thêm 'S26', 'W25', 'S25'
-  legend: { from: '2027-01', rounds: [['LEG-jiro', 'LEG-bang', 'LEG-fish', 'LEG-red', 'LEG-khoa'], ['LEG-gau', 'LEG-xb', 'LEG-adc', 'LEG-elly', 'LEG-datkoiii', 'LEG-proe'], ['LEG-birdlb', 'LEG-maris', 'LEG-quanghai', 'LEG-hoangtd', 'LEG-han'], ['LEG-erez', 'LEG-difoxn']] }, // mỗi tháng một đợt Legends kể từ tháng `from`, hết vòng thì mở lại (rerun) từ đợt đầu
+  legend: { from: '2027-01-01', daily: 4, rounds: [['LEG-jiro', 'LEG-bang', 'LEG-fish', 'LEG-red', 'LEG-khoa'], ['LEG-gau', 'LEG-xb', 'LEG-adc', 'LEG-elly', 'LEG-datkoiii', 'LEG-proe'], ['LEG-birdlb', 'LEG-maris', 'LEG-quanghai', 'LEG-hoangtd', 'LEG-han'], ['LEG-erez', 'LEG-difoxn']] }, // từ ngày `from`: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì mở lại từ đợt đầu
   quickSell: [1, 2, 4, 8, 20, 60, 180, 540],
   fee: 5,                 // % phí Marketplace
   reward: { win: 5, score: 10, hero: 2 },
@@ -131,10 +131,11 @@ function packPool(type, choice, ss) { // ss: khu vực vừa quay ra, bỏ trố
   const ps = poolOf(ss); // Coach là một vị trí như năm vị trí tuyển thủ, Pack nào cũng ra
   return type === 'Position' ? ps.filter(p => p.lane === choice) : ps;
 }
-// Đợt Legends của một tháng bất kỳ; trước tháng mở đầu thì tính là đợt đầu
+// Đợt Legends: `daily` đợt đầu mỗi đợt một ngày, sau đó mỗi đợt một tuần, hết vòng thì quay lại. Trước ngày `from` tính là đợt đầu. add = 1 là đợt kế tiếp
 function legendRound(st, add = 0) {
-  const { from, rounds } = st.cfg.legend, m = d => d.slice(0, 4) * 12 + +d.slice(5, 7), now = Math.max(0, m(st.date) - m(from)) + add, t = m(from) - 1 + now;
-  return { ids: rounds[now % rounds.length], month: `${t % 12 + 1}/${Math.floor(t / 12)}` };
+  const { from, daily: D, rounds } = st.cfg.legend, DAY = 864e5, n = Math.max(0, Math.round((Date.parse(st.date) - Date.parse(from)) / DAY));
+  const k = (n < D ? n : D + Math.floor((n - D) / 7)) + add, at = k => new Date(Date.parse(from) + (k < D ? k : D + (k - D) * 7) * DAY).toISOString().slice(0, 10);
+  return { ids: rounds[k % rounds.length], from: at(k), next: at(k + 1) };
 }
 function openPack(st, type, choice) {
   if (type === 'Region' && choice && choice !== NOW && !st.cfg.seasons.includes(choice)) fail('Bộ thẻ này chưa mở');
