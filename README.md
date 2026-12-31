@@ -37,12 +37,11 @@
 - Hiện mở AOG Đông 2026, RPL và GCS. Muốn mở lại mùa cũ thì điền mã mùa vào `CFG0.seasons` trong `site/core.js`, thêm `'S26'`; Region Pack, chợ, album, bộ lọc tự bật theo.
 - Khi mở, mùa cũ được chia đều cùng AOG, RPL, GCS ở các Pack có `regions`, chọn được ở Region Pack và có trên chợ. Thưởng đủ bộ CLB, đủ bộ vị trí tính riêng từng mùa.
 - Legends (`LEG`, `LEG_TTL` trong `build.py`): 18 người, mỗi tháng Legend Pack chỉ ra một đợt theo `CFG0.legend`: SGP 2023, Team Flash 2019, V Gaming 2022, rồi Erez (Greatest Of All Time) và Difoxn (Player Of Decade), hết vòng thì mở lại từ đầu. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), người có danh hiệu riêng luôn 95; lên S+ trở đi phải tiến hóa.
-- Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
 ## Bản Cloudflare Pages
 `tools/deploy-cf.sh` đẩy `site/` và `functions/` lên dự án `atg-esports-card` (tài khoản Cloudflare riêng, tách khỏi ATG Tools), cần `wrangler login` một lần. `functions/api/esports.js` lấy lịch đấu thay cho gọi thẳng ATG Tools. Thử trên máy: `wrangler pages dev --port 8788` (file `.dev.vars` chứa GOOGLE_ID, GOOGLE_SECRET giả, không commit).
 
-Đăng nhập Google và lưu tiến trình: `functions/api/auth/`, `functions/api/save.js`, database D1 `db/schema.sql`, phần game ở khối "Tài khoản" trong `ui.js`. GOOGLE_ID ở `wrangler.toml`, GOOGLE_SECRET đặt trong Cloudflare (Settings, Variables and secrets). Mỗi lần lưu tăng `ver`; hai máy cùng đổi thì người chơi tự chọn bản. Gửi tối đa một lần mỗi phút và khi rời trang. Máy chủ chưa tự tính Coin, mở Pack nên người chơi vẫn sửa được save của mình: chưa mở BXH hay chợ chung.
+Bản chính thức chạy luật ở máy chủ: trình duyệt gửi tên lệnh và tham số tới `functions/api/play.js`, máy chủ kiểm theo danh sách `site/act.js`, chạy `core.js`, lưu D1 rồi trả tiến trình về. Thêm thao tác mới đổi Coin hay thẻ thì phải thêm lệnh trong `act.js` và bài thử tham số bậy trong `tools/check.mjs`. `CLOUD` trong `ui.js` cho biết đang chạy bản nào; máy phát triển (cổng 8768) chơi thử bằng localStorage. Tài khoản: `functions/api/auth/`, bảng ở `db/schema.sql`, mật khẩu băm PBKDF2, Google để lấy lại tài khoản. Giftcode chỉ nằm trong bảng `codes`: `wrangler d1 execute atg-esports-card --remote --command "INSERT INTO codes (code, coin, pack) VALUES ('MA', 500, NULL)"`; ngừng nhận thì đặt `off = 1`.
 
 ## Nguồn ảnh tuyển thủ
 Ảnh các bộ đang mở và Legends (31/12/2026) đã canh theo đội: khung 640×596, cùng đội thì mặt cùng cỡ và đỉnh đầu ngang nhau, mép ảnh cụt nằm ngoài khung thẻ. Thêm ảnh mới thì giữ khung này và canh cỡ mặt theo đồng đội.

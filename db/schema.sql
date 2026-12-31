@@ -1,5 +1,11 @@
 -- Chạy lại được: wrangler d1 execute atg-esports-card --remote --file db/schema.sql
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, sub TEXT NOT NULL UNIQUE, name TEXT NOT NULL, created INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL) WITHOUT ROWID;
-CREATE INDEX IF NOT EXISTS sessions_uid ON sessions (uid);
-CREATE TABLE IF NOT EXISTS saves (uid INTEGER PRIMARY KEY, ver INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
+-- uname trống: tài khoản vừa tạo bằng Google, chưa đặt tên đăng nhập. sub trống: chưa liên kết Google
+CREATE TABLE IF NOT EXISTS accounts (id INTEGER PRIMARY KEY, uname TEXT UNIQUE COLLATE NOCASE, pass TEXT, sub TEXT UNIQUE, created INTEGER NOT NULL);
+-- g = 1: phiên mở bằng Google, được đặt mật khẩu mới không cần mật khẩu cũ
+CREATE TABLE IF NOT EXISTS logins (hash TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL, g INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS logins_uid ON logins (uid);
+CREATE TABLE IF NOT EXISTS games (uid INTEGER PRIMARY KEY, ver INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL);
+-- Giftcode chỉ nằm ở đây, không nằm trong mã nguồn. off = 1 là ngừng nhận
+CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, coin INTEGER NOT NULL DEFAULT 0, pack TEXT, off INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
+-- Đếm số lần thử đăng nhập, đăng ký để chặn dò mật khẩu
+CREATE TABLE IF NOT EXISTS tries (k TEXT PRIMARY KEY, n INTEGER NOT NULL, exp INTEGER NOT NULL) WITHOUT ROWID;

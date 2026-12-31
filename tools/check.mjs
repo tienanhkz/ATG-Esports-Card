@@ -1,6 +1,6 @@
 // node tools/check.mjs : kiểm luật + mô phỏng kinh tế trên dữ liệu thật
 import fs from 'node:fs'; import vm from 'node:vm'; import assert from 'node:assert';
-for (const f of ['data.js','core.js']) vm.runInThisContext(fs.readFileSync(new URL('../site/'+f,import.meta.url),'utf8'));
+for (const f of ['data.js','core.js','act.js']) vm.runInThisContext(fs.readFileSync(new URL('../site/'+f,import.meta.url),'utf8'));
 const F='E:/Gemini/ATG-Repository/data/esports.json'; // máy không có repo ATG thì lấy bản đang chạy trên web
 const C=Core; C.setLive(fs.existsSync(F)?JSON.parse(fs.readFileSync(F,'utf8')):await (await fetch('https://atg-tools.pages.dev/data/esports.json')).json()); const L=C.live(); let s=12345; C.setRandom(()=>(s=s*16807%2147483647)/2147483647);
 const T=(f,m)=>assert.throws(f,e=>m?e.message.includes(m):true);
@@ -70,7 +70,7 @@ C.listMat(st,0,5,10); assert.equal(st.mat[0],15); C.unlist(st,st.market.find(m=>
 const lot=st.market.find(m=>m.mat), had=st.mat[lot.r]; C.buy(st,lot.lid); assert.equal(st.mat[lot.r],had+lot.n);
 const cm=st.market.find(m=>m.pid), got=C.buy(st,cm.lid); assert.deepEqual([got.b,got.u],[cm.b,cm.u]);
 const b0=st.packs.Basic||0, d1=new Date(Date.parse(st.date)+864e5).toISOString().slice(0,10); assert.equal(C.catchUp(st,d1),1); assert.equal(st.packs.Basic,b0+1); assert.equal(st.date,d1); assert.equal(C.catchUp(st,d1),0,'cùng ngày không nhận lại'); assert.equal(C.shopLeft(st,0),20,'hạn mức mới mỗi ngày');
-T(()=>C.redeem(st,'constructor')); C.redeem(st,'atg2026'); T(()=>C.redeem(st,'ATG2026'));
+T(()=>C.redeem(st,'constructor',null)); C.redeem(st,'atg2026',{coin:30,pack:'Premium'}); T(()=>C.redeem(st,'ATG2026',{coin:30,pack:'Premium'}));
 st.coin=0; st.packs={}; T(()=>C.openPack(st,'Basic'));
 // dự đoán theo lịch thật: trả thưởng khi dữ liệu có kết quả, mỗi trận một lần
 st=C.newGame(); let m=L.played.filter(m=>m.picks.length).at(-1); st.date=m.date; assert(C.today(st).some(x=>x.key===m.key)); assert(C.locked(m));
@@ -83,7 +83,7 @@ st.pred[`${m.date.slice(0,8)}01|${m.b}|${m.a}`]={win:m.a}; assert.equal(C.settle
 let day=st.date; for(let i=0;i<40;i++){ const f=st.cards.find(c=>C.free(st,c)); if(f)C.list(st,f.id,2); if(st.mat[0])C.listMat(st,0,1,1); if(st.packs.Basic)C.openPack(st,'Basic'); day=new Date(Date.parse(day)+864e5).toISOString().slice(0,10); C.catchUp(st,day)}
 assert.equal(st.streak,41); for(const c of st.market) if(c.cid) assert(st.cards.some(x=>x.id==c.cid)); assert(st.orders.some(o=>o.status==='sold')&&st.orders.some(o=>o.status==='expired'),'lịch sử lệnh'); assert(st.orders.filter(o=>o.status==='open').length===st.market.filter(m=>m.mine).length);
 // thẻ VIP: chỉ ra từ Champion Pack, thẻ hạng S của Pack này một nửa là bản VIP, một nửa là S thường, không bán, tiến hóa giữ người, không lẫn vào thành tựu và chợ
-st=C.newGame(); C.redeem(st,'TENACITY'); C.openPack(st,'Champion'); T(()=>C.openPack(st,'Champion'),'Coin');
+st=C.newGame(); C.redeem(st,'TENACITY',{pack:'Champion'}); C.openPack(st,'Champion'); T(()=>C.openPack(st,'Champion'),'Coin');
 st.coin=1e6; let vc,vn=0,sn=0; for(let i=0;i<6000;i++){const o=C.openPack(st,'Champion'); for(const c of o){assert(c.r>=2&&c.r<=4); if(c.r<4)assert(!C.isVip(c)); assert(!C.player(c.pid).ss); vn+=c.r===4&&C.isVip(c); sn+=c.r===4&&!C.isVip(c)} if(st.cards.length>400)st.cards.splice(5,300); st.coin=1e6} assert(Math.abs(vn/18000-.1)<.01&&Math.abs(sn/18000-.1)<.01,`S vô địch ${vn/18000}, S thường ${sn/18000}`);
 while(!vc){C.openPack(st,'Champion'); if(C.isVip(st.cards.at(-1)))vc=st.cards.at(-1)} T(()=>C.quickSell(st,vc.id)); T(()=>C.list(st,vc.id,500)); C.setSquad(st,vc.id); assert(C.team(st).ovr>50); T(()=>C.decompose(st,vc.id));
 st.coin=1e6; const seen={}; for(let i=0;i<900;i++){const c=C.openPack(st,'Champion').find(C.isVip); if(!c)continue; seen[c.pid]=(seen[c.pid]||0)+1; if(C.player(c.pid).fmvp) assert.equal(c.b,95); assert(c.b>=90&&c.b<=95)} assert.equal(Object.keys(seen).length,5); assert(!st.ach.Tenacity);
@@ -109,8 +109,7 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
   // Legends: mỗi tháng một đợt, chỉ ra đúng người của đợt, hết vòng thì mở lại; không bán, không quay ra người đã ngừng phát hành
   for(const [d,ids,next] of [['2026-12-30','bang,fish,jiro,khoa,red','2/2027'],['2027-01-15','bang,fish,jiro,khoa,red','2/2027'],['2027-02-01','adc,datkoiii,elly,gau,proe,xb','3/2027'],['2027-03-31','birdlb,han,hoangtd,maris,quanghai','4/2027'],['2027-04-01','difoxn,erez','5/2027'],['2027-05-01','bang,fish,jiro,khoa,red','6/2027'],['2028-01-01','bang,fish,jiro,khoa,red','2/2028']]){ t.date=d; const got=new Set(); for(let i=0;i<150;i++){t.coin=1e6;for(const c of C.openPack(t,'Legend')){const p=C.player(c.pid);assert.equal(c.r===4,!!p.leg);if(p.leg){assert.equal(c.b,p.ttl?95:90+Math.min(5,Math.floor(p.cup/2)));got.add(c.pid)}}t.cards.length=5} assert.deepEqual([...got].sort(),ids.split(',').map(x=>'LEG-'+x).sort(),d); assert.equal(C.legendRound(t,1).month,next); }
   const l={id:t.seq++,pid:'LEG-xb',r:4,b:94,u:0}; t.cards.push(l); T(()=>C.list(t,l.id,9)); T(()=>C.quickSell(t,l.id)); assert(t.market.every(m=>!m.pid||!C.player(m.pid).leg));
-  { const c=t.coin; C.redeem(t,'xibel'); assert.equal(t.coin,c+500); T(()=>C.redeem(t,'XIBEL')); C.redeem(t,'XUNGOAI'); assert.equal(t.coin,c+1700); C.redeem(t,'atg2027'); assert.equal(t.coin,c+3700); T(()=>C.redeem(t,'ATG2027')); T(()=>C.redeem(t,'tunghoami')); }
-  C.redeem(t,'LEGENDS'); C.redeem(t,'QUOCTE'); assert.equal(t.packs.Region,1); assert.equal(t.packs.Legend,1); }
+  { const c=t.coin, g={coin:500,pack:null}; assert.equal(C.redeem(t,'xibel',g),'500 Coin'); assert.equal(t.coin,c+500); T(()=>C.redeem(t,'XIBEL ',g),'đã dùng'); C.redeem(t,'QUOCTE',{coin:0,pack:'Region'}); assert.equal(t.packs.Region,1); } }
 // nhiệm vụ ngày, cử người thi đấu, tổng tài sản, trang cá nhân
 { const t=C.newGame(), next=()=>C.catchUp(t,new Date(Date.parse(t.date)+864e5).toISOString().slice(0,10)); t.coin=1e5;
   T(()=>C.claim(t,'buy'),'chưa xong'); T(()=>C.claim(t,'constructor')); C.buy(t,t.market.find(m=>m.mat).lid); T(()=>C.claim(t,'buy'),'chưa xong');
@@ -144,6 +143,20 @@ for(const t of ['Basic','Premium','Elite']) for(let i=0;i<200;i++) assert(C.open
   for(let i=0;i<8;i++){day();C.fillArena(t);set([1,1,1]);for(const x of C.foeRanks(t).slice(-1))go(x);} assert(A.log.length<=30);
   // save cũ: ba đội t, log chưa có đội hình đối thủ
   const s=C.newGame(); s.arena={t:C.clone(A.atk),rank:900,day:s.day,log:[{res:'win',m:[0,1,2].map(()=>({a:9,b:8,p:[]})),n:900,at:900,from:1000,to:900}]}; const N=C.arena(s); assert.equal(N.rank,900); assert.equal(C.arenaLeft(s),4,'giữ số lượt đã đấu'); assert.equal(C.botAt(s,1000).n,900); assert.equal(N.log[0].m[0].q.length,6); assert(!N.t&&N.atk&&N.def); }
+// --- lệnh gửi lên máy chủ: tham số bậy phải bị chặn và không làm hỏng tiến trình
+{ const t=C.newGame(), A=globalThis.Acts; t.coin=500; t.mat=[50,20,5,0,0,0,0,0]; const go=(a,...v)=>A[a](t,...v,null), snap=()=>JSON.stringify(t);
+  const evil=[['open','__proto__'],['open','constructor'],['open','Basic',null].slice(0,1),['open','Region','S26'],['open','Region'],['open','Position','X'],['open',null],['squad',[1.5]],['squad','1'],['squad',[999999]],['up',1,0],['up',1,-1],['up',1,1e9],['up','1',1],['evolve',[1,1,1]],['evolve',null],['dec',['x']],['dec',[t.squad.DSL]],
+    ['craft',0,-1],['craft',0,.5],['craft',7,1],['craft',-1,1],['craft','__proto__',1],['qs',-5],['lock',12345],['shop',0,-10],['shop',0,1.5],['shop',5,1],['shop',0,99],['buy','x'],['buy',-1],['list',t.squad.DSL,5],['list',1,NaN],['list',1,-3],['listMat',9,1,1],['listMat',0,-5,5],['listMat',0,5,-5],['listMat',0,1e9,1],['listMat','__proto__',1,1],
+    ['pred','__proto__','a'],['pred',{},'a'],['pred','2020-01-01|a|b','a'],['claim','__proto__'],['claim','buy'],['send',99,[]],['send',-1,[]],['arteams','atk',[{},{}]],['arteams','x',[{},{},{}]],['arteams','atk',[{DSL:t.squad.JGL},{},{}]],['arteams','atk',[{DSL:t.squad.DSL},{DSL:t.squad.DSL},{}]],['arset','atk',3,1],['arset','__proto__',0,1],['fight',999,''],['fight',1,'x'],['fight',1000,null],
+    ['show',[1,1]],['show',['x']],['show',[1,2,3,4,5,6]],['name',{}],['redeem',{}],['redeem','TUNGHOAMI']];
+  for(const [a,...v] of evil){ const b=snap(); let e; try{ go(a,...v) }catch(x){ e=x } assert(e,`phải chặn ${a} ${JSON.stringify(v)}`); assert(e.rule||a==='evolve',`${a} ${JSON.stringify(v)}: ${e.message}`); const s=JSON.parse(snap()), o=JSON.parse(b); for(const k of ['coin','mat','cards','packs','squad']) assert.deepEqual(s[k],o[k],a+' đổi '+k); }
+  assert.equal(go('open','Basic').length,3); go('squad',[t.squad.DSL]); go('craft',0,2); assert.equal(t.mat[0],40); go('name','  Ab\u202e<b> '); assert.equal(t.name,'Ab<b>'); go('show',[t.cards[0].id,null,null,null,null]);
+  const c=t.coin; go('shop',0,3); assert.equal(t.coin,c-6); assert(Number.isInteger(t.coin)&&t.mat.every(Number.isInteger)); const z=C.tidy(JSON.parse(JSON.stringify({...t,cfg:undefined}))); assert.equal(z.coin,t.coin); assert.equal(z.cfg.packV,C.CFG0.packV); }
+// dự đoán qua lệnh: khóa giờ, đúng đội, trả thưởng đúng một lần
+{ const t=C.newGame(), A=globalThis.Acts, d=C.vnDate(Date.now()+864e5), base={syncedAt:'',tournaments:[{id:1,name:'T'}],teams:[],games:[],matches:[],upcoming:[{tid:1,date:d,time:'18:00',t1:'SGP',t2:'FPT',bo:5}]}, k=`${d}|SGP|FPT`, h=Object.keys(DATA.heroes).slice(0,6);
+  C.setLive(base); T(()=>A.pred(t,k,'BOX',0,[])); T(()=>A.pred(t,k,'SGP',3,[])); T(()=>A.pred(t,k,'SGP',1,h)); T(()=>A.pred(t,k,'SGP',1,[h[0],h[0]])); T(()=>A.pred(t,k,'SGP',1,['__proto__'])); A.pred(t,k,'SGP',1,[h[0],h[1]]); assert.equal(C.unsettled(t),false);
+  t.date=d; assert.equal(C.unsettled(t),true); C.setLive({...base,upcoming:[],games:[{mid:9,bp:[h[0]],rp:[]}],matches:[{id:9,tid:1,date:d,t1:'SGP',t2:'FPT',s1:3,s2:1,bo:5}]}); T(()=>A.pred(t,k,'FPT',0,[]),'bắt đầu');
+  const c=t.coin; assert.equal(C.settleAll(t).length,1); assert.equal(t.coin,c+12); assert.equal(C.settleAll(t).length,0); assert.equal(C.unsettled(t),false); C.setLive({...base,upcoming:[]}); }
 console.log('Luật: OK');
 // --- kinh tế
 const cfg=C.CFG0, D=cfg.matFair;

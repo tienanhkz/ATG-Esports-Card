@@ -1,7 +1,7 @@
 // App Windows: cửa sổ riêng mở thẳng web game, nên web cập nhật là app có bản mới ngay, không phải cài lại.
 // Luôn dùng card đồ họa, không phụ thuộc cài đặt Chrome của người chơi. Trang web không được đụng tới Node hay file trong máy.
 const { app, BrowserWindow, Menu, shell, session } = require('electron'), path = require('node:path');
-const HOME = process.env.ATG_URL || 'https://tienanhkz.github.io/ATG-Esports-Card/', inside = u => u.startsWith(HOME) || u.startsWith('file:');
+const HOME = process.env.ATG_URL || 'https://atg-esports-card.pages.dev/', inside = u => u.startsWith(HOME) || u.startsWith('file:');
 app.commandLine.appendSwitch('ignore-gpu-blocklist'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 if (!app.requestSingleInstanceLock()) app.quit();
 let win;

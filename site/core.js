@@ -1,5 +1,5 @@
 // Luật game ATG Esports Card, không đụng giao diện. Dùng chung cho web và tools/*.mjs.
-// Bản chính thức phải chạy các hàm này phía server (mục VI.3 tài liệu).
+// Máy chủ (functions/api/play.js) chạy chính các hàm này; trình duyệt chỉ dùng để vẽ và xem trước.
 // Thẻ 2 tài liệu: OVR roll theo khoảng, nâng cấp +0..+5, tiến hóa, phân rã, nguyên liệu, chỉ số theo vị trí, Coach.
 {
 const RANKS = ['D', 'C', 'B', 'A', 'S', 'S+', 'SS', 'SSS'];
@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 17, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 18, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends của đợt đang mở (legend.rounds)
@@ -47,7 +47,6 @@ const CFG0 = {
   spread: 12,              // % lệch tối đa của từng chỉ số phụ giữa các thẻ cùng người, cùng hạng, cùng OVR
   coachPct: 10,            // % mỗi chỉ số của Coach cộng thẳng vào chỉ số đội; OVR đội hình tăng theo cùng tỷ lệ
   bond: { club: 5, coach: 3, season: 2 }, // % cộng cho cả đội và Coach: 5 tuyển thủ cùng CLB, thêm Coach cùng CLB đó, 5 tuyển thủ cùng mùa giải
-  giftcodes: { ATG2026: { coin: 30, pack: 'Premium' }, AOGWINTER: { pack: 'Event' }, TENACITY: { pack: 'Champion' }, LEGENDS: { pack: 'Legend' }, QUOCTE: { pack: 'Region' }, XIBEL: { coin: 500 }, XUNGOAI: { coin: 1200 }, ATG2027: { coin: 2000 } },
   achClub: 'Premium', achLane: 'Elite',
 };
 // Lối chơi của HLV: không có số trận riêng nên lấy lối chơi trung bình 5 tuyển thủ của đội mùa đó, nhân 3 độ lệch cho rõ nét
@@ -78,7 +77,7 @@ const stats = (c, cfg = CFG0) => {
   for (const i of [0, 1, 2, 3, 4, 5].sort((a, b) => v[b] - r[b] - v[a] + r[a])) if (left > 0) { r[i]++; left--; }
   return r;
 };
-const fail = m => { throw new Error(m); };
+const fail = m => { throw Object.assign(new Error(m), { rule: 1 }); }; // rule: lỗi luật, đưa thẳng cho người chơi xem
 let rnd = Math.random;
 const pick = a => a[Math.floor(rnd() * a.length)];
 const rollSeed = () => Math.floor(rnd() * 1e9);
@@ -544,6 +543,7 @@ function settleAll(st) {
   }
   return out;
 }
+const unsettled = st => Object.entries(st.pred).some(([k, p]) => !st.results[k] && (p.win || p.heroes?.length) && k.slice(0, 10) <= st.date);
 const pending = st => Object.entries(st.pred).filter(([k, p]) => !st.results[k] && (p.win || p.heroes?.length) && k.slice(0, 10) < st.date).map(([k]) => k);
 // Sang ngày thật: điểm danh, chợ chạy theo số ngày đã qua (tối đa 7)
 function catchUp(st, d = vnDate()) {
@@ -556,17 +556,31 @@ function catchUp(st, d = vnDate()) {
   stockMarket(st, 26);
   return gap;
 }
-function redeem(st, code) {
-  code = code.trim().toUpperCase();
-  const g = Object.hasOwn(st.cfg.giftcodes, code) ? st.cfg.giftcodes[code] : fail('Giftcode không tồn tại');
-  if (st.codes[code]) fail('Giftcode đã dùng');
+// g: quà của mã, máy chủ tra từ database
+function redeem(st, code, g) {
+  code = code.trim().toUpperCase(); if (!g) fail('Giftcode không tồn tại');
+  if (Object.hasOwn(st.codes, code)) fail('Giftcode đã dùng');
   st.codes[code] = 1;
   if (g.coin) coin(st, g.coin, 'Giftcode');
   if (g.pack) st.packs[g.pack] = (st.packs[g.pack] || 0) + 1;
   return [g.coin && g.coin + ' Coin', g.pack && '1 ' + g.pack + ' Pack'].filter(Boolean).join(' và ');
 }
+// Đưa save về đúng dữ liệu hiện tại: bộ số mới, Pack đã bỏ, tuyển thủ đã bỏ
+function tidy(s) {
+  s.cfg ||= clone(CFG0); const open = p => !p.ss || p.ss === NOW || s.cfg.seasons.includes(p.ss);
+  s.orders ||= [];
+  if (s.cfg.packV !== CFG0.packV) s.cfg = clone(CFG0); // bộ số gốc đã đổi: bỏ số cũ trong save
+  for (const g of ['Season', 'Club', 'Coach']) { if (s.packs[g]) s.packs.Premium = (s.packs.Premium || 0) + s.packs[g]; delete s.packs[g]; } // Pack đã bỏ: đổi sang Premium cùng tỷ lệ
+  const GONE = { 'LEG-bronzev': 'LEG-jiro', 'HD-ADL-R2': 'HD-ADL' }, ren = pid => GONE[pid] || pid; // người đã bỏ hẳn: đổi sang người cùng đội, cùng vị trí
+  const fix = o => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [pid, ...r] = k.split('|'); return [[ren(pid), ...r].join('|'), v]; }).filter(([k]) => player(k.split('|')[0])));
+  for (const c of [...s.cards, ...s.market, ...s.orders, ...(s.history || [])]) if (c.pid) c.pid = ren(c.pid);
+  s.owned = fix(s.owned); s.album = fix(s.album); // bỏ người không còn trong dữ liệu, nếu không Album sẽ lỗi
+  s.cards = s.cards.filter(c => player(c.pid));
+  s.market = s.market.filter(m => m.mine ? !m.pid || player(m.pid) : m.r < s.cfg.bots.card.length && (!m.pid || player(m.pid) && open(player(m.pid)))); // tin của máy: bỏ bộ đã đóng và hạng A trở lên
+  return s;
+}
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
+globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, legendRound, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
   buy, list, listMat, matListed, unlist, net, avgPrice, avgMat, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, bot, botAt, foeRanks, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }
