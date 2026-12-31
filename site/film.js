@@ -22,12 +22,13 @@ export function filmWorld(box) {
     room(type) { F.stop(); F.pic('room-' + type.toLowerCase()); },
     pic(n) { still.src = `${DIR}${n}.webp?${VER}`; still.style.transform = ''; still.style.opacity = 1; still.style.zIndex = ++z; },
     push(k, x, y) { still.style.transformOrigin = `${x}px ${y}px`; still.style.transform = `scale(${k.toFixed(4)})`; },
-    need: async list => { await still.decode().catch(() => {}); for (const n of new Set(list)) load(n); }, has: n => !!clips[n]?.ok, get live() { return !!now; },
+    need: async list => { F.list = list; await still.decode().catch(() => {}); const [a, ...rest] = new Set(list); await load(a).ready.catch(() => {}); if (F.list === list) rest.forEach(load); }, list: null, has: n => !!clips[n]?.ok, get live() { return !!now; },
     // Đoạn mới chỉ hiện khi đã có hình đầu tiên, đoạn cũ nằm dưới tới lúc đó nên không chớp đen
     show(n, { at = 0, fade = 0 } = {}) {
       if (now?.n === n && now.v.loop) return; const c = load(n), old = now, my = ++turn;
       if (!c.ok) { // chưa tải xong thì không bắt người chơi chờ: sân khấu dùng ảnh tĩnh, có phim mới thay vào; đoạn xé Pack thì phóng to ảnh căn hầm
-        now = null; if (c.v.loop) { F.pic(n); c.ready.then(() => my === turn && F.show(n, { fade: .4 }), () => {}); } return;
+        now = null; if (c.v.loop) F.pic(n); const t0 = performance.now();
+        c.ready.then(() => { const s = (performance.now() - t0) / 1000; if (my === turn && (c.v.loop || s < 1.2)) F.show(n, c.v.loop ? { fade: .4 } : { at: s }); }, () => {}); return;
       }
       now = c; c.v.currentTime = c.v.loop && old?.v.loop ? old.v.currentTime : at; c.v.playbackRate = 1;
       c.v.onended = null; c.v.play().catch(() => {});
