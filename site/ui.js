@@ -125,8 +125,7 @@ ${body}
 ${top ? `<span class="vbd ${p.ttl ? 't' : p.fmvp || p.leg ? 'f' : ''}"><small>${p.ttl ? p.ttl[0] : p.leg ? 'Vô địch' : p.vip}</small><b>${p.ttl ? p.ttl[1] : p.leg ? p.cup + ' CÚP' : p.fmvp ? 'FMVP' : 'VÔ ĐỊCH'}</b></span><span class="foil"></span>` : ''}<span class="fl">${p.leg ? 'ATG Legends' : p.vip ? p.vip + ' Champions' : SET[ssOf(p)][1]}</span><span class="fr2">${p.src ? 'Ảnh: ' + esc(p.src) : 'ATG · AoV Tactics &amp; Guides'}</span>${tag ? `<span class="tag">${tag}</span>` : ''}${tagl ? `<span class="tag l">${tagl}</span>` : ''}</${T}>`;
 }
 const legNames = add => Core.legendRound(st, add).ids.map(id => player(id).name).join(', ');
-const vipOf = v => ({ pid: v.id, r: Core.vipRank(v), b: Core.vipBase(v) ?? Core.lo(Core.VIP_R) + 5, u: 0 }), vipCard = (v, tag = '', act = '') => card(vipOf(v), act, '', tag);
-const seeAct = (v, p) => `data-a="view" data-v="${v}" aria-label="Xem thẻ ${esc(p.name)} xoay 360°"`; // v: mã thẻ, mã tin chợ hoặc mã thẻ đặc biệt trong album
+const vipCard = (v, tag = '') => card({ pid: v.id, r: Core.vipRank(v), b: Core.vipBase(v) ?? Core.lo(Core.VIP_R) + 5, u: 0 }, '', '', tag);
 const opts = (o, v) => Object.entries(o).map(([k, n]) => `<option value="${k}" ${k === String(v) ? 'selected' : ''}>${n}</option>`).join('');
 const clubO = Object.fromEntries(Object.entries(DATA.clubs).map(([k, c]) => [k, c.name]));
 const rankO = Object.fromEntries(RANKS.map((r, i) => [i, r]));
@@ -242,7 +241,7 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
   },
   marketList() {
     const so = { price: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, new: (a, b) => b.lid - a.lid }[F.sort];
-    return st.market.filter(m => m.pid && !m.mine && match(m)).sort(so).map(m => `<div class="lot">${card(m, seeAct(m.lid, player(m.pid)))}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${m.seller}</div></div>`).join('') || none();
+    return st.market.filter(m => m.pid && !m.mine && match(m)).sort(so).map(m => `<div class="lot">${card(m)}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${m.seller}</div></div>`).join('') || none();
   },
   m_sell() {
     const sw = seg('sk', [['card', 'Thẻ'], ['mat', 'Nguyên liệu']]);
@@ -352,7 +351,7 @@ ${A.log.length ? `<div class="panel mt"><h3>Lịch sử đấu</h3>${A.log.map(p
   },
   album() {
     const ss = U.al, list = ss === NOW ? DATA.players : DATA.past.filter(p => p.ss === ss), sfx = ss === NOW ? '' : ' ' + SEA[ss], base = Object.keys(st.owned).filter(k => { const p = player(k.split('|')[0]); return !p.vip && !p.leg && ssOf(p) === ss; }).length, has = v => v.id in st.album, clubs = Object.keys(DATA.clubs).filter(c => list.some(p => p.club === c));
-    const set = (t, d, vs) => `<div class="panel mt"><h3>${t}: ${vs.filter(has).length}/${vs.length}</h3><div class="dim">${d}</div><div class="vipset">${vs.map(v => `<div class="${has(v) ? '' : 'miss'}">${vipCard(v, has(v) ? '' : 'Chưa có', seeAct(v.id, v))}</div>`).join('')}</div></div>`;
+    const set = (t, d, vs) => `<div class="panel mt"><h3>${t}: ${vs.filter(has).length}/${vs.length}</h3><div class="dim">${d}</div><div class="vipset">${vs.map(v => `<div class="${has(v) ? '' : 'miss'}">${vipCard(v, has(v) ? '' : 'Chưa có')}</div>`).join('')}</div></div>`;
     const cell = (k, p, cls = '') => {
       const l = p.lane;
       return `<div class="al ${cls}${p.id in st.album ? '' : ' no'}"><span class="face">${p.photo ? `<img src="img/players/${p.id}.webp" alt="" loading="lazy">` : WHO(k)}</span><b title="${LV[l]}: ${esc(p.name)}">${esc(p.name)}${cls ? ` <small>${p.lane}</small>` : ''}</b><div class="dots">${RANKS.map((r, i) => `<i class="r${i} ${st.owned[p.id + '|' + i] ? 'h' : ''}" title="${r}"></i>`).join('')}</div></div>`;
@@ -398,7 +397,7 @@ function cardModal(k) {
   const p = player(c.pid), sq = Core.inSquad(st, c), off = Core.free(st, c) ? '' : 'disabled';
   const top = Core.isVip(c), dear = c.r >= 3 || c.u || top, ls = life(p); // thẻ quý: phải bấm hai lần mới mất
   const lock = `<button data-a="lock" data-v="${k}">${c.lock ? 'Mở khóa' : 'Khóa thẻ'}<small>${c.lock ? 'cho bán và phân rã lại' : 'chống bán, phân rã nhầm'}</small></button>`;
-  modal(`<div class="sm"><div>${card(c, seeAct(c.id, p))}<button class="see" data-a="view" data-v="${c.id}">Xoay 360°</button></div><div class="smi"><h2>${esc(p.name)}</h2><div class="split"><span>OVR <b>${Core.ovr(c)}</b></span><span>Hạng <b>${RANKS[c.r]}</b></span><span>Mốc nâng <b>+${c.u}</b></span><span>OVR gốc <b>${c.b}</b></span><span>Giá trị <b>${Core.cardVal(st, c).toLocaleString('vi-VN')} Coin</b></span></div>
+  modal(`<div class="sm">${card(c)}<div class="smi"><h2>${esc(p.name)}</h2><div class="split"><span>OVR <b>${Core.ovr(c)}</b></span><span>Hạng <b>${RANKS[c.r]}</b></span><span>Mốc nâng <b>+${c.u}</b></span><span>OVR gốc <b>${c.b}</b></span><span>Giá trị <b>${Core.cardVal(st, c).toLocaleString('vi-VN')} Coin</b></span></div>
 ${ls.length > 1 ? `<div class="life">${ls.map(x => `<span class="${x.id === p.id ? 'on' : ''}">${logo(x.club, '')}<b>${SEA[ssOf(x)]}</b>${DATA.clubs[x.club].name}${x.lane !== p.lane ? `, ${LV[x.lane]}` : ''}</span>`).join('')}</div>` : ''}${p.aw ? `<div class="split aw">${p.aw.map(a => `<span>${a}</span>`).join('')}</div>` : ''}
 <div class="dim">${DATA.clubs[p.club].name}, ${LV[p.lane]}${p.leg || p.vip ? '' : ', ' + SEA[ssOf(p)]}. Bạn có ${st.cards.filter(x => x.pid === c.pid && x.r === c.r).length} thẻ ${esc(p.name)} hạng ${RANKS[c.r]}, mỗi thẻ có chỉ số phụ riêng.${p.tbd ? ' Chưa có tên HLV mùa này.' : ''}</div></div>
 <div class="acts"><button data-a="use" data-v="${c.id}" ${sq ? 'disabled' : ''}>${sq ? 'Đang trong đội hình' : 'Đưa vào đội hình'}</button>
@@ -488,7 +487,6 @@ const A = {
   slot: l => modal(`<div class="row end"><h2>Chọn ${LV[l]}</h2></div><div class="grid">${stock().filter(c => player(c.pid).lane === l).map(c => card(c, `data-a="use" data-v="${c.id}"`, Core.inSquad(st, c) ? 'Đang dùng' : '')).join('') || (l === 'COA' ? '<p>Chưa có thẻ Coach. Pack nào cũng có thể ra Coach, muốn chắc chắn thì mở Position Pack và chọn Huấn luyện viên.</p>' : '')}</div>`),
   use: v => { Core.setSquad(st, +v); close(); render(); toast('Đã vào đội hình'); },
   stack: cardModal,
-  view: v => { const c = cardOf(v) || st.market.find(m => m.lid === +v) || vipOf(player(v)); viewCard(card(c), back(c), player(c.pid).name); },
   best: () => { const b = better(); Object.values(b.pick).forEach(c => Core.setSquad(st, c.id)); render(); toast(`Đội hình tăng ${f1(b.gain)} OVR`); },
   fopen: (_, b) => { U.fo = !U.fo; b.closest('.flt').classList.toggle('open', U.fo); b.setAttribute('aria-expanded', U.fo); },
   clear: () => { Object.assign(F, { q: '', ss: '', club: '', lane: '', r: '' }); render(); },

@@ -24,8 +24,8 @@
 
 ## 3D ngoài màn mở thẻ (`site/tilt.js`, `site/tilt.css`)
 - Thẻ và túi Pack nghiêng theo chuột hoặc chỗ chạm; ảnh, nền, chữ trượt lệch nhau để ảnh nổi khỏi thẻ. Chỉ thẻ đang rê mới chạy. Hạng S trở lên, vô địch, Legends có thêm dải cầu vồng.
-- `viewCard()` là lớp xem thẻ xoay 360°, mở từ hộp chi tiết thẻ, chợ và Album. `pack3d()` là túi Pack có bề dày, dùng bóng chung `img/packs/_edge.webp`.
-- Chỉ dùng CSS, không cần WebGL. Máy vẽ chậm tự thêm class `slow3d` (thôi đung đưa, bỏ cầu vồng); máy bật giảm chuyển động thì không nghiêng, không tự xoay.
+- `pack3d()` là túi Pack có bề dày, dùng bóng chung `img/packs/_edge.webp`.
+- Chỉ dùng CSS, không cần WebGL. Máy vẽ chậm tự thêm class `slow3d` (thôi đung đưa, bỏ cầu vồng); máy bật giảm chuyển động thì không nghiêng.
 
 ## Thẻ theo mùa và Legends
 - Mùa hiện tại (Đông 2026, mã `W26`) là `DATA.players`; các mùa cũ là `DATA.past`, mã thẻ thêm đuôi mùa: `BOX-DSL-W25`. Trường `who` nối cùng một người qua các mùa và CLB.

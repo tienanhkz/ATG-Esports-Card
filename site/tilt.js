@@ -1,5 +1,5 @@
-// Hiệu ứng 3D ngoài màn mở Pack: thẻ và túi Pack nghiêng theo con trỏ, xem thẻ xoay 360°. Kiểu dáng ở tilt.css.
-// Mỗi lúc chỉ thẻ đang rê hoặc chạm mới chạy, nên lưới nhiều thẻ vẫn nhẹ. Máy bật giảm chuyển động thì không nghiêng, không tự xoay.
+// Hiệu ứng 3D ngoài màn mở Pack: thẻ và túi Pack nghiêng theo con trỏ. Kiểu dáng ở tilt.css.
+// Mỗi lúc chỉ thẻ đang rê hoặc chạm mới chạy, nên lưới nhiều thẻ vẫn nhẹ. Máy bật giảm chuyển động thì không nghiêng.
 {
 const calm = matchMedia('(prefers-reduced-motion:reduce)'), clamp = (v, a) => Math.max(-a, Math.min(a, v));
 const live = new Map(); // phần tử → { x, y, t: hiện tại, X, Y, T: đích, dx, dy, w, h }
@@ -29,7 +29,7 @@ function aim(e, ev) {
 function rest() { const s = live.get(on); if (s) { s.X = s.Y = s.T = 0; raf ||= requestAnimationFrame(tick); } on = null; }
 function track(ev) {
   const e = calm.matches || ev.pointerType === 'touch' && ev.type === 'pointerover' ? null : ev.target.closest?.('.card,.pk3');
-  const ok = e && !e.closest('#op,#view') && !e.disabled ? e : null;
+  const ok = e && !e.closest('#op') && !e.disabled ? e : null;
   if (on && on !== ok) rest();
   if (ok) aim(on = ok, ev);
 }
@@ -38,52 +38,11 @@ addEventListener('pointerup', e => { if (e.pointerType === 'touch') rest(); }); 
 
 /* ---------- túi Pack có bề dày ---------- */
 globalThis.pack3d = type => `<span class="pk3" style="--m:url(img/packs/${type.toLowerCase()}.webp)"><span class="pkt">${[3, 2, 1].map(i => `<i style="--z:${-i}"></i>`).join('')}${packArt(type)}<span class="pkg"><b></b></span></span></span>`;
-// Máy vẽ chậm (thường do tắt tăng tốc phần cứng) thì đánh dấu slow3d: túi và thẻ thôi tự đung đưa, bỏ dải cầu vồng, rê chuột vẫn nghiêng
+// Máy vẽ chậm (thường do tắt tăng tốc phần cứng) thì đánh dấu slow3d: túi thôi tự đung đưa, bỏ dải cầu vồng, rê chuột vẫn nghiêng
 let checked = false;
 globalThis.packPace = () => {
   if (checked || calm.matches) return; checked = true; let n = 0, t0 = 0;
   const f = t => { if (document.hidden || !document.querySelector('.packs')) { checked = false; return; } if (!n++) t0 = t; if (n <= 45) requestAnimationFrame(f); else if ((t - t0) / 45 > 34) document.documentElement.classList.add('slow3d'); };
   setTimeout(() => requestAnimationFrame(f), 900);
 };
-
-/* ---------- xem thẻ 360° ---------- */
-let V = null;
-function frame(now) {
-  if (!V) return; const v = V, ms = now - v.last, dt = Math.min(3, ms / 16.7 || 1); v.last = now;
-  v.avg += (Math.min(ms, 200) - v.avg) * .06; if (v.avg > 45) document.documentElement.classList.add('slow3d'); // máy vẽ chậm: thôi tự đung đưa
-  const still = calm.matches || document.documentElement.classList.contains('slow3d');
-  if (!v.drag) {
-    v.ry += v.vy * dt; v.rx += v.vx * dt; v.vy *= .95 ** dt; v.vx *= .9 ** dt;
-    if (Math.abs(v.vy) < 1.2) { // hết đà: về mặt gần nhất rồi đung đưa nhẹ
-      v.home ??= Math.round(v.ry / 180) * 180; const sway = still ? 0 : Math.sin((now - v.t0) / 1100) * 11;
-      v.ry += (v.home + sway - v.ry) * (1 - .93 ** dt); v.rx += ((still ? 0 : Math.cos((now - v.t0) / 1500) * 4) - v.rx) * (1 - .93 ** dt);
-    }
-  }
-  const a = v.ry * Math.PI / 180, b = v.rx * Math.PI / 180, side = Math.cos(a) < 0 ? -1 : 1;
-  v.body.style.transform = `rotateX(${v.rx.toFixed(2)}deg) rotateY(${v.ry.toFixed(2)}deg)`;
-  pose(v.body, clamp(Math.sin(a) * side * 2, 1), clamp(-Math.sin(b) * 2, 1), 1);
-  requestAnimationFrame(frame);
-}
-function closeView() { if (!V) return; const f = V.from; V.el.remove(); V = null; document.documentElement.classList.remove('viewing'); if (f?.isConnected) f.focus({ preventScroll: true }); }
-function flip(d = 1) { V.home = (V.home ?? Math.round(V.ry / 180) * 180) + 180 * d; V.vy = V.vx = 0; }
-globalThis.viewCard = (front, back, name) => {
-  closeView(); const from = document.activeElement, el = document.createElement('div'); el.id = 'view';
-  el.innerHTML = `<div class="vst"><div class="v3 tilt">${[-3, -1, 1, 3].map(i => `<svg class="ve" style="--z:${i}" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardedge"/></svg>`).join('')}<div class="vb">${back}</div><div class="vf">${front}</div></div></div><p>Kéo để xoay thẻ</p><div class="row"><button data-w="flip">Lật mặt</button><button class="pri" data-w="x">Đóng</button></div>`;
-  for (const [k, x] of Object.entries({ role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Xem thẻ ' + name })) el.setAttribute(k, x);
-  document.body.append(el); document.documentElement.classList.add('viewing'); el.querySelectorAll('.card').forEach(glare);
-  const r = el.querySelector('.v3 .card').classList; el.querySelector('.v3').classList.add([...r].find(c => /^r\d$/.test(c)));
-  const now = performance.now(), body = el.querySelector('.v3'), st = el.querySelector('.vst');
-  V = { el, body, from, rx: 0, ry: calm.matches ? 0 : -200, vx: 0, vy: 0, home: 0, drag: null, avg: 16, last: now, t0: now };
-  st.addEventListener('pointerdown', e => { st.setPointerCapture(e.pointerId); V.drag = { x: e.clientX, y: e.clientY, at: e.timeStamp }; V.vx = V.vy = 0; V.home = null; });
-  st.addEventListener('pointermove', e => { const d = V?.drag; if (!d) return; const x = (e.clientX - d.x) * .55, y = (e.clientY - d.y) * -.35, k = 16.7 / Math.max(4, e.timeStamp - d.at); V.ry += x; V.rx = clamp(V.rx + y, 50); V.vy = clamp(x * k, 22); V.vx = clamp(y * k, 6); V.drag = { x: e.clientX, y: e.clientY, at: e.timeStamp }; });
-  const up = e => { if (V?.drag) { if (e.timeStamp - V.drag.at > 90) V.vx = V.vy = 0; V.drag = null; } }; st.addEventListener('pointerup', up); st.addEventListener('pointercancel', up);
-  el.addEventListener('click', e => { const w = e.target.closest('[data-w]')?.dataset.w; if (w === 'flip') flip(); else if (w === 'x' || e.target === el) closeView(); });
-  el.querySelector('[data-w=flip]').focus({ preventScroll: true }); requestAnimationFrame(frame);
-};
-addEventListener('keydown', e => { // chạy trước ui.js để Esc chỉ đóng lớp này
-  if (!V) return; const b = [...V.el.querySelectorAll('button')];
-  if (e.key === 'Escape') closeView(); else if (e.key === 'ArrowLeft') flip(-1); else if (e.key === 'ArrowRight') flip(1);
-  else if (e.key === 'Tab') b[(b.indexOf(document.activeElement) + 1) % b.length].focus(); else return;
-  e.preventDefault(); e.stopImmediatePropagation();
-}, true);
 }
