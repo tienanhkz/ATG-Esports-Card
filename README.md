@@ -43,6 +43,8 @@
 
 Bản chính thức chạy luật ở máy chủ: trình duyệt gửi tên lệnh và tham số tới `functions/api/play.js`, máy chủ kiểm theo danh sách `site/act.js`, chạy `core.js`, lưu D1 rồi trả tiến trình về. Thêm thao tác mới đổi Coin hay thẻ thì phải thêm lệnh trong `act.js` và bài thử tham số bậy trong `tools/check.mjs`. `CLOUD` trong `ui.js` cho biết đang chạy bản nào; máy phát triển (cổng 8768) chơi thử bằng localStorage. Tài khoản: `functions/api/auth/`, bảng ở `db/schema.sql`, mật khẩu băm PBKDF2, Google hoặc ATG Tools để lấy lại tài khoản. Vào bằng ATG Tools: `functions/api/auth/atg.js` sang `/link` của ATG Tools, về `atg-callback.js` đổi mã một lần (PKCE, không có mã bí mật chung). Giftcode chỉ nằm trong bảng `codes`: `wrangler d1 execute atg-esports-card --remote --command "INSERT INTO codes (code, coin, pack) VALUES ('MA', 500, NULL)"`; ngừng nhận thì đặt `off = 1`.
 
+Sao lưu, khôi phục: `node tools/db.mjs` (save, list, restore, stat). Mỗi người giữ bản sao 3 ngày chơi gần nhất trong bảng `backups`; cả database quay lại được bất kỳ phút nào trong 7 ngày bằng `wrangler d1 time-travel restore atg-esports-card --timestamp=...` (ghi đè toàn bộ mọi người). Trước khi đổi cấu trúc database hay luật lớn: chạy `save` trước.
+
 ## Nguồn ảnh tuyển thủ
 Ảnh các bộ đang mở và Legends (31/12/2026) đã canh theo đội: khung 640×596, cùng đội thì mặt cùng cỡ và đỉnh đầu ngang nhau, mép ảnh cụt nằm ngoài khung thẻ. Thêm ảnh mới thì giữ khung này và canh cỡ mặt theo đồng đội.
 

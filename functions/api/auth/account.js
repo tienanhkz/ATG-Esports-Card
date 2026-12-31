@@ -16,7 +16,7 @@ export const onRequestPost = post(async (b, req, env) => {
   }
   if (b.do === 'delete') {
     if (u.haspass && !u.g) await real();
-    await env.DB.batch(['games WHERE uid', 'logins WHERE uid', 'accounts WHERE id'].map(t => env.DB.prepare(`DELETE FROM ${t} = ?`).bind(u.id)));
+    await env.DB.batch(['games WHERE uid', 'backups WHERE uid', 'logins WHERE uid', 'accounts WHERE id'].map(t => env.DB.prepare(`DELETE FROM ${t} = ?`).bind(u.id)));
     return json({ ok: true }, 200, { 'set-cookie': setCookie(SID, '', 0) });
   }
   throw new Bad('Yêu cầu không hợp lệ');

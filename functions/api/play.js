@@ -8,13 +8,17 @@ const slim = ({ cfg, ...st }) => st; // bộ số nằm trong mã nguồn, khôn
 // Đọc, chạy f, ghi. ver chặn hai yêu cầu cùng lúc ghi đè nhau: ai trễ thì đọc bản mới chạy lại
 async function turn(env, uid, f) {
   for (let i = 0; i < 4; i++) {
-    const row = await env.DB.prepare('SELECT ver, data FROM games WHERE uid = ?').bind(uid).first(), st = row ? Core.tidy(JSON.parse(row.data)) : Core.newGame();
+    const row = await env.DB.prepare('SELECT ver, data FROM games WHERE uid = ?').bind(uid).first(), st = row ? Core.tidy(JSON.parse(row.data)) : Core.newGame(), was = st.date;
     const day = Core.catchUp(st); let won = [];
     if (Core.unsettled(st) && await live()) won = Core.settleAll(st).map(x => x.o.total);
     const res = await f(st), data = JSON.stringify(slim(st));
     if (row && data === row.data) return { st: slim(st), res, day, won };
     const w = row ? await env.DB.prepare('UPDATE games SET ver = ver + 1, data = ?, at = ? WHERE uid = ? AND ver = ?').bind(data, now(), uid, row.ver).run()
       : await env.DB.prepare('INSERT INTO games (uid, ver, data, at) VALUES (?, 1, ?, ?) ON CONFLICT (uid) DO NOTHING').bind(uid, data, now()).run();
+    if (w.meta.changes && row && day) await env.DB.batch([ // sang ngày: giữ lại bản cuối của ngày trước
+      env.DB.prepare('INSERT OR REPLACE INTO backups (uid, day, data) VALUES (?, ?, ?)').bind(uid, was, row.data),
+      env.DB.prepare('DELETE FROM backups WHERE uid = ?1 AND day NOT IN (SELECT day FROM backups WHERE uid = ?1 ORDER BY day DESC LIMIT 3)').bind(uid),
+    ]).catch(e => console.log('backup', e.message)); // sao lưu lỗi thì vẫn cho chơi
     if (w.meta.changes) return { st: slim(st), res, day, won };
   }
   throw new Bad('Máy chủ đang bận, thử lại', 409);
