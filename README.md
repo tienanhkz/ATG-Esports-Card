@@ -40,6 +40,8 @@
 - Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
 ## Nguồn ảnh tuyển thủ
+Ảnh các bộ đang mở và Legends (31/12/2026) đã canh theo đội: khung 640×596, cùng đội thì mặt cùng cỡ và đỉnh đầu ngang nhau, mép ảnh cụt nằm ngoài khung thẻ. Thêm ảnh mới thì giữ khung này và canh cỡ mặt theo đồng đội.
+
 Ảnh HLV lấy từ cảnh quay có hiện tên trong live. 120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
 
 Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).

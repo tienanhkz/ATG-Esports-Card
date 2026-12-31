@@ -7,7 +7,7 @@
 .ph2{left:2.5%;width:42%;top:33.6%;bottom:0;clip-path:polygon(0 14.4%,92.6% 0,100% 100%,0 100%);background:linear-gradient(170deg,#d9cff0,#8f7fb8);display:grid;place-items:center;overflow:hidden}
 .ph2 img{width:100%;height:100%;object-fit:cover;filter:grayscale(1);mix-blend-mode:multiply;opacity:.85}
 .ph2 .lo{width:62%;height:auto;opacity:.35}
-.pp,.who{left:5.9%;width:90%;top:14.7%;bottom:0;height:85.3%;object-fit:contain;object-position:55% 100%}
+.pp,.who{left:5.9%;width:90%;top:14.7%;bottom:0;height:85.3%;object-fit:contain;object-position:55% 100%}.pp{left:3%;width:95%;top:auto;height:auto;max-height:92%}
 .who{width:90%;height:85.3%}
 .yr{left:12.2%;top:6.6%;font:italic 800 3.7cqw/1 'Barlow Semi Condensed',sans-serif;white-space:nowrap}
 .ov{left:11.6%;top:10%;font:700 13.6cqw/1 'Barlow Condensed',sans-serif;background:linear-gradient(var(--a1) 30%,var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
