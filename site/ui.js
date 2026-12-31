@@ -28,7 +28,7 @@ const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026
 const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S là Legends của đợt đang mở', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
-let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
+let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', miss: false, sort: 'price', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
 const isOpen = (s, x = st) => s === NOW || x.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 function load(raw) { // đọc save và đưa về bản mới nhất
   let s; try { s = JSON.parse(raw); } catch {}
@@ -152,6 +152,11 @@ const pveCount = () => { const q = Core.daily(st); return arenaLeft() + q.rounds
 const packCount = () => Object.values(st.packs).reduce((a, b) => a + b, 0);
 // Thẻ trong kho (trừ thẻ đang rao), hạng cao trước. Thẻ nào cũng có chỉ số phụ riêng nên không gom chồng
 const stock = () => st.cards.filter(c => !Core.listed(st, c)).sort((a, b) => b.r - a.r || Core.ovr(b) - Core.ovr(a));
+// Người chưa có thẻ nào trong kho; chọn hạng thì là người chưa có thẻ hạng đó. Bỏ Legends ngừng phát hành
+const lacking = r => {
+  const own = new Set(st.cards.flatMap(c => [c.pid, c.pid + '|' + c.r]));
+  return [...DATA.players, ...DATA.past.filter(p => isOpen(p.ss)), ...DATA.vips, ...DATA.legends.filter(p => !p.off)].map(p => { const R = p.vip || p.leg ? Core.VIP_R : +r; return { id: 0, pid: p.id, r: R, b: Core.vipBase(p) ?? Core.lo(R), u: 0 }; }).filter(c => !own.has(r === '' ? c.pid : c.pid + '|' + c.r));
+};
 const cardOf = id => st.cards.find(c => c.id === +id);
 const sellable = () => stock().filter(c => Core.free(st, c) && !Core.isVip(c));
 // Mốc cao nhất nâng được với số nguyên liệu đang có
@@ -203,9 +208,10 @@ const V = {
     return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
   },
   inv() {
-    return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<div class="grid" id="list">${V.invList()}</div>`);
+    return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<label class="tick"><input id="f-miss" data-f="miss" type="checkbox" ${F.miss ? 'checked' : ''}>Chưa có (${lacking('').length} người)</label><div class="grid" id="list">${V.invList()}</div>`);
   },
   invList() {
+    if (F.miss) return cells(sorted(lacking(F.r).filter(match)), c => `<div class="lack${F.r === '' && !Core.isVip(c) ? ' any' : ''}">${card(c, '', '', 'Chưa có', true)}</div>`) || none();
     return cells(sorted(stock().filter(match)), c => card(c, `data-a="stack" data-v="${c.id}"`, '', Core.inSquad(st, c) ? 'Đội hình' : c.lock ? 'Khóa' : ''), 1) || none();
   },
   matInv() {
@@ -506,7 +512,7 @@ const A = {
   stack: cardModal,
   best: () => { const b = better(); Object.values(b.pick).forEach(c => Core.setSquad(st, c.id)); render(); toast(`Đội hình tăng ${f1(b.gain)} OVR`); },
   fopen: (_, b) => { U.fo = !U.fo; b.closest('.flt').classList.toggle('open', U.fo); b.setAttribute('aria-expanded', U.fo); },
-  clear: () => { Object.assign(F, { q: '', ss: '', club: '', lane: '', r: '' }); render(); },
+  clear: () => { Object.assign(F, { q: '', ss: '', club: '', lane: '', r: '', miss: false }); render(); },
   forge: k => { tab = 'forge'; U.fg = 'up'; U.fs = k; close(); render(); scrollTo(0, 0); },
   up: v => { const [id, n] = v.split('|').map(Number); let c; for (let i = 0; i < n; i++) c = Core.upgrade(st, id); U.fs = c.id; render(); toast(`Đã nâng lên ${rankTag(c)}, OVR ${Core.ovr(c)}`); },
   evo: v => { evoSel = [+v]; evoModal(); },
@@ -594,7 +600,7 @@ addEventListener('submit', e => {
 });
 addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.f && $('#list')) { FULL.clear(); F[t.dataset.f] = t.value; $('.fbtn').textContent = fBtn(); $('#list').innerHTML = V[tab === 'forge' ? 'forgeList' : tab !== 'market' ? 'invList' : U.mk === 'sell' ? 'sellList' : 'marketList'](); watch(); }
+  if (t.dataset.f && $('#list')) { FULL.clear(); F[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; $('.fbtn').textContent = fBtn(); $('#list').innerHTML = V[tab === 'forge' ? 'forgeList' : tab !== 'market' ? 'invList' : U.mk === 'sell' ? 'sellList' : 'marketList'](); watch(); }
   if (t.dataset.ch) choice[t.dataset.ch] = t.value;
   if (t.id === 'hq') document.querySelectorAll('.pickh button').forEach(b => b.hidden = !b.dataset.n.includes(t.value.toLowerCase()));
   if (t.id === 's-n' || t.id === 's-p') { U[t.id === 's-n' ? 'sn' : 'sp'] = t.value; $('#s-sum').innerHTML = sellSum(+($('#s-n')?.value || 1), +$('#s-p').value); }

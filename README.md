@@ -5,6 +5,7 @@
 - `node tools/check.mjs`: kiểm luật và mô phỏng kinh tế.
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
 - Giữ nguyên `?v=dev` ở `index.html` và các file JS: lúc đăng web, workflow tự thay bằng mã commit để người chơi nhận bản mới ngay.
+- Ô tick "Chưa có" ở Kho: hiện người chưa có thẻ nào (chọn thêm hạng thì là người chưa có thẻ hạng đó), dùng chung bộ lọc.
 - Kho nhiều thẻ: `cells()` trong `ui.js` chỉ dựng thẻ gần khung nhìn; thẻ nhỏ (`lite`) dùng khung vẽ sẵn `img/plate/` (sửa `frame.js` hoặc màu hạng thì chạy `tools/bake-ui.mjs`) và ảnh 320 px ở `img/players/s/` do `build.py` tạo. Lưới thẻ mới thì dùng `cells()`, đừng `map(card)`.
 - Màu hạng dùng chung là biến `--k` của `.r0`–`.r7` trong `style.css` (thanh tỷ lệ Pack, Album, bảng nguyên liệu).
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage; mở nhiều tab thì `sync()` trong `ui.js` lấy bản lưu mới nhất trước mỗi thao tác, để tab cũ không ghi đè làm Coin quay lại.
