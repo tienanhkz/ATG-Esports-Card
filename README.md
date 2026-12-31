@@ -11,7 +11,8 @@
 ## Màn mở thẻ (`site/open.js`)
 - Nhịp phim theo FC Online: hầm neon chứa Pack → chớp sáng → sân khấu, lật từng thẻ. Thẻ hạng A trở lên và thẻ VIP đi qua hầm tối hé dần khu vực, vị trí, CLB rồi mới hiện (ngưỡng `HIGH`). Không dùng hình hay âm thanh của FC Online.
 - Cảnh vẽ bằng Three.js (MIT), nhịp bằng GSAP (giấy phép miễn phí), gói chung trong `site/lib/fx.js`; dựng lại theo lệnh ở đầu `tools/fx-lib.js`.
-- Tự đo tốc độ và hạ chất lượng theo 4 bậc. Trình duyệt tắt tăng tốc phần cứng thì vào thẳng bản nhẹ; không có WebGL hoặc máy bật giảm chuyển động thì lật thẻ đơn giản.
+- Tự đo tốc độ và hạ chất lượng theo 4 bậc. Trình duyệt tắt tăng tốc phần cứng, hoặc máy từng phải hạ bậc trên màn ngang, thì cảnh nền là phim dựng sẵn (`site/film.js`, `site/img/film/`): quay từ chính cảnh 3D ở mức cao nhất, thẻ và chữ vẫn vẽ trực tiếp. Mỗi Pack chỉ tải phim cần dùng (khoảng 1,5–7 MB). Tải hỏng, hoặc máy bật giảm chuyển động, thì lật thẻ đơn giản.
+- Sửa cảnh, màu, nhịp trong `open.js` thì phải quay lại phim: `tools/bake.mjs`, rồi tăng `VER` trong `film.js`. Thử phim trên máy có card đồ họa: mở trang với `?film`.
 - Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Biểu tượng Liên Quân vẽ bằng nét vector ngay trong đó (theo ảnh Tiến Anh gửi 29/12/2026), bản quyền của Garena/Tencent.
 - Tiếng ở `site/sound.js`: tự tổng hợp bằng Web Audio, không có file âm thanh. Công thức từng tiếng ở `R`, độ to ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
 - Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
@@ -20,7 +21,7 @@
 - Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
 - Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
-- Nút chính luôn ở ô giữa phía dưới, lúc đang diễn thì đúng chỗ đó là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
+- Nút chính luôn ở giữa hàng trên, nút phụ ở hàng dưới; lúc đang diễn thì đúng chỗ nút chính là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
 
 ## 3D ngoài màn mở thẻ (`site/tilt.js`, `site/tilt.css`)
 - Thẻ và túi Pack nghiêng theo chuột hoặc chỗ chạm; ảnh, nền, chữ trượt lệch nhau để ảnh nổi khỏi thẻ. Chỉ thẻ đang rê mới chạy. Hạng S trở lên, vô địch, Legends có thêm dải cầu vồng.
@@ -60,7 +61,7 @@ Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (
 - Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
 - Gắn kết: 5 tuyển thủ cùng CLB +5%, có thêm Coach cùng CLB đó +3%, cùng mùa giải +2% (`CFG0.bond`), nhân cho OVR, chỉ số và phần của Coach. VIP tính là mùa AIC 2026, Legends không thuộc mùa nào.
 - Mỗi thẻ có hạt giống `k` tạo sáu độ lệch riêng (tối đa `CFG0.spread`%), làm tròn sao cho trung bình sáu chỉ số đúng bằng OVR.
-- Hình nguyên liệu tám bậc vẽ bằng SVG ở `site/mat.js`, gọi `matArt(bậc)`.
+- Hình nguyên liệu tám bậc là phôi thẻ kim loại (`site/img/mat/`), dựng 3D bằng `tools/mat.html`, gọi `matArt(bậc)` trong `site/mat.js`.
 - Điểm tài liệu còn chờ chốt, đang tạm chọn và sửa được ở Admin: phạm vi quay khi ghép khác người (quay đều), trần tiến hóa (SSS), giá và hạn mức nguyên liệu.
 
 ## Nhạc

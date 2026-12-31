@@ -1,6 +1,8 @@
 // Màn mở thẻ: hầm neon chứa Pack → chớp sáng → sân khấu. Thẻ hạng A trở lên (hoặc VIP) đi qua cổng đá và hầm năng lượng, hé dần khu vực, vị trí, CLB.
+// Máy không có tăng tốc phần cứng thì cảnh nền là phim dựng sẵn từ chính cảnh này (film.js), kịch bản và lớp HTML dùng chung.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
 import * as T from './lib/fx.js?v=dev';
+import { filmWorld, wanted, warpTo, SLOW } from './film.js?v=dev';
 import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music, song } from './sound.js?v=dev';
 const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60, CY0 = 2.6;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -137,11 +139,12 @@ vec3 c=uB*.5+uC*(pow(s,2.)*(.25+k*.9)*(1.15-r)+smoothstep(.09,0.,abs(r-.9))*1.2)
   const rt = new T.WebGLRenderTarget(4, 4, { type: T.HalfFloatType, samples: 4 }), comp = new T.EffectComposer(r, rt), bloom = new T.UnrealBloomPass(new T.Vector2(4, 4), .5, .5, .6);
   comp.addPass(new T.RenderPass(sc, cam)); comp.addPass(bloom); comp.addPass(new T.OutputPass());
   const W = { r, sc, cam, comp, bloom, M, room, tun, arena, nova, scr, doors, gates, dyes, way, warp, screen, rim, rim2, back, led, ledM, beams, fx, fire, smoke, jets, fan, conf, haze, q: 0 };
-  const dbg = r.getContext().getExtension('WEBGL_debug_renderer_info'); if (/basic render|swiftshader|llvmpipe|software/i.test(dbg ? r.getContext().getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '')) W.q = 3; // trình duyệt tắt tăng tốc phần cứng: CPU vẽ hộ
   return W;
 }
+// Mã màu của thẻ, trùng tên phim: r0–r4, vip, leg
+const kind = c => { const m = S.o.back(c).match(/card r(\d)( leg| vip)?/); return m[2]?.trim() || 'r' + Math.min(4, m[1]); };
 const GROUPS = ['room', 'tun', 'arena'];
-const show = n => { if (w) { GROUPS.forEach(k => w[k].visible = k === n); w.bloom.strength = n === 'tun' ? .3 : .5; w.bloom.threshold = { room: .4, tun: .92 }[n] || .6; } S.scene = n; requeue(); $('.opk').hidden = n !== 'room'; $('.hero').hidden = n !== 'arena'; };
+const show = n => { if (w?.film) { if (n === 'room') w.film.room(S.o.type); if (n === 'tun') w.film.show('tunnel-' + kind(S.cs[S.cur])); $('.osign').hidden = n !== 'tun'; el.querySelectorAll('.oled').forEach(e => e.hidden = n !== 'arena'); } else if (w) { GROUPS.forEach(k => w[k].visible = k === n); w.bloom.strength = n === 'tun' ? .3 : .5; w.bloom.threshold = { room: .4, tun: .92 }[n] || .6; } S.scene = n; requeue(); $('.opk').hidden = n !== 'room'; $('.hero').hidden = n !== 'arena'; };
 const fire = (p, on = true) => { if (w) w[p].userData.fx.uT.value = on ? 0 : -1; };
 const paint = (names, c) => { if (w) names.forEach(n => tint(w.M[n], c)); };
 
@@ -149,12 +152,14 @@ const paint = (names, c) => { if (w) names.forEach(n => tint(w.M[n], c)); };
 const view = { x: 0, y: 3, z: 14, ty: 2.8, roll: 0, shake: 0 }, hero = { s: 1, y: 0, r: 0, o: 0 }, sign = { d: 40, o: 0 }, pk = { s: 1, o: 1 }, P3 = V(0, 0, 0);
 let vw, vh, tall, rest, heroW, packW;
 function layout() {
-  vw = innerWidth; vh = innerHeight; tall = vw / vh < .9; const fov = tall ? 60 : 42, t = 2 * Math.tan(fov * Math.PI / 360);
-  const h = tall ? Math.min(vw * .64 * 1.5, vh * .5) : Math.min(vh * .55, vw * .5); rest = { z: HERO.z + CARD_H * vh / (h * t), h };
+  vw = innerWidth; vh = innerHeight; tall = !w?.film && vw / vh < .9; const fov = tall ? 60 : 42, t = 2 * Math.tan(fov * Math.PI / 360);
+  const h = w?.film ? vh * .55 : tall ? Math.min(vw * .64 * 1.5, vh * .5) : Math.min(vh * .55, vw * .5); rest = { z: HERO.z + CARD_H * vh / (h * t), h };
   rest.y = HERO.y - (tall ? .06 : .1) * (rest.z - HERO.z) * t; rest.ty = rest.y; heroW = Math.round(h / 1.5);
   el.style.setProperty('--hw', heroW + 'px'); packW = Math.round(Math.min(vh * .42, vw * .9) * 626 / 1060); el.style.setProperty('--pw', packW + 'px');
   if (w) {
-    w.cam.fov = fov; w.cam.aspect = vw / vh; w.cam.updateProjectionMatrix(); 
+    w.cam.fov = fov; w.cam.aspect = vw / vh; w.cam.updateProjectionMatrix(); }
+  if (w?.film) ledQuads();
+  else if (w) {
     // Bậc chất lượng, máy chậm thì tự hạ: 0 đủ nét + khử răng cưa, 1 bỏ khử răng cưa, 2 bỏ quầng sáng, 3 bản nhẹ: 60% độ phân giải, bỏ sương, đèn quét và máy quay đung đưa
     const lite = w.q === 3; el.classList.toggle('lite', w.q > 1); w.haze.visible = !lite; w.beams.forEach(b => b.visible = !lite); mirrors.forEach(m => m.visible = !lite);
     const d = lite ? .6 : Math.min(devicePixelRatio, w.q ? 1.25 : 2), ms = w.q ? 0 : 4; for (const b of [w.comp.renderTarget1, w.comp.renderTarget2]) if (b.samples !== ms) { b.samples = ms; b.dispose(); }
@@ -166,18 +171,24 @@ function layout() {
   if (S.led) drawLed(...S.led);
 }
 const toRest = () => Object.assign(view, { x: 0, y: rest.y, ty: rest.ty, z: rest.z, roll: 0 });
-const roomZ = () => tall ? 5 : 14; // màn dọc đứng gần hơn để Pack đủ lớn
+const roomZ = () => tall ? 5 : 7.5; // màn dọc đứng gần hơn để Pack đủ lớn
 // Đo 40 khung một lần: chậm thì hạ một bậc, quá chậm (dưới 20 hình/giây) thì về thẳng bản nhẹ; hạ mà không nhanh hơn (màn hình khóa 30 Hz, pin yếu) thì trả lại và thôi
 const Q = { g: [], prev: 0, off: false }, requeue = () => { Q.g = []; Q.prev = 0; }, mid = () => [...Q.g].sort((a, b) => a - b)[Q.g.length >> 1];
+// Đã phải hạ bậc trên màn ngang thì từ lần vào sau dùng phim dựng sẵn, vừa mượt vừa không mất khử răng cưa
+const heavy = () => { if (!tall) try { localStorage.setItem(SLOW, 1); } catch {} layout(); };
 function tune(gap) {
   if (Q.off || w.q === 3) return; const n = Q.g.push(gap);
-  if (n === 16 && mid() > 50) { requeue(); w.q = 3; return layout(); } if (n < 48) return; const m = mid(), before = Q.prev; requeue();
-  if (before && m > before * .88) { w.q--; Q.off = true; layout(); } else if (m > 20) { Q.prev = m; w.q++; layout(); }
+  if (n === 16 && mid() > 50) { requeue(); w.q = 3; return heavy(); } if (n < 48) return; const m = mid(), before = Q.prev; requeue();
+  if (before && m > before * .88) { w.q--; Q.off = true; try { localStorage.removeItem(SLOW); } catch {} layout(); } else if (m > 20) { Q.prev = m; w.q++; heavy(); }
 }
 let last = 0, drawn = 0;
 function frame(now) {
   raf = requestAnimationFrame(frame); const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
-  if (w) {
+  if (w?.film) {
+    w.cam.position.set(view.x, view.y, view.z); w.cam.lookAt(view.x * .4, view.ty, view.z - 20); w.cam.updateMatrixWorld(); // phim tự có máy quay, ở đây chỉ tính chỗ đặt Pack và thẻ
+    if (S.scene === 'room' && !S.torn) { P3.copy(PACK).project(w.cam); w.film.push((roomZ() - PACK.z) / (view.z - PACK.z), vw / 2 * (1 + P3.x), vh / 2 * (1 - P3.y)); }
+    if (S.scene === 'tun') { const e = $('.osign'), k = 5.6 * vh / (2 * Math.tan(w.cam.fov * Math.PI / 360) * sign.d) / 700; e.style.opacity = sign.o; e.style.transform = `translate(-50%,-50%) scale(${k.toFixed(4)})`; }
+  } else if (w) {
     if (gap < 200) tune(gap);
     const t = now / 1000, k = view.shake, sway = w.q === 3 ? 0 : 1; w.cam.position.set(view.x + Math.sin(t * 61) * k + Math.sin(t * .6) * .05 * sway, view.y + Math.cos(t * 53) * k + Math.sin(t * .8) * .03 * sway, view.z);
     w.cam.lookAt(view.x * .4, view.ty, view.z - 20); w.cam.rotation.z += view.roll; w.cam.updateMatrixWorld();
@@ -185,7 +196,7 @@ function frame(now) {
     w.beams.forEach((b, i) => b.rotation.z = Math.sin(t * .55 + i * 1.7) * .42 + (i - 3.5) * .09); w.nova.rotation.z = t * .7;
     if (w.q < 2) w.comp.render(dt); else if (w.q === 2 || now - drawn > 28) { drawn = now; w.r.render(w.sc, w.cam); }
   }
-  if (w && S.scene === 'tun') { // bảng thông tin bay trước máy quay, vòng cổng xoay so le
+  if (w && !w.film && S.scene === 'tun') { // bảng thông tin bay trước máy quay, vòng cổng xoay so le
     w.dyes.uT.value += dt; w.way.offset.y -= dt * 2.4; w.gates.forEach((g, i) => g.rotation.z = (i % 2 ? 1 : -1) * w.dyes.uT.value * .5 + i * .39); w.M.rune.opacity = .65 + .35 * Math.sin(now / 130);
     w.scr.visible = sign.o > .01; w.scr.position.set(view.x * .6, view.y + .1, view.z - sign.d); w.scr.rotation.z = view.roll; w.scr.scale.setScalar(tall ? .72 : 1); w.scr.material.opacity = sign.o;
   }
@@ -201,11 +212,21 @@ function put(q, at, hw, px, s, o, dy) {
 /* ---------- màn LED ---------- */
 const imgs = {}, pic = u => !u ? null : imgs[u] ||= Object.assign(new Image(), { src: u });
 const fit = (x, im, cx, cy, s) => { if (!im?.complete || !im.naturalWidth) return; const k = s / Math.max(im.naturalWidth, im.naturalHeight), a = im.naturalWidth * k, b = im.naturalHeight * k; x.drawImage(im, cx - a / 2, cy - b / 2, a, b); };
+// Phim không có số trên màn LED: vẽ số ra hai tấm HTML rồi ép phối cảnh vào đúng hai bên màn cong
+const LEDS = [[.16, .44], [.56, .84]];
+function ledQuads() {
+  const c = w.cam.clone(), at = (f, y) => { const q = Math.PI + .96 - 1.92 * f; P3.set(13 * Math.sin(q), y, 13 * Math.cos(q) + 6).project(c); return [vw / 2 * (1 + P3.x), vh / 2 * (1 - P3.y)]; };
+  c.position.set(0, rest.y, rest.z); c.lookAt(0, rest.ty, rest.z - 20); c.updateMatrixWorld();
+  el.querySelectorAll('.oled').forEach((e, i) => { const [l, r] = LEDS[i]; e.style.transform = warpTo(e.width, e.height, [at(l, 6.05), at(r, 6.05), at(r, .35), at(l, .35)]); });
+}
 function drawLed(c, a) { // a: 0 = chỉ nền, 1 = đủ số
-  S.led = [c, a]; if (!w) return; const cv = w.led.image, x = cv.getContext('2d'), W = cv.width, H = cv.height, i = c && S.o.info(c), q = c ? S.col : { p0: '#101012', p1: '#1c1c20', p2: '#2b2b31', ln: '#ffe15a', a1: '#fff', a2: '#ffe15a' };
-  const sy = tall ? 1 : 11 / 5.7; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; let g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, q.p2); g.addColorStop(.3, q.p1); g.addColorStop(.5, q.p0); g.addColorStop(.7, q.p1); g.addColorStop(1, q.p2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  S.led = [c, a]; if (!w) return; const cv = w.led.image, x = cv.getContext('2d'), W = cv.width, H = cv.height, i = c && S.o.info(c), q = c ? S.col : { p0: '#120d24', p1: '#241a45', p2: '#3b2b6b', ln: '#ffe15a', a1: '#fff', a2: '#ffe15a' };
+  const sy = tall ? 1 : 11 / 5.7; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1;
+  if (w.film) x.clearRect(0, 0, W, H); else {
+  const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, q.p2); g.addColorStop(.3, q.p1); g.addColorStop(.5, q.p0); g.addColorStop(.7, q.p1); g.addColorStop(1, q.p2); x.fillStyle = g; x.fillRect(0, 0, W, H);
   x.globalAlpha = .13; x.fillStyle = q.ln; for (const s of [0, 1]) for (let j = 0; j < 7; j++) { const b = s ? W - j * 150 : j * 150, d = s ? -1 : 1; x.beginPath(); x.moveTo(b, 0); x.lineTo(b + d * 46, 0); x.lineTo(b + d * 300, H / 2); x.lineTo(b + d * 46, H); x.lineTo(b, H); x.lineTo(b + d * 254, H / 2); x.fill(); }
   x.globalAlpha = 1; x.fillStyle = 'rgba(0,0,0,.16)'; for (let y = 0; y < H; y += 6) x.fillRect(0, y, W, 2);
+  }
   if (i && a > 0) {
     const tx = (s, px, cx, cy, col = '#fff', al = 'center') => { x.font = `800 ${px}px "Barlow Condensed",${FONT}`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.setTransform(1, 0, 0, sy, 0, cy); x.fillText(s, cx, 0); x.setTransform(1, 0, 0, 1, 0, 0); };
     const logo = (cx, cy, d) => { x.setTransform(1, 0, 0, sy, cx, cy); x.fillStyle = '#fff'; x.beginPath(); x.arc(0, 0, d / 2, 0, 7); x.fill(); fit(x, pic(i.logo), 0, 0, d * .72); x.setTransform(1, 0, 0, 1, 0, 0); };
@@ -217,7 +238,7 @@ function drawLed(c, a) { // a: 0 = chỉ nền, 1 = đủ số
     }
     x.globalAlpha = 1;
   }
-  w.led.needsUpdate = true;
+  if (w.film) el.querySelectorAll('.oled').forEach((e, i) => { const o = e.getContext('2d'); o.clearRect(0, 0, e.width, e.height); if (i || c) o.drawImage(cv, -LEDS[i][0] * W, 0); }); else w.led.needsUpdate = true;
 }
 
 /* ---------- bảng hé thông tin ---------- */
@@ -245,6 +266,7 @@ function teaser(kind, i) {
     if (kind === 'logo') { x.save(); x.shadowColor = '#fff'; x.shadowBlur = 16; fit(x, pic(i.logo), a / 2, 315, 300); x.restore(); word(i.club.toUpperCase(), 96, 565, 1); }
     if (kind === 'title') { word(i.title[0], 120, 235, 1); word(i.title[1], 270, 440, 1); }
   });
+  if (w.film) { const e = $('.osign').getContext('2d'); e.clearRect(0, 0, 1100, 700); return e.drawImage(t.image, 0, 0); }
   const m = w.scr.material; m.map?.dispose(); m.map = t; m.needsUpdate = true;
 }
 const dye = () => { const { uC, uB } = w.dyes; uC.value.set(S.col.ln); uB.value.set(S.col.p2).lerp(new T.Color('#2a1d5e'), .45); w.warp.userData.fx.uC.value.set(S.col.ln); paint(['line', 'way', 'rune'], S.col.ln); };
@@ -258,8 +280,9 @@ function mount(i, up) { // đặt thẻ i vào giữa sân khấu
   if (S.on !== i) { S.on = i; $('.hb .hc').innerHTML = S.o.back(c); $('.hf .hc').innerHTML = S.o.card(c); S.col = colors(c); } hero.r = up ? 180 : 0; hero.s = 1; hero.y = 0; hero.o = 1; gsap.set(white(), { opacity: 0 });
 }
 function mood(c) { // màu sân khấu theo hạng thẻ đang ngửa; null = sân tối chờ lật
-  const hi = c && big(c), ln = c ? S.col.ln : '#ffe15a'; paint(['edge', 'truss', 'ringG'], c ? ln : '#8a7a3a'); if (!w) return;
-  w.M.beam.color.set(c ? ln : '#ffffff'); w.M.beam.opacity = hi ? .38 : c ? .3 : .16; w.M.crowd.color.set(c ? S.col.ln : '#6a6a72').multiplyScalar(hi ? .75 : c ? .4 : .25); for (const f of ['jets', 'fan']) w[f].userData.fx.uC.value.set(c ? ln : '#fff').lerp(new T.Color('#fff'), .35);
+  if (w?.film && S.scene === 'arena') w.film.show('idle-' + (c ? kind(c) : 'n'), { fade: .3 });
+  const hi = c && big(c), ln = c ? S.col.ln : '#ffe15a'; paint(['edge', 'truss', 'ringG'], c ? ln : '#c9a94a'); if (!w) return;
+  w.M.beam.color.set(c ? ln : '#ffffff'); w.M.beam.opacity = hi ? .38 : c ? .3 : .26; w.M.crowd.color.set(c ? S.col.ln : '#6a6a72').multiplyScalar(hi ? .75 : c ? .4 : .45); for (const f of ['jets', 'fan']) w[f].userData.fx.uC.value.set(c ? ln : '#fff').lerp(new T.Color('#fff'), .35);
   for (const f of ['fan', 'conf', 'jets']) fire(f, !!hi);
 }
 const big = c => c.r >= HIGH || !!S.o.info(c).title;
@@ -279,10 +302,17 @@ const cue = (t, at, n, o) => t.add(() => sfx(n, o), at); // tiếng n ở giây 
 const cheer = c => { sfx('win', { gain: .5 }); sfx('sparks'); if (c.r > HIGH) sfx('crowd'); music(S.song, { delay: .9, chorus: true }); }, land = c => big(c) ? cheer(c) : sfx('card' + Math.min(c.r, 2));
 const white = () => el.querySelectorAll('.hw');
 
-function burst() { // xé Pack
-  if (S.torn) return; S.torn = true; ui();
-  if (calm.matches || !w) { enter(); sfx('thud'); music('stage'); el.classList.remove('busy'); return ui(); }
-  gsap.killTweensOf([view, pk]); pk.o = 1; const t = run(gsap.timeline());
+// Phim cần cho Pack đang mở: xé Pack, sân chờ, và với từng thẻ là sân đúng màu, thẻ lớn thêm đoạn hầm và đoạn ra mắt
+const reels = () => ['burst-' + S.o.type.toLowerCase(), 'idle-n', ...S.cs.flatMap(c => big(c) ? ['tunnel-', 'land-', 'idle-'].map(k => k + kind(c)) : ['idle-' + kind(c)])];
+const plain = () => calm.matches || !w || S.flat;
+async function burst() { // xé Pack
+  if (S.torn || S.hold) return; const me = S;
+  if (w?.film && !plain()) { // chờ phim tải xong; mạng hỏng hoặc quá chậm thì lật kiểu đơn giản
+    S.hold = true; ui(); const ok = await Promise.race([S.reel, new Promise(r => setTimeout(r, 12e3, false))]); if (S !== me || el.hidden) return; S.hold = false; S.flat = !ok;
+  }
+  S.torn = true; ui();
+  if (plain()) { enter(); sfx('thud'); music('stage'); el.classList.remove('busy'); return ui(); }
+  gsap.killTweensOf([view, pk]); pk.o = 1; Object.assign(view, { x: 0, y: 3, z: roomZ() }); w.film?.show('burst-' + S.o.type.toLowerCase()); const t = run(gsap.timeline());
   t.to('.opk .pkw', { opacity: 1, duration: .45, ease: 'power2.in' }, 0).to(pk, { s: 1.06, duration: .5, ease: 'power2.out' }, 0)
     .fromTo('.opk .pks', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .42, ease: 'power1.inOut', repeat: 2 }, .5)
     .to(view, { shake: .05, duration: 1, ease: 'power2.in' }, .6).to(pk, { s: 1.16, duration: .8, ease: 'elastic.in(1,.45)' }, .7)
@@ -296,7 +326,7 @@ function drop(t, at) { cue(t, at, 'whoosh', { gain: .5 }); cue(t, at + .22, 'thu
 function shown(i) { S.f[i] = true; S.say.textContent = S.o.info(S.cs[i]).say; }
 function flip(i = S.cur) {
   if (S.f[i]) return; const c = S.cs[i];
-  if (calm.matches || !w) { mount(i, true); shown(i); mood(c); drawLed(c, 1); sfx('flip'); land(c); return ui(); }
+  if (plain()) { mount(i, true); shown(i); mood(c); drawLed(c, 1); sfx('flip'); land(c); return ui(); }
   if (big(c)) return walkout(i);
   const t = run(gsap.timeline()); cue(t, .06, 'flip'); cue(t, .26, 'card' + c.r);
   t.to(hero, { s: 1.12, duration: .16, ease: 'power2.out' }, 0).to(white(), { opacity: .9, duration: .16 }, .04).to(hero, { r: 180, duration: .55, ease: 'back.out(1.5)' }, .08)
@@ -312,9 +342,10 @@ function walkout(i) {
   L.forEach((k, j) => { // mỗi nhịp: bảng lao tới, dừng cho đọc, rồi bay xuyên qua người xem; máy quay nghiêng theo
     const at = T0 + j * ST, d = j % 2 ? 1 : -1; t.add(() => teaser(k, f), at).fromTo(sign, { d: 44, o: 0 }, { d: 11.5, o: 1, duration: .3, ease: 'expo.out', immediateRender: false }, at).to(sign, { d: 10.4, duration: .34, ease: 'none' }, at + .3).to(sign, { d: 3.4, o: 0, duration: .2, ease: 'power2.in' }, at + .64)
       .to(view, { roll: d * .07, x: d * .5, duration: ST, ease: 'sine.inOut' }, at).fromTo(w.M.line.color, { r: 2.6, g: 2.6, b: 2.6 }, { ...new T.Color(S.col.ln).multiplyScalar(1.5), duration: .5, immediateRender: false }, at); });
+  if (w.film) t.add(() => w.film.rate(4 / L.length), T0 + .15).add(() => w.film.rate(1), out); // phim quay cho bốn nhịp
   t.to(view, { z: END + 3, y: CY0, ty: CY0, x: 0, roll: 0, duration: .85, ease: 'power3.in' }, out - .05); flash(t, out + .55, .25, 1.1);
   const A = out + .85; // sân khấu: thẻ phát sáng xoay chậm dần rồi hiện mặt
-  t.add(() => { show('arena'); mount(i, true); gsap.set(white(), { opacity: 1 }); mood(c); for (const p of ['fan', 'conf']) fire(p, false); tally(c, 0); drawLed(c, 0); toRest(); }, A)
+  t.add(() => { show('arena'); mount(i, true); gsap.set(white(), { opacity: 1 }); mood(c); if (w.film) { w.film.show('land-' + kind(c)); w.film.then('idle-' + kind(c), { fade: .8 }); } for (const p of ['fan', 'conf']) fire(p, false); tally(c, 0); drawLed(c, 0); toRest(); }, A)
     .fromTo(view, { z: HERO.z + 5.5, y: HERO.y + .6, ty: HERO.y, x: -2.6, roll: .05 }, { z: () => rest.z, y: () => rest.y, ty: () => rest.ty, x: 0, roll: 0, duration: 1.7, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo(hero, { r: -900, s: .8 }, { r: 180, s: 1, duration: 1.75, ease: 'power3.out', immediateRender: false }, A + .01)
     .fromTo('.hero .hs', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .5, repeat: 2, ease: 'power1.inOut', immediateRender: false }, A + .3)
@@ -324,7 +355,7 @@ function walkout(i) {
 }
 function go(i) { // đổi thẻ đang đứng giữa
   if (i === S.cur) return; const up = S.f[i], c = S.cs[i], set = () => { mount(i, up); mood(up ? c : null); drawLed(up ? c : null, up ? 1 : 0); }; stop(.4); hum();
-  if (calm.matches || !w) { set(); return ui(); }
+  if (plain()) { set(); return ui(); }
   const t = run(gsap.timeline()); t.to(hero, { s: .3, y: -3, o: 0, duration: .24, ease: 'power2.in' }, 0).add(set, .25); if (up) cue(t, 0, 'whoosh', { gain: .5 }); up ? t.fromTo(hero, { s: .3, y: -3, o: 0 }, { s: 1, y: 0, o: 1, duration: .45, ease: 'back.out(1.6)', immediateRender: false }, .26) : drop(t, .26);
 }
 const nextUp = () => { for (let k = 1; k <= S.cs.length; k++) { const i = (S.cur + k) % S.cs.length; if (!S.f[i]) return i; } return -1; };
@@ -334,7 +365,7 @@ function all() { // Lật nhanh: thẻ thường ngửa luôn, thẻ cao nhất 
 }
 const hum = () => sfx('hum', { loop: true });
 // Bỏ qua: tới thẳng cuối đoạn, chỉ giữ tiếng của kết quả
-function skip() { if (!tl) return; const was = S.f[S.cur]; stop(); hush(() => tl.progress(1)); hum(); S.f[S.cur] && !was ? land(S.cs[S.cur]) : sfx('thud'); }
+function skip() { if (!tl) return; const was = S.f[S.cur]; stop(); hush(() => tl.progress(1)); w?.film?.jump(1.7); hum(); S.f[S.cur] && !was ? land(S.cs[S.cur]) : sfx('thud'); }
 const next = () => !S.torn ? burst() : !S.f[S.cur] ? flip() : nextUp() >= 0 ? go(nextUp()) : 0;
 
 /* ---------- lớp HTML ---------- */
@@ -347,8 +378,8 @@ function ui() {
   const left = S.f.filter(v => !v).length, b = (o, t, k, p) => `<button ${p ? 'class="pri"' : ''} data-o="${o}" data-k="${k}">${t}<kbd>${k}</kbd></button>`;
   el.classList.toggle('torn', S.torn); $('.octr').textContent = S.torn ? `${S.cs.length - left} / ${S.cs.length}` : '';
   const had = el.contains(document.activeElement) || document.activeElement === document.body;
-  // Nút chính luôn ở ô giữa, lúc đang diễn thì chính chỗ đó là Bỏ qua: chuột để yên một chỗ hoặc bấm Space là chơi hết Pack
-  $('.opb').innerHTML = !S.torn ? b('next', 'Mở Pack', 'Space', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`, 'A') : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 'Space', 1) : S.o.done();
+  // Nút chính luôn ở giữa hàng trên, lúc đang diễn thì chính chỗ đó là Bỏ qua: chuột để yên một chỗ hoặc bấm Space là chơi hết Pack
+  $('.opb').innerHTML = S.hold ? '<button class="pri" disabled>Đang chuẩn bị…</button>' : !S.torn ? b('next', 'Mở Pack', 'Space', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`, 'A') : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 'Space', 1) : S.o.done();
   clearTimeout(S.wait); $('.opb').classList.toggle('hold', S.torn && !left); if (S.torn && !left) S.wait = setTimeout(() => $('.opb').classList.remove('hold'), 700); // vừa Bỏ qua xong bấm dồn thì không mua nhầm Pack tiếp
   if (had) $('.opb .pri')?.focus({ preventScroll: true });
 }
@@ -370,20 +401,22 @@ const onKey = e => {
   if (!$('.opb').classList.contains('hold')) $(`.opb [data-k="${k}"]`)?.click();
 };
 
-export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); el.hidden = true; document.body.classList.remove('opening'); for (const t of ['keydown', 'keyup']) document.removeEventListener(t, onKey); removeEventListener('resize', layout); }
+export function close() { if (!el || el.hidden) return; cancelAnimationFrame(raf); tl?.kill(); tl = null; stop(.3); music(null, { fade: .4 }); w?.film?.stop(); el.hidden = true; document.body.classList.remove('opening'); for (const t of ['keydown', 'keyup']) document.removeEventListener(t, onKey); removeEventListener('resize', layout); }
 // Dựng lớp HTML và cảnh 3D một lần; vẽ thử đủ ba cảnh để shader và ảnh nạp xong trước khi mở Pack, nhờ vậy lúc diễn không khựng
 export function build() {
   if (el) return;
   el = document.createElement('div'); el.id = 'op'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mở Pack'); el.tabIndex = -1; el.hidden = true; document.body.append(el);
-  el.innerHTML = `<canvas></canvas><div class="opk" data-o="next"></div><div class="hero" data-o="next"><div class="h3">${['hb', 'hf'].map(k => `<div class="${k}"><div class="hc"></div><svg class="hw" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardwhite"/></svg></div>`).join('')}</div><div class="hs0"><i class="hs"></i></div></div><div class="ofl"></div>
+  el.innerHTML = `<canvas></canvas><div class="ofilm"></div><canvas class="osign" width="1100" height="700" hidden></canvas>${LEDS.map(([a, b]) => `<canvas class="oled" width="${Math.round((b - a) * 2048)}" height="900" hidden></canvas>`).join('')}<div class="opk" data-o="next"></div><div class="hero" data-o="next"><div class="h3">${['hb', 'hf'].map(k => `<div class="${k}"><div class="hc"></div><svg class="hw" viewBox="0 0 1024 1536" aria-hidden="true"><use href="#cardwhite"/></svg></div>`).join('')}</div><div class="hs0"><i class="hs"></i></div></div><div class="ofl"></div>
 <div class="oph"><h2></h2><b class="octr num"></b><button class="osnd" data-o="snd" aria-label="Âm thanh"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M3 9v6h4l5 4.5v-15L7 9z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button><button data-o="x" aria-label="Đóng">✕</button></div><div class="obot"><div class="oths"></div><div class="opb"></div></div><button class="oskip" data-o="skip">Bỏ qua<kbd>Space</kbd></button><p class="osay" role="status"></p>`;
-  try { w = world($('canvas')); } catch (e) { console.warn('Không dựng được cảnh 3D, mở thẻ kiểu đơn giản', e); w = null; }
+  if (wanted()) { $('canvas').remove(); w = filmWorld($('.ofilm')); }
+  else try { w = world($('canvas')); } catch (e) { console.warn('Không dựng được cảnh 3D, mở thẻ kiểu đơn giản', e); w = null; }
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-o]')?.dataset.o; if (!a) return; wake();
     if (a === 'x') return S.o.close(); if (a === 'skip') return skip(); if (a === 'snd') { setMuted(!isMuted()); snd(); return hum(); } if (tl) return;
     if (a === 'next') next(); else if (a === 'all') all(); else if (a[0] === 't') go(+a[1]);
   });
   prepare(); if (!w) return;
+  if (w.film) { w.film.need(['idle-n']).catch(() => {}); return; }
   S = { scene: '' }; layout(); drawLed(null, 0); w.fx.forEach(f => f.userData.fx.uT.value = .5);
   for (const k of GROUPS) { GROUPS.forEach(g => w[g].visible = g === k); w.cam.position.set(0, 3, k === 'tun' ? 13 : rest.z); w.cam.lookAt(0, 3, -20); w.q < 2 ? w.comp.render(0) : w.r.render(w.sc, w.cam); }
 }
@@ -394,6 +427,7 @@ export function play(o) {
   S = { o, song: song(o.type), cs: o.cs, f: o.cs.map(() => false), cur: 0, torn: false, q: {}, scene: '', led: null, h3: $('.h3'), th: $('.oths'), say: $('.osay') };
   S.say.textContent = ''; S.th.innerHTML = ''; $('.oph h2').textContent = o.title; o.cs.forEach(c => { const i = o.info(c); pic(i.logo); pic(i.laneIcon); });
   const u = `img/packs/${o.type.toLowerCase()}.webp`; $('.opk').innerHTML = `${o.pack}<i class="pkw" style="--m:url(${u})"></i><i class="pkm" style="--m:url(${u})"><i class="pks"></i></i>`;
+  if (w?.film) { const list = reels(); w.film.trim(list); S.reel = w.film.need(list).then(() => true, e => (console.warn('Thiếu phim', e), false)); }
   el.hidden = false; el.classList.remove('busy'); document.body.classList.add('opening'); show('room'); Object.assign(hero, { s: 1, y: 0, r: 0, o: 0 }); Object.assign(pk, { s: 1, o: 1 });
   gsap.set($('.ofl'), { opacity: 0 }); layout(); Object.assign(view, { x: 0, y: 3, ty: tall ? 2.6 : 2.95, z: roomZ(), roll: 0, shake: 0 });
   if (w) { w.nova.scale.setScalar(.001); w.fx.forEach(f => f.userData.fx.uT.value = -1); const im = pic(u), c = () => { const v = vivid(im); paint(['wallL', 'wallR', 'neon', 'neon2'], v); }; im.complete && im.naturalWidth ? c() : im.addEventListener('load', c, { once: true }); }
