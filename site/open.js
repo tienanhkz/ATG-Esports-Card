@@ -2,7 +2,7 @@
 // Máy không có tăng tốc phần cứng thì cảnh nền là phim dựng sẵn từ chính cảnh này (film.js), kịch bản và lớp HTML dùng chung.
 // Cảnh nền vẽ bằng Three.js, nhịp phim bằng GSAP (site/lib/fx.js); Pack và thẻ là HTML bám theo một điểm trong cảnh 3D nên chữ luôn nét.
 import * as T from './lib/fx.js?v=dev';
-import { filmWorld, wanted, warpTo, SLOW } from './film.js?v=dev';
+import { filmWorld, wanted, warpTo, warm, SLOW } from './film.js?v=dev';
 import { sfx, stop, wake, hush, prepare, isMuted, setMuted, music, song } from './sound.js?v=dev';
 const { gsap } = T, V = (x, y, z) => new T.Vector3(x, y, z), HIGH = 3, CARD_H = 4.6, HERO = V(0, 3.3, -3), PACK = V(0, 2.4, -8.6), END = -60, CY0 = 2.6;
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -186,7 +186,7 @@ function frame(now) {
   raf = requestAnimationFrame(frame); const gap = now - last, dt = Math.min(.05, gap / 1000); last = now;
   if (w?.film) {
     w.cam.position.set(view.x, view.y, view.z); w.cam.lookAt(view.x * .4, view.ty, view.z - 20); w.cam.updateMatrixWorld(); // phim tự có máy quay, ở đây chỉ tính chỗ đặt Pack và thẻ
-    if (S.scene === 'room' && !S.torn) { P3.copy(PACK).project(w.cam); w.film.push((roomZ() - PACK.z) / (view.z - PACK.z), vw / 2 * (1 + P3.x), vh / 2 * (1 - P3.y)); }
+    if (S.scene === 'room' && !w.film.live) { P3.copy(PACK).project(w.cam); w.film.push((roomZ() - PACK.z) / (view.z - PACK.z), vw / 2 * (1 + P3.x), vh / 2 * (1 - P3.y)); }
     if (S.scene === 'tun') { const e = $('.osign'), k = 5.6 * vh / (2 * Math.tan(w.cam.fov * Math.PI / 360) * sign.d) / 700; e.style.opacity = sign.o; e.style.transform = `translate(-50%,-50%) scale(${k.toFixed(4)})`; }
   } else if (w) {
     if (gap < 200) tune(gap);
@@ -304,12 +304,9 @@ const white = () => el.querySelectorAll('.hw');
 
 // Phim cần cho Pack đang mở: xé Pack, sân chờ, và với từng thẻ là sân đúng màu, thẻ lớn thêm đoạn hầm và đoạn ra mắt
 const reels = () => ['burst-' + S.o.type.toLowerCase(), 'idle-n', ...S.cs.flatMap(c => big(c) ? ['tunnel-', 'land-', 'idle-'].map(k => k + kind(c)) : ['idle-' + kind(c)])];
-const plain = () => calm.matches || !w || S.flat;
-async function burst() { // xé Pack
-  if (S.torn || S.hold) return; const me = S;
-  if (w?.film && !plain()) { // chờ phim tải xong; mạng hỏng hoặc quá chậm thì lật kiểu đơn giản
-    S.hold = true; ui(); const ok = await Promise.race([S.reel, new Promise(r => setTimeout(r, 12e3, false))]); if (S !== me || el.hidden) return; S.hold = false; S.flat = !ok;
-  }
+const plain = () => calm.matches || !w;
+function burst() { // xé Pack
+  if (S.torn) return;
   S.torn = true; ui();
   if (plain()) { enter(); sfx('thud'); music('stage'); el.classList.remove('busy'); return ui(); }
   gsap.killTweensOf([view, pk]); pk.o = 1; Object.assign(view, { x: 0, y: 3, z: roomZ() }); w.film?.show('burst-' + S.o.type.toLowerCase()); const t = run(gsap.timeline());
@@ -327,8 +324,8 @@ function shown(i) { S.f[i] = true; S.say.textContent = S.o.info(S.cs[i]).say; }
 function flip(i = S.cur) {
   if (S.f[i]) return; const c = S.cs[i];
   if (plain()) { mount(i, true); shown(i); mood(c); drawLed(c, 1); sfx('flip'); land(c); return ui(); }
-  if (big(c)) return walkout(i);
-  const t = run(gsap.timeline()); cue(t, .06, 'flip'); cue(t, .26, 'card' + c.r);
+  if (big(c) && (!w.film || ['tunnel-', 'land-'].every(k => w.film.has(k + kind(c))))) return walkout(i); // phim ra mắt chưa tải kịp thì lật luôn, không chờ
+  const t = run(gsap.timeline()); cue(t, .06, 'flip'); big(c) ? t.add(() => cheer(c), .26) : cue(t, .26, 'card' + c.r);
   t.to(hero, { s: 1.12, duration: .16, ease: 'power2.out' }, 0).to(white(), { opacity: .9, duration: .16 }, .04).to(hero, { r: 180, duration: .55, ease: 'back.out(1.5)' }, .08)
     .add(() => { mood(c); tally(c, 0); drawLed(c, 0); shown(i); }, .22).to(white(), { opacity: 0, duration: .45 }, .28).to(hero, { s: 1, duration: .4, ease: 'back.out(2)' }, .3); nums(t, c, .3, .7);
 }
@@ -379,7 +376,7 @@ function ui() {
   el.classList.toggle('torn', S.torn); $('.octr').textContent = S.torn ? `${S.cs.length - left} / ${S.cs.length}` : '';
   const had = el.contains(document.activeElement) || document.activeElement === document.body;
   // Nút chính luôn ở giữa hàng trên, lúc đang diễn thì chính chỗ đó là Bỏ qua: chuột để yên một chỗ hoặc bấm Space là chơi hết Pack
-  $('.opb').innerHTML = S.hold ? '<button class="pri" disabled>Đang chuẩn bị…</button>' : !S.torn ? b('next', 'Mở Pack', 'Space', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`, 'A') : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 'Space', 1) : S.o.done();
+  $('.opb').innerHTML = !S.torn ? b('next', 'Mở Pack', 'Space', 1) : left ? (left > 1 || S.f[S.cur] ? b('all', `Lật nhanh (${left})`, 'A') : '') + b('next', S.f[S.cur] ? 'Thẻ tiếp' : 'Lật thẻ', 'Space', 1) : S.o.done();
   clearTimeout(S.wait); $('.opb').classList.toggle('hold', S.torn && !left); if (S.torn && !left) S.wait = setTimeout(() => $('.opb').classList.remove('hold'), 700); // vừa Bỏ qua xong bấm dồn thì không mua nhầm Pack tiếp
   if (had) $('.opb .pri')?.focus({ preventScroll: true });
 }
@@ -416,9 +413,14 @@ export function build() {
     if (a === 'next') next(); else if (a === 'all') all(); else if (a[0] === 't') go(+a[1]);
   });
   prepare(); if (!w) return;
-  if (w.film) { w.film.need(['idle-n']).catch(() => {}); return; }
+  if (w.film) { w.film.need(['idle-n']); return; }
   S = { scene: '' }; layout(); drawLed(null, 0); w.fx.forEach(f => f.userData.fx.uT.value = .5);
   for (const k of GROUPS) { GROUPS.forEach(g => w[g].visible = g === k); w.cam.position.set(0, 3, k === 'tun' ? 13 : rest.z); w.cam.lookAt(0, 3, -20); w.q < 2 ? w.comp.render(0) : w.r.render(w.sc, w.cam); }
+}
+// Vào trang Pack là tải ngầm phim: xé Pack và sân khấu trước, rồi đoạn ra mắt của hạng hay gặp
+export function ahead(types) {
+  if (!wanted()) return; const t = types.map(x => x.toLowerCase()), ks = ['n', 'r0', 'r1', 'r2', 'r3', 'r4', 'vip', 'leg'];
+  warm([...t.map(x => `room-${x}.webp`), ...ks.map(k => `idle-${k}.webp`), 'idle-n.mp4', ...t.map(x => `burst-${x}.mp4`), 'tunnel-r3.mp4', 'land-r3.mp4', ...ks.slice(1).map(k => `idle-${k}.mp4`), ...['r4', 'vip', 'leg'].flatMap(k => [`tunnel-${k}.mp4`, `land-${k}.mp4`])]);
 }
 const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());
 export function play(o) {
@@ -427,8 +429,9 @@ export function play(o) {
   S = { o, song: song(o.type), cs: o.cs, f: o.cs.map(() => false), cur: 0, torn: false, q: {}, scene: '', led: null, h3: $('.h3'), th: $('.oths'), say: $('.osay') };
   S.say.textContent = ''; S.th.innerHTML = ''; $('.oph h2').textContent = o.title; o.cs.forEach(c => { const i = o.info(c); pic(i.logo); pic(i.laneIcon); });
   const u = `img/packs/${o.type.toLowerCase()}.webp`; $('.opk').innerHTML = `${o.pack}<i class="pkw" style="--m:url(${u})"></i><i class="pkm" style="--m:url(${u})"><i class="pks"></i></i>`;
-  if (w?.film) { const list = reels(); w.film.trim(list); S.reel = w.film.need(list).then(() => true, e => (console.warn('Thiếu phim', e), false)); }
-  el.hidden = false; el.classList.remove('busy'); document.body.classList.add('opening'); show('room'); Object.assign(hero, { s: 1, y: 0, r: 0, o: 0 }); Object.assign(pk, { s: 1, o: 1 });
+  if (w?.film) { const list = reels(); w.film.trim(list); S.reel = list; }
+  el.hidden = false; el.classList.remove('busy'); document.body.classList.add('opening'); show('room'); w?.film?.need(S.reel); // ảnh căn hầm trước, phim sau
+  Object.assign(hero, { s: 1, y: 0, r: 0, o: 0 }); Object.assign(pk, { s: 1, o: 1 });
   gsap.set($('.ofl'), { opacity: 0 }); layout(); Object.assign(view, { x: 0, y: 3, ty: tall ? 2.6 : 2.95, z: roomZ(), roll: 0, shake: 0 });
   if (w) { w.nova.scale.setScalar(.001); w.fx.forEach(f => f.userData.fx.uT.value = -1); const im = pic(u), c = () => { const v = vivid(im); paint(['wallL', 'wallR', 'neon', 'neon2'], v); }; im.complete && im.naturalWidth ? c() : im.addEventListener('load', c, { once: true }); }
   if (!calm.matches && w) { gsap.from(view, { z: view.z + 4, duration: .9, ease: 'power3.out' }); gsap.from(pk, { s: .6, o: 0, duration: .7, ease: 'back.out(1.6)' }); }

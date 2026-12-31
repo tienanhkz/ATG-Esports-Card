@@ -33,7 +33,7 @@ for (const [name, arg] of jobs) {
   }, kind, arg, fps);
   const out = new URL(name + '.mp4', OUT).pathname.slice(1), ff = a => { const r = spawnSync('ffmpeg', ['-y', '-v', 'error', ...a], { stdio: 'inherit' }); if (r.status) throw Error('ffmpeg'); };
   ff(['-framerate', '' + fps, '-i', sink + '%04d.jpg', '-pix_fmt', 'yuv420p', '-c:v', 'libsvtav1', '-preset', '4', '-crf', { burst: '32', tunnel: '46', land: '50', idle: '39' }[kind], '-g', '' + fps, '-svtav1-params', 'tune=0:fast-decode=1', '-movflags', '+faststart', out]);
-  if (kind === 'burst') ff(['-i', sink + '0000.jpg', '-quality', '86', new URL(name.replace('burst', 'room') + '.webp', OUT).pathname.slice(1)]);
+  if (kind === 'burst' || kind === 'idle') ff(['-i', sink + '0000.jpg', '-quality', '86', new URL(name.replace('burst', 'room') + '.webp', OUT).pathname.slice(1)]);
   console.log(name, n, 'khung', (fs.statSync(out).size / 1024).toFixed(0) + ' KB', ((Date.now() - t0) / 1000).toFixed(0) + ' giây');
 }
 await br.close(); srv.close();

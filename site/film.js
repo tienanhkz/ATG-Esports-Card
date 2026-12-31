@@ -14,22 +14,27 @@ export function filmWorld(box) {
     const v = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', loop: n.startsWith('idle'), disableRemotePlayback: true }); v.style.opacity = 0; box.append(v);
     // tải trọn file rồi mới phát: không giật vì mạng, tua lúc nào cũng được
     const ready = fetch(`${DIR}${n}.mp4?${VER}`).then(r => r.ok ? r.blob() : Promise.reject(Error(n + ' ' + r.status))).then(b => new Promise((ok, no) => { v.oncanplaythrough = ok; v.onerror = no; v.src = URL.createObjectURL(b); }));
-    ready.catch(() => { delete clips[n]; v.remove(); }); return { n, v, ready };
+    const c = { n, v, ready, ok: false }; ready.then(() => { c.ok = true; }, () => { delete clips[n]; v.remove(); }); return c;
   })();
-  const still = Object.assign(new Image(), { className: 'room', alt: '' }); box.append(still);
+  const still = Object.assign(new Image(), { alt: '', fetchPriority: 'high' }); box.append(still);
   let now = null, turn = 0, z = 1;
   const F = {
-    room(type) { F.stop(); still.src = `${DIR}room-${type.toLowerCase()}.webp?${VER}`; still.style.opacity = 1; },
+    room(type) { F.stop(); F.pic('room-' + type.toLowerCase()); },
+    pic(n) { still.src = `${DIR}${n}.webp?${VER}`; still.style.transform = ''; still.style.opacity = 1; still.style.zIndex = ++z; },
     push(k, x, y) { still.style.transformOrigin = `${x}px ${y}px`; still.style.transform = `scale(${k.toFixed(4)})`; },
-    need: list => Promise.all([...new Set(list)].map(n => load(n).ready)),
+    need: async list => { await still.decode().catch(() => {}); for (const n of new Set(list)) load(n); }, has: n => !!clips[n]?.ok, get live() { return !!now; },
     // Đoạn mới chỉ hiện khi đã có hình đầu tiên, đoạn cũ nằm dưới tới lúc đó nên không chớp đen
     show(n, { at = 0, fade = 0 } = {}) {
-      if (now?.n === n && now.v.loop) return; const c = load(n), old = now, my = ++turn; now = c; c.v.currentTime = c.v.loop && old?.v.loop ? old.v.currentTime : at; c.v.playbackRate = 1;
+      if (now?.n === n && now.v.loop) return; const c = load(n), old = now, my = ++turn;
+      if (!c.ok) { // chưa tải xong thì không bắt người chơi chờ: sân khấu dùng ảnh tĩnh, có phim mới thay vào; đoạn xé Pack thì phóng to ảnh căn hầm
+        now = null; if (c.v.loop) { F.pic(n); c.ready.then(() => my === turn && F.show(n, { fade: .4 }), () => {}); } return;
+      }
+      now = c; c.v.currentTime = c.v.loop && old?.v.loop ? old.v.currentTime : at; c.v.playbackRate = 1;
       c.v.onended = null; c.v.play().catch(() => {});
       const swap = () => { if (my !== turn) return; c.v.style.zIndex = ++z; gsap.killTweensOf(c.v); gsap.fromTo(c.v, { opacity: fade ? 0 : 1 }, { opacity: 1, duration: fade, onComplete: () => { if (my !== turn) return; still.style.opacity = 0; for (const o of Object.values(clips)) if (o !== c) { o.v.pause(); o.v.style.opacity = 0; } } }); };
       c.v.requestVideoFrameCallback ? c.v.requestVideoFrameCallback(swap) : setTimeout(swap, 40);
     },
-    then(n, o) { const c = now; c.v.onended = () => { if (now === c) F.show(n, o); }; },
+    then(n, o) { const c = now; if (!c) return; c.v.onended = () => { if (now === c) F.show(n, o); }; },
     rate(r) { if (now) now.v.playbackRate = r; },
     jump(t) { if (now && !now.v.loop && now.v.currentTime < t) now.v.currentTime = t; },
     stop() { turn++; now = null; for (const o of Object.values(clips)) { o.v.pause(); o.v.style.opacity = 0; } },
@@ -39,6 +44,9 @@ export function filmWorld(box) {
   return { film: F, q: 1, cam: new T.PerspectiveCamera(42, 1, .1, 200), M: any(mat), nova: { scale: new T.Vector3(1, 1, 1) }, doors: [{ position: { x: 0 } }, { position: { x: 0 } }], led: { image: led }, bloom: {}, room: {}, tun: {}, arena: {},
     dyes: { uC: { value: new T.Color() }, uB: { value: new T.Color() } }, fx: [], ...Object.fromEntries(['warp', 'fire', 'smoke', 'jets', 'fan', 'conf', 'haze'].map(k => [k, spark()])) };
 }
+// Tải ngầm lần lượt vào bộ nhớ đệm của trình duyệt, để lúc mở Pack đã có sẵn
+let warmed = false;
+export async function warm(list) { if (warmed) return; warmed = true; for (const n of list) await fetch(`${DIR}${n}?${VER}`, { priority: 'low' }).then(r => r.blob()).catch(() => {}); }
 // Ma trận CSS đưa hình chữ nhật w×h vào bốn góc bất kỳ trên màn hình [trái-trên, phải-trên, phải-dưới, trái-dưới]
 export function warpTo(w, h, [a, b, c, d]) {
   const x = a[0] - b[0] + c[0] - d[0], y = a[1] - b[1] + c[1] - d[1], p = b[0] - c[0], q = d[0] - c[0], r = b[1] - c[1], s = d[1] - c[1], k = p * s - q * r, g = (x * s - q * y) / k, i = (p * y - x * r) / k;

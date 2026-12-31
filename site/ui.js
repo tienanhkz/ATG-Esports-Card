@@ -389,7 +389,7 @@ function render() {
   const todo = { pack: packCount(), pve: pveCount() };
   $('#nav').innerHTML = Object.entries(TABS).map(([k, n]) => `<button class="${k === tab ? 'on' : ''}" ${k === tab ? 'aria-current="page"' : ''} data-a="tab" data-v="${k}">${IC[k]}<span>${n}</span>${todo[k] ? `<b>${todo[k]}</b>` : ''}</button>`).join('');
   $('#main').innerHTML = V[tab]();
-  if (tab === 'pack') packPace();
+  if (tab === 'pack') { packPace(); stageJs().then(m => m.ahead(Object.keys(st.cfg.packs))); }
   if (k) focus($(k));
 }
 function cardModal(k) {
