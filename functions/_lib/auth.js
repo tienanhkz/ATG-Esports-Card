@@ -1,5 +1,5 @@
 // Phiên đăng nhập: trình duyệt giữ mã ngẫu nhiên trong cookie HttpOnly, database chỉ giữ mã băm
-export const SID = '__Host-sid', OA = '__Host-oa', DAYS = 60, ITER = 100000;
+export const SID = '__Host-sid', OA = '__Host-oa', TA = '__Host-ta', DAYS = 60, ITER = 100000;
 const enc = s => new TextEncoder().encode(s);
 export const now = () => Math.floor(Date.now() / 1000);
 export const json = (o, status = 200, headers = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...headers } });
@@ -23,10 +23,10 @@ export const post = f => async ({ request, env }) => {
 };
 export async function who(req, env) {
   const sid = cookie(req, SID); if (!sid) return null;
-  return env.DB.prepare('SELECT a.id, a.uname, a.pass IS NOT NULL AS haspass, a.sub IS NOT NULL AS linked, l.g FROM logins l JOIN accounts a ON a.id = l.uid WHERE l.hash = ? AND l.exp > ?').bind(await sha(sid), now()).first();
+  return env.DB.prepare('SELECT a.id, a.uname, a.pass IS NOT NULL AS haspass, a.sub IS NOT NULL AS linked, a.atg IS NOT NULL AS atg, l.g FROM logins l JOIN accounts a ON a.id = l.uid WHERE l.hash = ? AND l.exp > ?').bind(await sha(sid), now()).first();
 }
 export async function me(req, env) { return await who(req, env) || (() => { throw new Bad('Phiên đăng nhập đã hết', 401); })(); }
-export const view = u => u && { name: u.uname, linked: !!u.linked, haspass: !!u.haspass, g: !!u.g };
+export const view = u => u && { name: u.uname, linked: !!u.linked, atg: !!u.atg, haspass: !!u.haspass, g: !!u.g };
 export async function login(env, uid, g = 0) { // trả cookie của phiên mới
   const sid = rnd();
   await env.DB.batch([env.DB.prepare('DELETE FROM logins WHERE uid = ? AND exp < ?').bind(uid, now()), env.DB.prepare('INSERT INTO logins (hash, uid, exp, g) VALUES (?, ?, ?, ?)').bind(await sha(sid), uid, now() + DAYS * 86400, g)]);

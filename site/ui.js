@@ -662,7 +662,7 @@ async function refresh() {
   if (flying) return; // vừa có lệnh gửi đi: lấy kết quả của lệnh đó
   AC.asked = 1; AC.google = j.google; AC.user = j.user; AC.ready = !!j.st; if (j.st) { AC.view = ''; take(j); } render();
 }
-const G = t => AC.google ? `<a class="btn" href="/api/auth/google">${t}</a>` : '';
+const G = t => AC.google ? `<a class="btn" href="/api/auth/google">${t}</a>` : '', T = t => `<a class="btn" href="/api/auth/atg">${t}</a>`;
 const field = (id, label, more) => `<label for="${id}">${label}<input id="${id}" name="${id}" required ${more}></label>`;
 const F_NAME = 'autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="20" pattern="[a-zA-Z0-9_.]+" title="Chữ không dấu, số, dấu chấm, gạch dưới"', F_NEW = 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', F_OLD = 'type="password" autocomplete="current-password" maxlength="72"';
 // Màn trước khi vào game. Chỉ vẽ lại khi đổi màn, để không mất chữ đang gõ
@@ -671,8 +671,8 @@ function gate(err) {
   const v = err ? 'err' : !AC.asked ? 'load' : AC.user ? 'setup' : AC.mode; if (v === AC.view) return; AC.view = v;
   document.documentElement.classList.toggle('door', v !== 'load'); // ảnh nền chỉ tải khi thật sự phải đăng nhập
   $('#main').innerHTML = v === 'load' ? '<p class="gate">Đang tải...</p>' : v === 'err' ? `<div class="panel gate"><h2>Chưa vào được game</h2><p>${esc(err)}</p><button class="pri" data-a="retry">Thử lại</button></div>`
-    : v === 'setup' ? `<form class="panel gate" data-form="setup"><h2>Đặt tên đăng nhập</h2><p>Chỉ cần làm một lần. Lần sau vào bằng Google hoặc bằng tên và mật khẩu này đều được.</p>${field('user', 'Tên đăng nhập', F_NAME)}${field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW)}${field('again', 'Nhập lại mật khẩu', F_NEW)}<button class="pri">Vào chơi</button><button type="button" data-a="logout">Dùng tài khoản khác</button></form>`
-    : `<form class="panel gate" data-form="${v}"><h2>${v === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập'}</h2>${field('user', 'Tên đăng nhập', F_NAME)}${v === 'reg' ? field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW) + field('again', 'Nhập lại mật khẩu', F_NEW) : field('pass', 'Mật khẩu', F_OLD)}<button class="pri">${v === 'reg' ? 'Tạo tài khoản và chơi' : 'Đăng nhập'}</button>${G('Tiếp tục bằng Google')}<button type="button" class="txt" data-a="mode" data-v="${v === 'reg' ? 'login' : 'reg'}">${v === 'reg' ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo mới'}</button><p class="dim">${v === 'reg' ? 'Nhớ kỹ mật khẩu. Muốn lấy lại được khi quên, hãy liên kết Google trong Trang cá nhân.' : 'Quên mật khẩu: vào bằng Google đã liên kết rồi đặt mật khẩu mới.'} <a href="privacy.html">Quyền riêng tư</a></p></form>`;
+    : v === 'setup' ? `<form class="panel gate" data-form="setup"><h2>Đặt tên đăng nhập</h2><p>Chỉ cần làm một lần. Lần sau vào bằng ATG Tools, Google hoặc tên và mật khẩu này đều được. Đã có tài khoản game từ trước thì bấm Dùng tài khoản khác, đăng nhập rồi liên kết trong Trang cá nhân.</p>${field('user', 'Tên đăng nhập', F_NAME)}${field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW)}${field('again', 'Nhập lại mật khẩu', F_NEW)}<button class="pri">Vào chơi</button><button type="button" data-a="logout">Dùng tài khoản khác</button></form>`
+    : `<form class="panel gate" data-form="${v}"><h2>${v === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập'}</h2>${field('user', 'Tên đăng nhập', F_NAME)}${v === 'reg' ? field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW) + field('again', 'Nhập lại mật khẩu', F_NEW) : field('pass', 'Mật khẩu', F_OLD)}<button class="pri">${v === 'reg' ? 'Tạo tài khoản và chơi' : 'Đăng nhập'}</button>${T('Tiếp tục bằng ATG Tools')}${G('Tiếp tục bằng Google')}<button type="button" class="txt" data-a="mode" data-v="${v === 'reg' ? 'login' : 'reg'}">${v === 'reg' ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo mới'}</button><p class="dim">${v === 'reg' ? 'Nhớ kỹ mật khẩu. Muốn lấy lại được khi quên, hãy liên kết ATG Tools hoặc Google trong Trang cá nhân.' : 'Quên mật khẩu: vào bằng ATG Tools hoặc Google đã liên kết rồi đặt mật khẩu mới.'} <a href="privacy.html">Quyền riêng tư</a></p></form>`;
 }
 const twice = e => { if (e.pass.value !== e.again.value) throw Object.assign(new Error('Hai lần nhập mật khẩu chưa giống nhau'), { rule: 1 }); return e.pass.value; };
 const once = async (url, body) => { if (flying) throw quiet(); flying = true; document.documentElement.classList.add('wait'); try { return await ask(url, body); } finally { flying = false; document.documentElement.classList.remove('wait'); } };
@@ -685,7 +685,7 @@ const FORMS = {
   del: async e => { await once('/api/auth/account', { do: 'delete', old: e.old?.value }); location.replace('./'); },
 };
 const oldPass = () => AC.user.haspass && !AC.user.g ? field('old', 'Mật khẩu hiện tại', F_OLD) : '';
-const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>${AC.user.linked ? 'Đã liên kết Google. Quên mật khẩu thì vào bằng Google rồi đặt lại.' : 'Chưa liên kết Google. Quên mật khẩu là không lấy lại được tài khoản, nên liên kết ngay.'}</p><div class="row mt">${AC.user.linked ? '' : G('Liên kết Google')}<button data-a="passwd">Đổi mật khẩu</button><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
+const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>${AC.user.linked || AC.user.atg ? `Đã liên kết ${[AC.user.atg && 'ATG Tools', AC.user.linked && 'Google'].filter(Boolean).join(' và ')}. Quên mật khẩu thì vào bằng đó rồi đặt lại.` : 'Chưa liên kết ATG Tools hay Google. Quên mật khẩu là không lấy lại được tài khoản, nên liên kết ngay.'}</p><div class="row mt">${AC.user.atg ? '' : T('Liên kết ATG Tools')}${AC.user.linked ? '' : G('Liên kết Google')}<button data-a="passwd">${AC.user.haspass ? 'Đổi' : 'Đặt'} mật khẩu</button><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
 Object.assign(A, {
   retry: () => { AC.view = ''; return refresh(); },
   mode: v => { AC.mode = v; gate(); $('#user').focus(); },
@@ -695,7 +695,7 @@ Object.assign(A, {
 });
 if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
 $('#cog').innerHTML = IC.cog; $('#me').innerHTML = IC.me; $('#snd').innerHTML = IC.snd;
-if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã vào bằng Google', linked: 'Đã liên kết Google', used: 'Tài khoản Google này đã liên kết với tài khoản khác', off: 'Đăng nhập Google chưa mở' }[q] || 'Vào bằng Google chưa thành công, thử lại nhé'); } render(); }
+if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', linked: 'Đã liên kết tài khoản', used: 'Tài khoản này đã liên kết với một tài khoản game khác', has: 'Tài khoản game này đã liên kết từ trước', denied: 'Bạn chưa đồng ý bên ATG Tools', failatg: 'Vào bằng ATG Tools chưa thành công, thử lại nhé', off: 'Đăng nhập Google chưa mở' }[q] || 'Vào bằng Google chưa thành công, thử lại nhé'); } render(); }
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
