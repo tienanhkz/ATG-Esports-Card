@@ -415,12 +415,14 @@ export function build() {
   prepare(); if (!w) return;
   if (w.film) { return; }
   S = { scene: '' }; layout(); drawLed(null, 0); w.fx.forEach(f => f.userData.fx.uT.value = .5);
-  for (const k of GROUPS) { GROUPS.forEach(g => w[g].visible = g === k); w.cam.position.set(0, 3, k === 'tun' ? 13 : rest.z); w.cam.lookAt(0, 3, -20); w.q < 2 ? w.comp.render(0) : w.r.render(w.sc, w.cam); }
+  // vẽ thử từng cảnh, mỗi cảnh một nhịp riêng để trang không đứng hình; đang mở Pack thì thôi
+  const warmUp = ([k, ...rest]) => { if (!k || !el.hidden) return; GROUPS.forEach(g => w[g].visible = g === k); w.cam.position.set(0, 3, k === 'tun' ? 13 : rest0); w.cam.lookAt(0, 3, -20); w.q < 2 ? w.comp.render(0) : w.r.render(w.sc, w.cam); setTimeout(warmUp, 120, rest); }, rest0 = rest.z;
+  setTimeout(warmUp, 120, GROUPS);
 }
-// Vào trang Pack là tải ngầm phim: xé Pack và sân khấu trước, rồi đoạn ra mắt của hạng hay gặp
+// Vào trang Pack là tải ngầm phim: xé Pack và sân khấu trước, rồi đoạn ra mắt của hạng hay gặp; còn lại khi mở Pack mới tải
 export function ahead(types) {
-  if (!wanted()) return; const t = types.map(x => x.toLowerCase()), ks = ['n', 'r0', 'r1', 'r2', 'r3', 'r4', 'vip', 'leg'];
-  warm([...t.map(x => `room-${x}.webp`), 'idle-n.webp', ...t.map(x => `burst-${x}.mp4`), 'idle-n.mp4', ...ks.slice(1).map(k => `idle-${k}.webp`), 'tunnel-r3.mp4', 'land-r3.mp4', ...ks.slice(1).map(k => `idle-${k}.mp4`), ...['r4', 'vip', 'leg'].flatMap(k => [`tunnel-${k}.mp4`, `land-${k}.mp4`])]);
+  if (!wanted() || navigator.connection?.saveData) return; const t = types.map(x => x.toLowerCase()), ks = ['n', 'r0', 'r1', 'r2', 'r3', 'r4', 'vip', 'leg'];
+  warm([...t.map(x => `room-${x}.webp`), 'idle-n.webp', ...t.map(x => `burst-${x}.mp4`), 'idle-n.mp4', ...ks.slice(1).map(k => `idle-${k}.webp`), 'tunnel-r3.mp4', 'land-r3.mp4']);
 }
 const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());
 export function play(o) {

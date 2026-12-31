@@ -1,10 +1,10 @@
-// Phim dựng sẵn cho máy không có tăng tốc phần cứng: cảnh 3D của open.js quay trước ở chất lượng cao nhất (tools/bake.mjs), ở đây chỉ phát lại.
+// Phim dựng sẵn cho máy tính và máy không có tăng tốc phần cứng, khỏi dựng cảnh WebGL nặng: cảnh 3D của open.js quay trước ở chất lượng cao nhất (tools/bake.mjs), ở đây chỉ phát lại.
 // Thẻ, túi Pack, chữ và số vẫn là HTML chạy đúng theo máy quay của phim, nên luôn nét. Trả về một "thế giới" cùng hình dạng với world() để kịch bản dùng chung.
 import * as T from './lib/fx.js?v=dev';
 const { gsap } = T, DIR = 'img/film/', VER = '1'; // quay lại phim thì tăng VER
 const soft = () => { try { const g = document.createElement('canvas').getContext('webgl'), d = g?.getExtension('WEBGL_debug_renderer_info'), n = d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; g?.getExtension('WEBGL_lose_context')?.loseContext(); return !g || /basic render|swiftshader|llvmpipe|software/i.test(n); } catch { return true; } };
 export const SLOW = 'atg-film'; // open.js ghi lại khi đo thấy máy vẽ không kịp
-export const wanted = () => !!document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"') && (new URLSearchParams(location.search).has('film') || !!localStorage.getItem(SLOW) || soft());
+export const wanted = () => !!document.createElement('video').canPlayType('video/mp4; codecs="av01.0.08M.08"') && !/[?&]gl\b/.test(location.search) && (innerWidth > innerHeight || !!localStorage.getItem(SLOW) || soft());
 
 const mat = () => ({ color: new T.Color(), opacity: 1, userData: {} }), any = make => new Proxy({}, { get: (o, k) => o[k] ??= make() });
 const spark = () => ({ userData: { fx: { uT: { value: -1 }, uC: { value: new T.Color() } } } });

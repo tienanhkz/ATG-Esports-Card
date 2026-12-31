@@ -131,6 +131,11 @@ for p in past+players+vips+legends:  # ảnh tuyển thủ do tools/add_photo.py
     for k,f in (('photo',''),('photo2','-2')):
         if os.path.exists(f"{S}/img/players/{p['id']}{f}.webp"): p[k]=1
 CRED=f'{S}/img/players/credits.json'
+os.makedirs(f'{S}/img/players/s',exist_ok=True); BIG={f for f in os.listdir(f'{S}/img/players') if f.endswith('.webp')} # s/: ảnh 320 px cho thẻ nhỏ trong lưới
+for f in set(os.listdir(f'{S}/img/players/s'))-BIG: os.remove(f'{S}/img/players/s/{f}')
+for f in BIG:
+    a,b=f'{S}/img/players/{f}',f'{S}/img/players/s/{f}'
+    if not os.path.exists(b) or os.path.getmtime(b)<os.path.getmtime(a): im=Image.open(a); im.thumbnail((320,320),Image.LANCZOS); im.save(b,quality=80)
 for k,v in (json.load(open(CRED,encoding='utf8')) if os.path.exists(CRED) else {}).items():
     p=next(p for p in players+past+vips+legends if p['id']==k); p['src']=v
     if 'ĐTDV' in v: p['photo']=2 # chân dung cắt từ bảng cấm chọn, vai bị cắt thẳng: thẻ làm mờ mép vai (.pp.bust)

@@ -63,7 +63,7 @@ const PIECES = {
     });
   }],
 };
-export const FROM = { chorus: 8 * BAR }; // điểm vào điệp khúc của 'stage'
+
 // Dựng một đoạn thành vòng lặp liền. Chia khúc 2 nhịp rồi cộng lại: ít nốt cùng nằm trong một lượt dựng nên nhanh hơn nhiều;
 // phần ngân dư của mỗi khúc cộng sang khúc sau, khúc cuối cộng ngược về đầu vòng
 export async function compose(name) {

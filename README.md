@@ -5,21 +5,22 @@
 - `node tools/check.mjs`: kiểm luật và mô phỏng kinh tế.
 - Web: GitHub Pages, workflow `.github/workflows/pages.yml` tự đăng thư mục `site/` mỗi lần push lên main.
 - Giữ nguyên `?v=dev` ở `index.html` và các file JS: lúc đăng web, workflow tự thay bằng mã commit để người chơi nhận bản mới ngay.
+- Kho nhiều thẻ: `cells()` trong `ui.js` chỉ dựng thẻ gần khung nhìn; thẻ nhỏ (`lite`) dùng khung vẽ sẵn `img/plate/` (sửa `frame.js` hoặc màu hạng thì chạy `tools/bake-ui.mjs`) và ảnh 320 px ở `img/players/s/` do `build.py` tạo. Lưới thẻ mới thì dùng `cells()`, đừng `map(card)`.
 - Màu hạng dùng chung là biến `--k` của `.r0`–`.r7` trong `style.css` (thanh tỷ lệ Pack, Album, bảng nguyên liệu).
 - Xem trên máy: launch "atg-esports-card", cổng 8768. Tiến trình lưu trong localStorage; mở nhiều tab thì `sync()` trong `ui.js` lấy bản lưu mới nhất trước mỗi thao tác, để tab cũ không ghi đè làm Coin quay lại.
 
 ## Màn mở thẻ (`site/open.js`)
 - Nhịp phim theo FC Online: hầm neon chứa Pack → chớp sáng → sân khấu, lật từng thẻ. Thẻ hạng A trở lên và thẻ VIP đi qua hầm tối hé dần khu vực, vị trí, CLB rồi mới hiện (ngưỡng `HIGH`). Không dùng hình hay âm thanh của FC Online.
 - Cảnh vẽ bằng Three.js (MIT), nhịp bằng GSAP (giấy phép miễn phí), gói chung trong `site/lib/fx.js`; dựng lại theo lệnh ở đầu `tools/fx-lib.js`.
-- Tự đo tốc độ và hạ chất lượng theo 4 bậc. Trình duyệt tắt tăng tốc phần cứng, hoặc máy từng phải hạ bậc trên màn ngang, thì cảnh nền là phim dựng sẵn (`site/film.js`, `site/img/film/`): quay từ chính cảnh 3D ở mức cao nhất, thẻ và chữ vẫn vẽ trực tiếp. Không bao giờ bắt chờ: vào trang Pack là tải ngầm (`ahead()`), phim nào chưa kịp thì dùng ảnh tĩnh hoặc lật thẻ thường. Máy bật giảm chuyển động thì lật thẻ đơn giản.
-- Sửa cảnh, màu, nhịp trong `open.js` thì phải quay lại phim: `tools/bake.mjs`, rồi tăng `VER` trong `film.js`. Thử phim trên máy có card đồ họa: mở trang với `?film`.
+- Tự đo tốc độ và hạ chất lượng theo 4 bậc. Máy tính (màn ngang), trình duyệt tắt tăng tốc phần cứng, và máy từng phải hạ bậc thì cảnh nền là phim dựng sẵn (`site/film.js`, `site/img/film/`): quay từ chính cảnh 3D ở mức cao nhất, thẻ và chữ vẫn vẽ trực tiếp. Không bao giờ bắt chờ: vào trang Pack là tải ngầm (`ahead()`), phim nào chưa kịp thì dùng ảnh tĩnh hoặc lật thẻ thường. Máy bật giảm chuyển động thì lật thẻ đơn giản.
+- Sửa cảnh, màu, nhịp trong `open.js` thì phải quay lại phim: `tools/bake.mjs`, rồi tăng `VER` trong `film.js`. Muốn xem bản WebGL trên máy tính: mở trang với `?gl`.
 - Lưng thẻ là `#cardrear` trong `site/frame.js`, dùng đúng hai đường viền ngoài và màu viền của mặt trước. Biểu tượng Liên Quân vẽ bằng nét vector ngay trong đó (theo ảnh Tiến Anh gửi 29/12/2026), bản quyền của Garena/Tencent.
-- Tiếng ở `site/sound.js`: tự tổng hợp bằng Web Audio, không có file âm thanh. Công thức từng tiếng ở `R`, độ to ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
+- Tiếng ở `site/sound.js`, phát file dựng sẵn trong `site/audio/fx/`. Công thức tự tổng hợp nằm ở `tools/synth.js` và `tools/music.js`, sửa xong chạy `tools/bake-ui.mjs`. Độ to từng tiếng ở `LEVEL`; gắn vào phim bằng `cue()` trong `open.js`. Nút loa nhớ lựa chọn trong localStorage.
 - Soi khi chỉnh: mở trang với `?fx`, có `showPack(loại, thẻ)` và `FX` trong console.
 
 - Hầm hé thông tin: cổng đá khắc `crest`, vách ô thoi và xoáy sáng vẽ bằng shader, màu theo hạng thẻ đặt ở `dye()`; bảng thông tin vẽ ở `teaser()`.
 - Chỉ số đếm tăng rồi nảy: `count()`, `tally()` (trên thẻ) và `drawLed()` (màn LED); chỉnh độ dài ở `RUN`, thứ tự ở `pace`.
-- Nhạc nền ở `site/music.js`: tự sáng tác theo không khí AIC, cũng tổng hợp bằng Web Audio. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
+- Nhạc nền màn mở thẻ ở `tools/music.js`: tự sáng tác theo không khí AIC. `wait` phát khi chờ xé Pack, `stage` trên sân khấu, thẻ lớn thì ngắt cho kèn chiến thắng rồi vào điệp khúc. Độ to ở `BED` trong `sound.js`.
 
 - Nút chính luôn ở giữa hàng trên, nút phụ ở hàng dưới; lúc đang diễn thì đúng chỗ nút chính là Bỏ qua. Phím: Space, Enter hoặc → là nút chính, A lật nhanh, S so đội hình, Esc đóng. Lật xong thì nút chính mở tiếp Pack cùng loại, chờ 0,7 giây mới nhận bấm để không mua nhầm.
 

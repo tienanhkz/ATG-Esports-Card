@@ -17,7 +17,7 @@ const start = (type, k) => g.evaluate(async (type, card) => { showPack(type, [0,
 for (const [name, arg] of jobs) {
   const t0 = Date.now(); sink = `${dir}/${name}/`; fs.rmSync(sink, { recursive: true, force: true }); fs.mkdirSync(sink, { recursive: true });
   const kind = name.split('-')[0], fps = kind === 'idle' ? 30 : 60;
-  await g.goto('http://localhost:8768/?fx'); await new Promise(r => setTimeout(r, 4000));
+  await g.goto('http://localhost:8768/?gl&fx'); await new Promise(r => setTimeout(r, 4000));
   await g.evaluate((W, H) => { const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d', { alpha: false }); x.imageSmoothingQuality = 'high'; window.now = 1e6;
     window.shot = async (n, step) => { now += step * 1000; FX.frame(now); x.drawImage(FX.w.r.domElement, 0, 0, W, H); const b = await new Promise(r => c.toBlob(r, 'image/jpeg', .97)); await fetch('http://localhost:8779/' + n, { method: 'POST', body: new Blob([b]) }); }; }, W, H);
   await start(kind === 'burst' ? arg : 'Basic', arg);

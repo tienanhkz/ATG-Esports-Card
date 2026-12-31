@@ -37,6 +37,7 @@ button.pri:focus-visible{outline-color:var(--on);outline-offset:-5px}
 .dim{color:var(--dim);font-size:14px}.ok{color:var(--ok)}.bad{color:var(--bad)}
 .panel{background:var(--panel);padding:18px;clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% var(--cut),100% 100%,var(--cut) 100%,0 calc(100% - var(--cut)))}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.cell{aspect-ratio:2/3}
 .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));margin-top:16px}
 .scroll{overflow-x:auto}
 
