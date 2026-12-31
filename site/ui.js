@@ -396,7 +396,7 @@ function sellSum(n, p) {
 }
 function render() {
   if (CLOUD && !AC.ready) return gate();
-  document.documentElement.classList.remove('out');
+  document.documentElement.classList.remove('out', 'door');
   save();
   const k = $('#main').contains(document.activeElement) || $('#nav').contains(document.activeElement) ? keyOf(document.activeElement) : '';
   $('#coin').innerHTML = `${COIN}<span class="num" aria-label="${st.coin} Coin">${st.coin.toLocaleString('vi-VN')}</span>`;
@@ -668,6 +668,7 @@ const F_NAME = 'autocomplete="username" autocapitalize="none" spellcheck="false"
 function gate(err) {
   document.documentElement.classList.add('out');
   const v = err ? 'err' : !AC.asked ? 'load' : AC.user ? 'setup' : AC.mode; if (v === AC.view) return; AC.view = v;
+  document.documentElement.classList.toggle('door', v !== 'load'); // ảnh nền chỉ tải khi thật sự phải đăng nhập
   $('#main').innerHTML = v === 'load' ? '<p class="gate">Đang tải...</p>' : v === 'err' ? `<div class="panel gate"><h2>Chưa vào được game</h2><p>${esc(err)}</p><button class="pri" data-a="retry">Thử lại</button></div>`
     : v === 'setup' ? `<form class="panel gate" data-form="setup"><h2>Đặt tên đăng nhập</h2><p>Chỉ cần làm một lần. Lần sau vào bằng Google hoặc bằng tên và mật khẩu này đều được.</p>${field('user', 'Tên đăng nhập', F_NAME)}${field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW)}${field('again', 'Nhập lại mật khẩu', F_NEW)}<button class="pri">Vào chơi</button><button type="button" data-a="logout">Dùng tài khoản khác</button></form>`
     : `<form class="panel gate" data-form="${v}"><h2>${v === 'reg' ? 'Tạo tài khoản' : 'Đăng nhập'}</h2>${field('user', 'Tên đăng nhập', F_NAME)}${v === 'reg' ? field('pass', 'Mật khẩu, ít nhất 8 ký tự', F_NEW) + field('again', 'Nhập lại mật khẩu', F_NEW) : field('pass', 'Mật khẩu', F_OLD)}<button class="pri">${v === 'reg' ? 'Tạo tài khoản và chơi' : 'Đăng nhập'}</button>${G('Tiếp tục bằng Google')}<button type="button" class="txt" data-a="mode" data-v="${v === 'reg' ? 'login' : 'reg'}">${v === 'reg' ? 'Đã có tài khoản? Đăng nhập' : 'Chưa có tài khoản? Tạo mới'}</button><p class="dim">${v === 'reg' ? 'Nhớ kỹ mật khẩu. Muốn lấy lại được khi quên, hãy liên kết Google trong Trang cá nhân.' : 'Quên mật khẩu: vào bằng Google đã liên kết rồi đặt mật khẩu mới.'} <a href="privacy.html">Quyền riêng tư</a></p></form>`;

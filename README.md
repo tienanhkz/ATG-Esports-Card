@@ -48,7 +48,7 @@ Bản chính thức chạy luật ở máy chủ: trình duyệt gửi tên lệ
 
 Ảnh HLV lấy từ cảnh quay có hiện tên trong live. 120 chân dung ba mùa cũ cắt từ bảng LINE UP trong live ĐTDV của Garena. Ảnh Legends từ Liquipedia Commons và live Garena.
 
-Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
+Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, chung kết APL 2023. Túi Pack `site/img/packs/` dựng lại từ ảnh poster VCS 2027 Mùa Xuân (đã bỏ logo, chữ, đổi màu).
 
 Ảnh BOOM, BOX, FPL, Fish (SGP) và Tenacity lấy từ bộ "ATG - Ảnh tuyển thủ AIC 2026" trên Google Drive của ATG (ảnh gốc của Garena RoV Thailand, FPT Play; cần xin phép khi phát hành chính thức). PNG đã tách nền sẵn thì `add_photo.py` dùng nguyên khung.
 
