@@ -6,3 +6,4 @@ Thumbs.db
 Ảnh/
 app/node_modules/
 app/dist/
+.wrangler/
