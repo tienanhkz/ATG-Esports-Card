@@ -19,7 +19,7 @@ const Acts = {
   lock(st, id) { const c = st.cards.find(c => c.id === int(id)) || bad(); if (c.lock) delete c.lock; else c.lock = true; },
   shop: (st, r, n) => Core.buyShop(st, int(r, 0, 1), int(n, 1, 100)),
   buy: (st, lid, ...r) => Core.buy(st, r.at(-1)), // tham số cuối do máy chủ tra: tin đang bán, đối thủ, quà của mã
-  list(st, id, price) { Core.list(st, int(id), int(price, 1, 999999)); },
+  list(st, id, price) { Core.list(st, int(id), int(price, 1, 99999999)); },
   listMat(st, r, n, unit) { Core.listMat(st, int(r, 0, 7), int(n, 1, 999999), int(unit, 1, 999999)); },
   unlist: (st, lid) => Core.unlist(st, int(lid)),
   // Cả dự đoán của một trận: đội thắng, số ván thua của đội thắng, các tướng

@@ -6,7 +6,7 @@ const buf = new Uint32Array(256); let bi = 256;
 Core.setRandom(() => { if (bi > 255) { crypto.getRandomValues(buf); bi = 0; } return buf[bi++] / 4294967296; });
 const slim = ({ cfg, ...st }) => st; // bộ số nằm trong mã nguồn, không lưu theo từng người
 export const itemOf = m => m.mat ? { mat: 1, r: m.r, n: m.n } : { pid: m.pid, r: m.r, b: m.b, u: m.u, k: m.k };
-export const offerOf = o => ({ ...JSON.parse(o.item), lid: o.id, price: o.price, seller: o.name });
+export const offerOf = o => ({ ...JSON.parse(o.item), lid: o.id, price: o.price, opens: o.opens, seller: o.name });
 export const foeOf = o => o && { n: o.uid, name: o.name, rank: o.rank, ovr: o.ovr, teams: JSON.parse(o.def) };
 /* Đọc, chạy f, ghi. Mọi thứ một lệnh đụng tới (tiến trình, tin bán, bảng xếp hạng) ghi trong một batch, D1 chạy như một giao dịch.
    Chốt an toàn: cột NOT NULL nhận NULL khi giá trị đang có khác lúc đọc, cả batch bị hủy, đọc bản mới rồi chạy lại. Nhờ vậy một tin chỉ một người mua được */
@@ -31,7 +31,7 @@ export async function turn(env, u, f = () => ({})) {
     const { res, also = [] } = await f(st, t); more.push(...also);
     for (const o of os) if (o.status === 0 && o.end > t && !st.market.some(m => m.lid === o.lid)) flip(o.id, 0, 2); // vừa hủy
     const name = st.name || u.name;
-    for (const m of st.market) if (!m.on) { m.on = 1; more.push(db.prepare('INSERT INTO offers (uid, lid, name, item, price, end) VALUES (?, ?, ?, ?, ?, ?)').bind(uid, m.lid, name, JSON.stringify(itemOf(m)), m.price, t + st.cfg.market.days * 86400)); }
+    for (const m of st.market) if (!m.on) { m.on = 1; m.opens = Core.opensAt(st, m, t); more.push(db.prepare('INSERT INTO offers (uid, lid, name, item, price, end, opens) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(uid, m.lid, name, JSON.stringify(itemOf(m)), m.price, t + st.cfg.market.days * 86400, m.opens)); }
     const d = Core.defense(st), def = d && JSON.stringify(d.teams);
     if (def && !my) more.push(db.prepare('INSERT INTO ladder (uid, rank, name, ovr, def) SELECT ?, coalesce(max(rank), 0) + 1, ?, ?, ? FROM ladder').bind(uid, name, d.ovr, def));
     else if (def && (def !== my.def || name !== my.name)) more.push(db.prepare('UPDATE ladder SET name = ?, ovr = ?, def = ? WHERE uid = ?').bind(name, d.ovr, def, uid));

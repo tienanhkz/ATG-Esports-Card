@@ -6,8 +6,8 @@ import { live } from '../_lib/live.js';
 const LOOK = {
   redeem: (db, u, v) => db.prepare('SELECT coin, pack FROM codes WHERE code = ? AND off = 0').bind(String(v[0]).trim().toUpperCase().slice(0, 40)).first(),
   buy: async (db, u, v, t) => {
-    const o = Number.isInteger(v[0]) && await db.prepare('SELECT id, uid, name, item, price FROM offers WHERE id = ? AND status = 0 AND end > ?').bind(v[0], t).first();
-    if (o && o.uid === u.id) throw new Bad('Đây là tin của bạn'); return o ? offerOf(o) : null;
+    const o = Number.isInteger(v[0]) && await db.prepare('SELECT id, uid, name, item, price, opens FROM offers WHERE id = ? AND status = 0 AND end > ?').bind(v[0], t).first();
+    if (o && o.uid === u.id) throw new Bad('Đây là tin của bạn'); if (o && o.opens > t) throw new Bad('Thẻ này chưa tới giờ mở bán'); return o ? offerOf(o) : null;
   },
   fight: async (db, u, v) => Number.isInteger(v[0]) ? foeOf(await db.prepare('SELECT * FROM ladder WHERE rank = ?').bind(v[0]).first()) : null,
 };

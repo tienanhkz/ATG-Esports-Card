@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 23, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 24, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
@@ -40,7 +40,7 @@ const CFG0 = {
   matFair: [1, 2, 4, 8, 20, 60, 180, 540],     // giá 1 nguyên liệu trên chợ: bằng Quick Sell, để phân rã Pack không lời hơn giá Pack
   shop: [{ price: 2, limit: 20 }, { price: 4, limit: 10 }], // cửa hàng hệ thống chỉ bán nguyên liệu D, C
   craft: [5, 10],          // ghép nguyên liệu lên một bậc: 5 D → 1 C, 10 C → 1 B; dừng ở B
-  market: { days: 3, cap: 10, max: 30 }, // chợ: số ngày một tin được treo, giá tối đa bằng mấy lần giá chuẩn (chặn dồn Coin từ tài khoản phụ), số tin mỗi người
+  market: { days: 3, cap: 10, max: 30, rare: 4, wait: 60, night: 4, morning: 7 }, // chợ: số ngày một tin được treo, giá tối đa bằng mấy lần giá chuẩn, số tin mỗi người. Thẻ hiếm (từ hạng `rare` = S): không giới hạn giá, `wait` phút sau mới mua được, đăng từ 0h đến trước `night` giờ thì đợi `morning` giờ sáng
   evoBonus: 10, evoCap: 7, // OVR gốc mới = trung bình làm tròn xuống + 10; tiến hóa tối đa tới SSS
   styleMix: 40,            // % lệch theo lối chơi riêng của tuyển thủ, còn lại theo hồ sơ vị trí
   spread: 12,              // % lệch tối đa của từng chỉ số phụ giữa các thẻ cùng người, cùng hạng, cùng OVR
@@ -56,7 +56,7 @@ for (const list of [DATA.players, DATA.past]) for (const p of list) if (p.lane =
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const ALL = Object.fromEntries([...DATA.players, ...DATA.past, ...DATA.vips, ...DATA.legends].map(p => [p.id, p])), player = id => ALL[id];
-const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không bán, tiến hóa thì giữ nguyên người
+const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không Quick Sell, tiến hóa thì giữ nguyên người
 const vipRank = () => VIP_R, vipBase = p => p.ttl ? lo(VIP_R) + 5 : p.leg ? lo(VIP_R) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends càng nhiều cúp OVR gốc càng cao, người có danh hiệu riêng (ttl) luôn cao nhất hạng
 const VIP_R = 4;                                   // mở Pack cao nhất ra S, muốn lên S+, SS, SSS phải tiến hóa; FMVP luôn có OVR gốc cao nhất hạng
 const isCoach = c => player(c.pid).lane === 'COA';
@@ -317,16 +317,6 @@ function setArena(st, set, n, id) {
 }
 function swapArena(st, set, a, b) { const T = arena(st)[set]; if (!T[a] || !T[b]) return; [T[a], T[b]] = [T[b], T[a]]; }
 const copyArena = st => { const A = arena(st); A.def = clone(A.atk); };
-// Tự xếp: lần lượt lấy đội mạnh nhất từ số thẻ còn lại; thiếu vị trí nào thì để trống vị trí đó
-function fillArena(st, set = 'atk') {
-  const A = arena(st); let pool = st.cards.filter(c => !listed(st, c));
-  A[set] = A[set].map(() => {
-    let sq = bestSquad(st, pool).sq;
-    if (!sq) { sq = {}; for (const l of SIX) { const c = pool.filter(c => player(c.pid).lane === l).sort((a, b) => ovr(b) - ovr(a))[0]; if (c) sq[l] = c.id; } }
-    const used = Object.values(sq); pool = pool.filter(c => !used.includes(c.id));
-    return { ...sq };
-  });
-}
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
 const arenaCards = (st, set, n) => { const t = arena(st)[set][n]; return SIX.map(l => t[l] && st.cards.find(c => c.id === t[l]) || null); };
 // Bản chụp đội phòng thủ để người khác thách đấu; chưa xếp đủ thì dùng đội tấn công, cả hai chưa đủ thì chưa vào bảng
@@ -371,7 +361,7 @@ function fight(st, foe, key) {
 }
 
 /* Tổng tài sản và trang cá nhân */
-// Giá trị một thẻ: giá chuẩn trên chợ theo hạng và mốc nâng; thẻ VIP, Legends không bán được nên lấy giá Pack có nó, lên hạng thì cộng phần chênh hạng
+// Giá trị một thẻ: giá chuẩn trên chợ theo hạng và mốc nâng; thẻ VIP, Legends lấy giá Pack có nó, lên hạng thì cộng phần chênh hạng
 const cardVal = (st, c) => Math.round((isVip(c) ? st.cfg.packs[player(c.pid).leg ? 'Legend' : 'Champion'].price + st.cfg.fair[c.r] - st.cfg.fair[VIP_R] : st.cfg.fair[c.r]) + st.cfg.fair[c.r] * c.u * .5);
 function assets(st) {
   const cards = st.cards.reduce((a, c) => a + cardVal(st, c), 0), mats = st.mat.reduce((a, n, r) => a + (n + matListed(st, r)) * st.cfg.matFair[r], 0);
@@ -388,7 +378,14 @@ function setShow(st, i, id) {
 /* Chợ giữa người chơi với nhau. st.market chỉ giữ tin của mình; tin của người khác nằm ở bảng offers, máy chủ đưa vào khi mua.
    Một tin là thẻ (pid) hoặc lô nguyên liệu (mat) */
 const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r]; // giá chuẩn một thẻ hoặc một nguyên liệu
-const priceRange = (st, m) => [m.pid ? st.cfg.quickSell[m.r] : 1, Math.round(fairOf(st, m) * st.cfg.market.cap)];
+const rare = (st, m) => !!m.pid && m.r >= st.cfg.market.rare, MAXP = 99999999;
+const priceRange = (st, m) => [m.pid ? st.cfg.quickSell[m.r] : 1, rare(st, m) ? MAXP : Math.round(fairOf(st, m) * st.cfg.market.cap)];
+const rangeText = (st, m) => { const [a, b] = priceRange(st, m); return b === MAXP ? `từ ${a} Coin trở lên, không giới hạn` : `từ ${a} đến ${b} Coin`; };
+// Lúc bắt đầu mua được (giây), giờ Việt Nam. t: lúc đăng bán
+function opensAt(st, m, t) {
+  if (!rare(st, m)) return 0;
+  const { wait, night, morning } = st.cfg.market, s = (t + 7 * 3600) % 86400; return s < night * 3600 ? t - s + morning * 3600 : t + wait * 60;
+}
 function buy(st, m) {
   if (!m) fail('Tin này không còn trên chợ');
   coin(st, -m.price, m.mat ? 'Mua nguyên liệu' : 'Mua trên chợ');
@@ -397,12 +394,12 @@ function buy(st, m) {
   return newCard(st, m.pid, m.r, { b: m.b, u: m.u, k: m.k });
 }
 function okPrice(st, m, p) {
-  const [a, b] = priceRange(st, m); if (!Number.isInteger(p) || p < a || p > b) fail(`Giá phải là số nguyên từ ${a} đến ${b} Coin`);
+  const [a, b] = priceRange(st, m); if (!Number.isInteger(p) || p < a || p > b) fail('Giá phải là số nguyên ' + rangeText(st, m));
   if (st.market.length >= st.cfg.market.max) fail(`Mỗi người treo tối đa ${st.cfg.market.max} tin`);
 }
 function list(st, id, price) {
   const c = st.cards.find(c => c.id === id);
-  if (!c || !free(st, c) || isVip(c)) fail('Thẻ này không niêm yết được');
+  if (!c || !free(st, c)) fail('Thẻ này không niêm yết được');
   okPrice(st, c, price);
   const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: price, price, day: st.day };
   st.market.push(m); order(st, m); daily(st).sell++; // đăng bán là xong nhiệm vụ, không đợi có người mua
@@ -548,5 +545,5 @@ function tidy(s) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, list, listMat, matListed, unlist, net, avgPrice, priceRange, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, fillArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, list, listMat, matListed, unlist, net, avgPrice, priceRange, rangeText, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, arenaToday, arenaLeft, arenaTop, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

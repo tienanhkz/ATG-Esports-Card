@@ -10,7 +10,7 @@ CREATE TABLE IF NOT EXISTS backups (uid INTEGER NOT NULL, day TEXT NOT NULL, dat
 -- Giftcode chỉ nằm ở đây, không nằm trong mã nguồn. off = 1 là ngừng nhận
 CREATE TABLE IF NOT EXISTS codes (code TEXT PRIMARY KEY, coin INTEGER NOT NULL DEFAULT 0, pack TEXT, off INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
 -- Tin bán trên chợ. status: 0 đang bán, 1 đã có người mua (người bán chưa nhận Coin), 2 đã hủy hoặc hết hạn, 3 đã trả Coin cho người bán. lid: mã tin trong tiến trình người bán
-CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lid INTEGER NOT NULL, name TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, end INTEGER NOT NULL, buyer INTEGER, at INTEGER);
+CREATE TABLE IF NOT EXISTS offers (id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, lid INTEGER NOT NULL, name TEXT NOT NULL, item TEXT NOT NULL, price INTEGER NOT NULL, status INTEGER NOT NULL DEFAULT 0, end INTEGER NOT NULL, buyer INTEGER, at INTEGER, opens INTEGER NOT NULL DEFAULT 0); -- opens: từ lúc này mới mua được (thẻ S trở lên). Database lập trước 01/01/2027 01:00 thì thêm cột: ALTER TABLE offers ADD COLUMN opens INTEGER NOT NULL DEFAULT 0
 CREATE INDEX IF NOT EXISTS offers_uid ON offers (uid, status);
 CREATE INDEX IF NOT EXISTS offers_open ON offers (status, end);
 -- Bảng xếp hạng đấu trường: def là bản chụp ba đội phòng thủ
