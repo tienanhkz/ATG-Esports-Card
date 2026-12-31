@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Đưa site/ và functions/ lên Cloudflare Pages (dự án atg-esports-card). Lần đầu trên máy mới: wrangler login
+set -e
+cd "$(dirname "$0")/.."
+[ -z "$(git status --porcelain)" ] || { echo 'Còn thay đổi chưa commit'; exit 1; }
+W=E:/Claude/Extension/wrangler/node_modules/wrangler/bin/wrangler.js; D=$(mktemp -d); V=$(git rev-parse --short=7 HEAD)
+cp -r site functions "$D/"; cd "$D"
+sed -i "s/?v=dev/?v=$V/g" site/index.html site/*.js # như pages.yml
+CLOUDFLARE_ACCOUNT_ID=ea0657ea8fcaf2b059c2834f6176bbc9 node "$W" pages deploy site --project-name atg-esports-card --branch main --commit-hash "$V" --commit-dirty=true
+rm -rf "$D"

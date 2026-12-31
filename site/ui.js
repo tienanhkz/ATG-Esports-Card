@@ -619,7 +619,7 @@ function newDay() {
 }
 function loadLive() {
   LIVE_ERR.e = '';
-  fetch(SRC + 'data/esports.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
+  fetch(location.hostname.endsWith('.pages.dev') || location.port === '8788' ? '/api/esports' : SRC + 'data/esports.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))).then(j => {
     Core.setLive(j); sync();
     const out = Core.settleAll(st), n = out.reduce((a, x) => a + x.o.total, 0);
     if (out.length) toast(`Có kết quả ${out.length} trận: nhận ${n} Coin từ dự đoán`);

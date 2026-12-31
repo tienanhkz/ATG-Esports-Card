@@ -39,6 +39,9 @@
 - Legends (`LEG`, `LEG_TTL` trong `build.py`): 18 người, mỗi tháng Legend Pack chỉ ra một đợt theo `CFG0.legend`: SGP 2023, Team Flash 2019, V Gaming 2022, rồi Erez (Greatest Of All Time) và Difoxn (Player Of Decade), hết vòng thì mở lại từ đầu. Mở ra ở hạng S, OVR gốc 90 + nửa số cúp (tối đa 95), người có danh hiệu riêng luôn 95; lên S+ trở đi phải tiến hóa.
 - Giftcode: `LEGENDS` (1 Legend Pack), `QUOCTE` (1 Region Pack).
 
+## Bản Cloudflare Pages
+`tools/deploy-cf.sh` đẩy `site/` và `functions/` lên dự án `atg-esports-card` (tài khoản Cloudflare riêng, tách khỏi ATG Tools), cần `wrangler login` một lần. `functions/api/esports.js` lấy lịch đấu thay cho gọi thẳng ATG Tools. Thử trên máy: `wrangler pages dev site --port 8788`.
+
 ## Nguồn ảnh tuyển thủ
 Ảnh các bộ đang mở và Legends (31/12/2026) đã canh theo đội: khung 640×596, cùng đội thì mặt cùng cỡ và đỉnh đầu ngang nhau, mép ảnh cụt nằm ngoài khung thẻ. Thêm ảnh mới thì giữ khung này và canh cỡ mặt theo đồng đội.
 
