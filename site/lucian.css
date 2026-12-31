@@ -51,7 +51,7 @@
 nav>.u039-pill{top:auto;bottom:-1px;height:3px;border-radius:3px 3px 0 0;box-shadow:0 0 14px #ffe15a8c}
 #main{overflow-x:clip}
 #main.in>*{animation:u039-in .55s var(--spring)}
-@keyframes u039-in{from{opacity:0;transform:translateX(calc(var(--dir)*28px))}}
+@keyframes u039-in{from{transform:translateX(calc(var(--dir)*28px))}}
 @media(max-width:700px){nav>.u039-pill{top:-1px;bottom:auto;border-radius:0 0 3px 3px}}
 /* Lucian UX/UI Prompt #098 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#098 : số Coin lăn từng chữ số */
 .u098-num{display:flex;height:1em;line-height:1;overflow:hidden;font-variant-numeric:tabular-nums}
