@@ -14,6 +14,18 @@
 .lxfan>:nth-child(1){--r:-11deg;--d:14px;animation-delay:.25s}.lxfan>:nth-child(2){--r:0deg;--d:0px;z-index:1;animation-delay:.15s}.lxfan>:nth-child(3){--r:11deg;--d:14px;animation-delay:.35s}
 @keyframes lxin{from{opacity:0;translate:0 26px}}
 @keyframes lxdeal{from{opacity:0;transform:translateY(90px) rotate(0) scale(.8)}to{transform:translateY(var(--d)) rotate(var(--r))}}
+.u050-body .fine{font-size:13px;line-height:1.5}
+#main .still :is(.u050-card,.lxfan>div){animation:none}#main .still .lxfan>div{transform:translateY(var(--d)) rotate(var(--r))}
+/* Mở cửa vào game sau khi đăng nhập */
+.enter{position:fixed;inset:0;z-index:40;overflow:hidden;pointer-events:none}
+.enter::before{content:"";position:absolute;inset:0;background:linear-gradient(#1c11444d,#0e0b1a80 60%,#0e0b1acc),url(img/login.webp) center/cover;animation:door 1s cubic-bezier(.5,0,.2,1) both}
+.enter .u050-card{animation:doorcard .45s cubic-bezier(.5,0,.8,.4) both}
+.enter .lxfan>div{animation:doorfly .95s cubic-bezier(.5,-.25,.4,1) both}
+.enter .lxfan>:nth-child(1){--fx:-46vw;--fr:-38deg}.enter .lxfan>:nth-child(2){--fx:0vw;--fr:0deg}.enter .lxfan>:nth-child(3){--fx:46vw;--fr:38deg}
+@keyframes door{to{opacity:0;transform:scale(1.22)}}
+@keyframes doorcard{to{opacity:0;transform:translateY(40px) scale(.92)}}
+@keyframes doorfly{from{transform:translateY(var(--d)) rotate(var(--r))}70%{opacity:1}to{opacity:0;transform:translate(var(--fx),-12vh) rotate(var(--fr)) scale(2.1)}}
+@media(max-width:700px){.enter::before{background:linear-gradient(#0e0b1a80,#0e0b1ad9),url(img/login-m.webp) center top/cover}}
 /* Lucian UX/UI Prompt #211 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#211 : nút viền sáng chạy vòng, bấm thì ba chấm nhảy trong lúc chuyển trang */
 @property --u211-a{syntax:'<angle>';inherits:false;initial-value:0deg}
 .u211-bt{position:relative;display:block;height:54px;border-radius:999px;background:conic-gradient(from var(--u211-a),#ffe15a,#ff9d3c,#e0447c,#7a5cff,#ffe15a);text-decoration:none;isolation:isolate;animation:u211-r 4s linear infinite;transition:transform .3s cubic-bezier(.3,1.6,.5,1),box-shadow .3s;box-shadow:0 10px 26px -14px #ffb83e}
@@ -62,4 +74,4 @@ nav>.u039-pill{top:auto;bottom:-1px;height:3px;border-radius:3px 3px 0 0;box-sha
 .u435-pb i{display:block;height:100%;background:var(--ok);opacity:.75;transform-origin:0 50%;animation:u435-pb 3.2s linear forwards}
 .bad>.u435-pb i{background:var(--bad)}
 @keyframes u435-pb{to{transform:scaleX(0)}}
-@media(prefers-reduced-motion:reduce){.u050-card,.lxfan>div,.u211-bt,.u211-dots i,#main.in>*,.u435-ic{animation:none}.u039-pill,.u098-col,.u435-t{transition:none}.u435-pb{display:none}.lxfan>div{transform:translateY(var(--d)) rotate(var(--r))}}
+@media(prefers-reduced-motion:reduce){.enter{display:none}.u050-card,.lxfan>div,.u211-bt,.u211-dots i,#main.in>*,.u435-ic{animation:none}.u039-pill,.u098-col,.u435-t{transition:none}.u435-pb{display:none}.lxfan>div{transform:translateY(var(--d)) rotate(var(--r))}}

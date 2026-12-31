@@ -695,16 +695,23 @@ async function refresh() {
   if (flying) return; let j;
   try { j = await ask('/api/play'); } catch (e) { if (AC.ready) return; AC.view = ''; return gate(e.message); }
   if (flying) return; // vừa có lệnh gửi đi: lấy kết quả của lệnh đó
-  AC.asked = 1; AC.user = j.user; AC.ready = !!j.st; if (j.st) { AC.view = ''; take(j); } render();
+  AC.asked = 1; AC.user = j.user; AC.ready = !!j.st; const first = AC.view === 'login'; if (j.st) { AC.view = ''; take(j); } else { AC.view = AC.back ? '' : AC.view; } AC.back = 0; if (first && j.st) doorOpen(); else render();
 }
 // Màn trước khi vào game: chỉ có một cách, tài khoản ATG Tools
 function gate(err) {
   document.documentElement.classList.add('out');
-  const v = err ? 'err' : AC.asked ? 'login' : 'load'; if (v === AC.view) return; AC.view = v;
+  const v = err ? 'err' : AC.asked || AC.back ? 'login' : 'load'; if (v === AC.view) return; AC.view = v;
   document.documentElement.classList.toggle('door', v !== 'load'); // ảnh nền chỉ tải khi thật sự phải đăng nhập
   $('#main').innerHTML = v === 'load' ? '<p class="gate">Đang tải...</p>' : v === 'err' ? `<div class="panel gate"><h2>Chưa vào được game</h2><p>${esc(err)}</p><button class="pri" data-a="retry">Thử lại</button></div>`
-    : `<section class="u050"><div class="lxfan" aria-hidden="true">${st.cfg.legend.rounds.slice(0, 3).map(r => r[0]).map(id => `<div>${vipCard(player(id))}</div>`).join('')}</div><div class="u050-card"><span class="u050-glare" aria-hidden="true"></span><div class="u050-body"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì tạo miễn phí bằng Google ở bước sau.</p><a class="u211-bt" href="/api/auth/atg"><span class="u211-in"><span class="u211-lb">Đăng nhập bằng ATG Tools</span><svg class="u211-ar" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg><span class="u211-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></a><p><a href="privacy.html">Quyền riêng tư</a></p></div></div></section>`;
-  if (v === 'login') doorFx($('.u050'));
+    : `<section class="u050"><div class="lxfan" aria-hidden="true">${st.cfg.legend.rounds.slice(0, 3).map(r => r[0]).map(id => `<div>${vipCard(player(id))}</div>`).join('')}</div><div class="u050-card"><span class="u050-glare" aria-hidden="true"></span><div class="u050-body"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì tạo miễn phí bằng Google ở bước sau.</p><a class="u211-bt" href="/api/auth/atg"><span class="u211-in"><span class="u211-lb">Đăng nhập bằng ATG Tools</span><svg class="u211-ar" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg><span class="u211-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></a><p class="fine">Bấm nút là đồng ý cho game nhận tên, mã tài khoản ATG Tools và mã tài khoản Google đã liên kết. Game không nhận email hay mật khẩu. <a href="privacy.html">Quyền riêng tư</a></p></div></div></section>`;
+  if (v === 'login') { doorFx($('.u050')); if (AC.back && !AC.asked) $('.u050').classList.add('is-load', 'still'); } // vừa từ ATG Tools về: giữ nguyên màn cũ trong lúc tải
+}
+// Mở cửa vào game: ảnh nền phóng tới rồi tan, ba thẻ bay ra, trang chính hiện ngay bên dưới
+function doorOpen() {
+  const s = $('.u050'); if (!s) return render();
+  const q = s.getBoundingClientRect(), box = document.createElement('div'); box.className = 'enter'; box.inert = true;
+  s.style.cssText = `position:absolute;margin:0;top:${q.top}px;left:${q.left}px;width:${q.width}px`; box.append(s); document.body.append(box); render();
+  setTimeout(() => box.remove(), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1000);
 }
 // Lucian #050, #211: thẻ nghiêng theo chuột, nút báo đang chuyển trang
 function doorFx(root) {
@@ -717,7 +724,7 @@ function doorFx(root) {
   });
   root.addEventListener('pointerleave', () => { root.classList.remove('is-live'); set('--rx', '0deg'); set('--ry', '0deg'); set('--tx', 0); set('--ty', 0); });
   root.querySelector('.u211-bt').addEventListener('click', e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) root.classList.add('is-load'); });
-  addEventListener('pageshow', () => root.classList.remove('is-load')); // bấm Quay lại từ ATG Tools
+  addEventListener('pageshow', e => e.persisted && root.classList.remove('is-load')); // bấm Quay lại từ ATG Tools
 }
 const send = async (url, method) => { let r; try { r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: '{}' }); } catch {} if (!r?.ok) throw Object.assign(new Error('Chưa làm được, kiểm tra mạng rồi thử lại'), { rule: 1 }); location.replace('./'); };
 const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
@@ -729,7 +736,7 @@ Object.assign(A, {
 });
 if (new URLSearchParams(location.search).has('fx')) globalThis.showPack = showPack; // ?fx: soi màn mở thẻ với thẻ tự chọn
 $('#cog').innerHTML = IC.cog; $('#me').innerHTML = IC.me; $('#snd').innerHTML = IC.snd;
-if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); toast({ ok: 'Đã đăng nhập', denied: 'Bạn chưa đồng ý bên ATG Tools' }[q] || 'Đăng nhập chưa thành công, thử lại nhé', q !== 'ok'); } render(); }
+if (CLOUD) { const q = new URLSearchParams(location.search).get('login'); if (q) { history.replaceState(null, '', location.pathname); AC.back = q === 'ok'; if (!AC.back) toast('Đăng nhập chưa thành công, thử lại nhé', 1); } render(); }
 newDay();
 checkAdmin().catch(() => {});
 loadLive();
