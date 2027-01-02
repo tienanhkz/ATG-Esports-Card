@@ -225,7 +225,7 @@ function better() {
 const face = pid => { const p = player(pid); return `<span class="face" title="${esc(p.name)}">${p.photo ? `<img src="img/players/s/${p.id}.webp" alt="${esc(p.name)}">` : WHO(DATA.clubs[p.club])}</span>`; };
 const RES = { win: ['Thắng', 'ok'], lose: ['Thua', 'bad'], draw: ['Hòa', 'dim'] };
 // Đấu trường: kết quả một trận nhỏ, tỷ số chung, hàng sáu mặt
-const resOf = m => m.a > m.b ? 'win' : m.a < m.b ? 'lose' : 'draw', sideOf = m => ({ win: 'w', lose: 'l', draw: '' })[resOf(m)];
+const resOf = m => { const d = m.w ?? m.a - m.b; return d > 0 ? 'win' : d < 0 ? 'lose' : 'draw'; }, sideOf = m => ({ win: 'w', lose: 'l', draw: '' })[resOf(m)];
 const scoreOf = r => ['win', 'lose'].map(k => r.m.filter(m => resOf(m) === k).length), NOFACE = '<span class="face"></span>', faces = ps => ps.map(p => player(p) ? face(p) : NOFACE).join('');
 const lane = l => l === 'COA' ? '' : `<img src="img/lanes/${LI[l]}.png" alt="">`;
 const hd = (t, x = '') => `<div class="hd"><h2>${t}</h2>${x}</div>`;
@@ -435,8 +435,8 @@ ${m.log.length ? `<div class="panel mt"><h3>Lượt gần đây</h3>${m.log.slic
       return `<div class="dm pre"><div class="ds"><b class="num">${a === null ? `${cs.filter(Boolean).length}/6` : f1(a)}</b><div class="fl">${cs.map(c => c ? face(c.pid) : NOFACE).join('')}</div></div><span class="dn">Kèo ${n + 1}</span><div class="ds" role="img" aria-label="Đội hình đối thủ được giấu"><b>?</b><div class="fl">${NOFACE.repeat(6)}</div></div></div>${swap('atk', n)}`; };
     const act = !miss.length ? `<button class="pri go" data-a="fight">Chốt đội hình &amp; đấu${left ? `<span>${COIN}${win}</span>` : ''}</button><p class="dim">${f?.at > A.rank ? 'Đối thủ đứng dưới bạn: thắng không tăng hạng. ' : ''}${left ? `Còn ${left} trận thắng có thưởng hôm nay.` : 'Hôm nay đã nhận đủ thưởng, đấu tiếp vẫn lên hạng được.'}</p>`
       : `<p class="bad">${miss.join('. ')}.</p>${lack.length ? '<button class="pri go" data-a="tab" data-v="pack">Mở Pack lấy thêm thẻ</button>' : '<button class="pri go" data-a="arup">Xếp đội</button>'}`;
-    const slot = (n, l, c) => { const s = l === 'COA' ? 'Coach' : l, at = `data-a="arslot" data-v="${set}|${n}|${l}"`; return c ? `<button class="at r${c.r}" ${at} aria-label="Đội ${n + 1}, xem và đổi ${LV[l]}: ${esc(player(c.pid).name)}, hạng ${RANKS[c.r]}, OVR ${Core.ovr(c)}"><i>${RANKS[c.r]}</i>${face(c.pid)}<b>${esc(player(c.pid).name)}</b><small>${s} <span class="num">${Core.ovr(c)}</span></small></button>` : `<button class="at no" ${at} aria-label="Đội ${n + 1}, chọn ${LV[l]}"><span class="face">+</span><b>Trống</b><small>${s}</small></button>`; };
-    const team = n => { const cs = Core.arenaCards(st, set, n), k = cs.filter(Boolean).length; return `<div class="panel atm"><div class="ah"><h3>Đội ${n + 1}</h3>${k < 6 ? `<span class="bad">Mới có ${k}/6</span>` : `<span>OVR <b class="num">${f1(Core.teamOf(st, cs).ovr)}</b></span>`}</div><div class="ats">${cs.map((c, j) => slot(n, Core.SIX[j], c)).join('')}</div></div>${set === 'def' ? swap('def', n) : ''}`; };
+    const slot = (n, l, c) => { const s = l === 'COA' ? 'Coach' : Core.ROLES[l][Core.roleAt(st, set, n, l)][0], at = `data-a="arslot" data-v="${set}|${n}|${l}"`; return c ? `<button class="at r${c.r}" ${at} aria-label="Đội ${n + 1}, xem và đổi ${LV[l]}: ${esc(player(c.pid).name)}, vai ${s}, hạng ${RANKS[c.r]}, OVR ${Core.ovr(c)}"><i>${RANKS[c.r]}</i>${face(c.pid)}<b>${esc(player(c.pid).name)}</b><small>${s} <span class="num">${Core.ovr(c)}</span></small></button>` : `<button class="at no" ${at} aria-label="Đội ${n + 1}, chọn ${LV[l]}"><span class="face">+</span><b>Trống</b><small>${s}</small></button>`; };
+    const team = n => { const cs = Core.arenaCards(st, set, n), k = cs.filter(Boolean).length; return `<div class="panel atm"><div class="ah"><h3>Đội ${n + 1}</h3>${k < 6 ? `<span class="bad">Mới có ${k}/6</span>` : `<span>OVR <b class="num">${f1(Core.teamOf(st, cs).ovr)}</b></span>`}</div><p class="dim atf">${(ro => { const k = Core.frontOf(ro).filter(Boolean).length, t = ro.filter((a, i) => a === 'T' && i !== 2).length; return `Tuyến trước ${k}/2 Tank${t > 2 ? ', Tank thứ ba đứng tuyến sau' : k ? '' : ', địch đánh thẳng tuyến sau'}`; })(Core.LANES.map(l => Core.roleAt(st, set, n, l)))}</p><div class="ats">${cs.map((c, j) => slot(n, Core.SIX[j], c)).join('')}</div></div>${set === 'def' ? swap('def', n) : ''}`; };
     const past = (r, i) => `<div class="qs"><div><b class="${RES[r.res][1]}">${RES[r.res][0]} ${no(r.at)}</b><small class="dim">${vn(r.date).slice(0, 5)}, gặp ${esc(r.name)}, tỷ số ${scoreOf(r).join(' - ')}, ${r.to < r.from ? `${no(r.from)} lên ${no(r.to)}` : `giữ ${no(r.to)}`}${r.res === 'win' && r.pay !== 0 ? `, +${win} Coin` : ''}</small></div><button data-a="arview" data-v="${i}">Xem lại</button></div>`;
     return `${hd('Thi đấu', tabs)}
 <div class="ark"><h3>Bảng xếp hạng <b class="no num">${A.rank ? no(A.rank) : 'Chưa vào'}</b></h3><span>Còn <b class="num">${left}/${prizes}</b> lần thưởng<i class="tn" aria-hidden="true">${Array.from({ length: prizes }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</i></span></div>
@@ -444,7 +444,7 @@ ${f ? `<div class="ladder" role="tablist" aria-label="Chọn đối thủ">${fs.
 <form data-form="foe" class="row pickr"><label for="foe" class="dim">Hạng khác, từ ${no(top)} đến ${no(last)}</label><input id="foe" type="number" inputmode="numeric" min="${top}" max="${last}" required><button>Xem kèo</button></form>
 <section class="panel duel" aria-label="Kèo đấu"><div class="dh"><div><small>Bạn</small><b class="num">${no(A.rank)}</b></div><strong>VS</strong><div><small>${esc(f.foe.name)}</small><b class="num">${no(f.at)}</b></div></div>
 ${[0, 1, 2].map(pair).join('')}<div class="da">${act}</div></section>` : `<div class="panel mt"><p>${!CLOUD ? 'Đấu trường chỉ chạy ở bản chính thức.' : !AR.at ? 'Đang tải bảng xếp hạng...' : !A.rank ? `Xếp đủ ba đội tấn công để vào bảng xếp hạng. ${miss.join('. ')}.` : AR.total === 1 ? 'Chưa có người chơi nào khác trong bảng.' : 'Chưa tìm được đối thủ trong phạm vi của bạn.'}</p>${A.rank || !CLOUD ? '' : miss.length && lack.length ? '<button class="pri mt" data-a="tab" data-v="pack">Mở Pack lấy thêm thẻ</button>' : '<button class="pri mt" data-a="arup">Xếp đội</button>'}</div>`}
-<details class="arl"><summary>Luật đấu</summary><ul><li>Đối thủ là đội phòng thủ của người chơi khác. Xếp đủ ba đội là vào bảng, người mới đứng cuối.</li><li>Thách đấu được người đứng trên hoặc dưới bạn, xa nhất ${reach}% hạng hiện tại, ít nhất là 5 hạng. Thắng người đứng trên thì hai bên đổi hạng cho nhau. Thắng người đứng dưới vẫn nhận Coin nhưng không tăng hạng. Hòa hoặc thua giữ nguyên hạng.</li><li>Ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Mỗi thẻ chỉ đứng trong một đội, thẻ ở đội hình chính vẫn dùng được.</li><li>Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3. Đội hình và OVR đối thủ chỉ hiện sau khi đấu xong. OVR cao hơn thắng kèo, bằng nhau thì hòa. Thắng ít nhất 2 kèo mới thắng trận.</li><li>Tỷ lệ thắng tính cả lúc bạn thách đấu và lúc đội phòng thủ của bạn bị thách đấu, mỗi cặp chỉ tính lần gặp đầu trong ngày. Hòa không tính là thắng.</li><li>Đấu bao nhiêu trận cũng được, kể cả gặp lại một người. ${prizes} trận thắng đầu tiên mỗi ngày được ${win} Coin, làm mới lúc 0 giờ. Hòa hoặc thua không mất gì.</li></ul></details>
+<details class="arl"><summary>Luật đấu</summary><ul><li>Đối thủ là đội phòng thủ của người chơi khác. Xếp đủ ba đội là vào bảng, người mới đứng cuối.</li><li>Thách đấu được người đứng trên hoặc dưới bạn, xa nhất ${reach}% hạng hiện tại, ít nhất là 5 hạng. Thắng người đứng trên thì hai bên đổi hạng cho nhau. Thắng người đứng dưới vẫn nhận Coin nhưng không tăng hạng. Hòa hoặc thua giữ nguyên hạng.</li><li>Ba đội, mỗi đội 5 tuyển thủ và 1 Coach. Mỗi thẻ chỉ đứng trong một đội, thẻ ở đội hình chính vẫn dùng được.</li><li>Đội 1 gặp Đội 1, Đội 2 gặp Đội 2, Đội 3 gặp Đội 3. Đội hình đối thủ chỉ hiện khi đấu. Thắng ít nhất 2 kèo mới thắng trận.</li><li>Mỗi kèo là một ván 5v5, mỗi tuyển thủ 100 HP, đội nào hết người trước thì thua. Bấm vào thẻ ở ba đội bên dưới để chọn vai: Top, Rừng, Mid và Trợ thủ có nhiều vai, mỗi vai một chiêu.</li><li>Tuyến trước tối đa 2 Tank, đòn thường phải đánh hết tuyến trước mới tới tuyến sau.</li><li>Sát thương quyết định lực đánh, Chống chịu giảm sát thương nhận vào, Kiểm soát làm chiêu mạnh hơn, Chỉ huy giúp ra đòn nhanh hơn, Bể tướng hồi mana, Farming tăng dần chỉ số mạnh nhất theo thời gian.</li><li>Coach và điểm cộng chung đội chưa tác động vào ván đấu.</li><li>Tỷ lệ thắng tính cả lúc bạn thách đấu và lúc đội phòng thủ của bạn bị thách đấu, mỗi cặp chỉ tính lần gặp đầu trong ngày. Hòa không tính là thắng.</li><li>Đấu bao nhiêu trận cũng được, kể cả gặp lại một người. ${prizes} trận thắng đầu tiên mỗi ngày được ${win} Coin, làm mới lúc 0 giờ. Hòa hoặc thua không mất gì.</li></ul></details>
 <div class="row end mt"><h3>Ba đội của bạn</h3>${seg('as', [['atk', 'Tấn công'], ['def', 'Phòng thủ']])}</div>
 <p class="dim">${set === 'atk' ? 'Dùng khi bạn đi thách đấu.' : `Dùng khi người khác thách đấu bạn.${lackDef.length ? ` Chưa xếp đủ nên đang dùng đội tấn công: <span class="bad">${lackDef.join('. ')}.</span>` : ''}`}</p>
 ${set === 'def' ? '<div class="row mt"><button data-a="arcopy">Chép từ đội tấn công</button></div>' : ''}
@@ -541,8 +541,10 @@ function swapTop() {
 }
 function swapModal(o) {
   SW = { ...o, pick: o.cur || o.cs[0] };
-  modal(`<h2>${o.title}</h2><div id="swp" class="swp">${swapTop()}</div>${o.cs.length ? `<h3 class="mt">${o.cur ? 'Đổi thẻ' : 'Chọn thẻ'}</h3><p class="dim">Chạm vào thẻ để xem và so chỉ số.</p><div class="grid">${cells(o.cs, c => card(c, `data-a="swpick" data-v="${c.id}" aria-pressed="${c === SW.pick}"`, o.tag(c)))}</div>` : `<p>${o.none || 'Chưa có thẻ nào.'}</p>`}`);
+  modal(`<h2>${o.title}</h2>${o.head || ''}<div id="swp" class="swp">${swapTop()}</div>${o.cs.length ? `<h3 class="mt">${o.cur ? 'Đổi thẻ' : 'Chọn thẻ'}</h3><p class="dim">Chạm vào thẻ để xem và so chỉ số.</p><div class="grid">${cells(o.cs, c => card(c, `data-a="swpick" data-v="${c.id}" aria-pressed="${c === SW.pick}"`, o.tag(c)))}</div>` : `<p>${o.none || 'Chưa có thẻ nào.'}</p>`}`);
 }
+// Chọn vai cho một vị trí ở đấu trường
+const rolePick = (s, n, l) => { const now = Core.roleAt(st, s, n, l), R = Core.ROLES[l]; return `<div class="rp">${Object.keys(R).length > 1 ? `<div class="bc" role="group" aria-label="Vai trong đội">${Object.entries(R).map(([a, [t]]) => `<button class="${a === now ? 'on' : ''}" aria-pressed="${a === now}" data-a="arrole" data-v="${s}|${n}|${l}|${a}">${t}</button>`).join('')}</div>` : ''}<p class="dim"><b>${R[now][0]}:</b> ${R[now][1]}</p></div>`; };
 // Thẻ trên chợ và sàn đấu giá: xem chỉ số, so với người đang đá vị trí đó rồi mua hoặc trả giá
 function lookModal(v) {
   const [k, id] = v.split('|'), m = (k === 'a' ? MK.aucs.find(a => a.id === +id) : [...st.market, ...MK.list].find(x => x.lid === +id)); if (!m) return;
@@ -563,23 +565,39 @@ ${inField(c) ? '<p class="dim">Thẻ đang đăng ký đấu trường, gỡ kh�
 ${top ? '' : `<button class="h" data-a="qs" data-v="${k}" ${dear ? 'data-sure="Bấm lần nữa để bán"' : ''} ${off}>Quick Sell<small>nhận ${st.cfg.quickSell[c.r]} Coin${c.g ? ' quà' : ''}</small></button>`}
 <button class="h" data-a="go" data-v="sell|card|${k}" ${c.g ? 'disabled' : off}>${Core.aucOnly(st, c) ? `Đấu giá<small>${c.g ? 'thẻ quà, không bán được' : `phiên ${st.cfg.auction.hours} giờ`}</small>` : `Bán trên chợ<small>${c.g ? 'thẻ quà, không bán được' : 'tự đặt giá'}</small>`}</button>${lock}</div></div>`);
 }
-// Màn đấu: từng kèo hai đội lao vào, OVR đếm lên rồi mới lộ bên thắng, cuối cùng là hạng mới; xem lại thì hiện ngay
-const BEAT = 1.5; // giây mỗi kèo
+// Kết quả một trận đấu trường. live: vừa đấu xong thì phát từng kèo trước. Trận cũ trước luật 5v5 chỉ có OVR (m.w không có)
+const canPlay = m => m.s !== undefined && m.v === Core.DUEL_V, pidOf = x => x.pid || x;
 function fightModal(i, live) {
-  live &&= !matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const r = Core.arena(st).log[i], end = r.m.length * BEAT + .2;
-  const near = r.res === 'lose' && r.m.map((m, n) => [m.b - m.a, n + 1]).filter(x => x[0] > 0).sort((a, b) => a[0] - b[0])[0];
-  modal(`<div class="fg${live ? ' live' : ''}"><div class="fh"><h2>Thách đấu ${no(r.at)} ${esc(r.name)}</h2><div class="fp" aria-hidden="true">${r.m.map((m, n) => `<i class="${sideOf(m)}" style="--d:${n * BEAT}s"></i>`).join('')}</div></div>
-${r.m.map((m, n) => `<div class="fm ${sideOf(m)}" style="--d:${n * BEAT}s" role="group" aria-label="Kèo ${n + 1}: ${f1(m.a)} gặp ${f1(m.b)}, ${RES[resOf(m)][0]}"><div class="ds"><b class="num" data-n="${m.a}">${f1(m.a)}</b><div class="fl">${faces(m.p)}</div></div><span class="dn">Kèo ${n + 1}<b>${RES[resOf(m)][0]}</b></span><div class="ds"><b class="num" data-n="${m.b}">${f1(m.b)}</b><div class="fl">${faces(m.q)}</div></div></div>`).join('')}
-<div class="fe"><strong class="${RES[r.res][1]}">${RES[r.res][0]} ${scoreOf(r).join(' - ')}</strong>${r.to < r.from ? `<div class="fk num"><s>${no(r.from)}</s><b>${no(r.to)}</b></div>` : `<p>Vẫn giữ ${no(r.to)}.${near ? ` Sát nhất là Kèo ${near[1]}, kém ${f1(near[0])} OVR.` : ''}</p>`}${r.pay ?? r.res === 'win' ? `<p class="fc">${COIN}+${st.cfg.arena.win} Coin</p>` : r.res === 'win' ? '<p class="dim">Hôm nay đã nhận đủ thưởng.</p>' : ''}<div class="row"><button data-a="close">Xong</button><button class="pri" data-a="foe" data-v="">Đấu trận khác</button></div></div>
-<button class="fsk" data-a="fskip">Bỏ qua</button></div>`);
-  if (!live) return;
-  const el = $('.fg'), ns = [...el.querySelectorAll('[data-n]')], t0 = performance.now();
-  requestAnimationFrame(function tick(t) {
-    const on = el.isConnected && el.classList.contains('live'), s = (t - t0) / 1000;
-    ns.forEach((b, k) => { const q = on ? Math.min(1, Math.max(0, (s - (k >> 1) * BEAT - .3) / .65)) : 1; b.textContent = f1(b.dataset.n * (1 - (1 - q) ** 3)); });
-    if (on && s < end) requestAnimationFrame(tick); else el.classList.remove('live');
-  });
+  const r = Core.arena(st).log[i]; if (live && r.m.every(canPlay) && !matchMedia('(prefers-reduced-motion:reduce)').matches) return duelModal(i, 0, true);
+  const near = r.res === 'lose' && r.m.map((m, n) => [m.w === undefined ? m.b - m.a : 0, n + 1]).filter(x => x[0] > 0).sort((a, b) => a[0] - b[0])[0], num = (m, v) => m.w === undefined ? f1(v) : v;
+  const mvp = m => { const d = Core.duel(st.cfg, m.p, m.q, m.s).dmg, k = d.indexOf(Math.max(...d)); return `${esc(player([...m.p, ...m.q][k].pid).name)} gây nhiều sát thương nhất: ${d[k]}`; };
+  modal(`<div class="fg"><div class="fh"><h2>Thách đấu ${no(r.at)} ${esc(r.name)}</h2><div class="fp" aria-hidden="true">${r.m.map(m => `<i class="${sideOf(m)}"></i>`).join('')}</div></div>
+${r.m.map((m, n) => `<div class="fm ${sideOf(m)}" role="group" aria-label="Kèo ${n + 1}: ${m.w === undefined ? '' : 'còn '}${num(m, m.a)} gặp ${num(m, m.b)}, ${RES[resOf(m)][0]}"><div class="ds"><b class="num">${num(m, m.a)}</b><div class="fl">${faces(m.p.map(pidOf))}</div></div><span class="dn">Kèo ${n + 1}<b>${RES[resOf(m)][0]}</b></span><div class="ds"><b class="num">${num(m, m.b)}</b><div class="fl">${faces(m.q.map(pidOf))}</div></div>${canPlay(m) ? `<div class="fv"><span>${mvp(m)}</span><button data-a="duel" data-v="${i}|${n}">Xem lại</button></div>` : ''}</div>`).join('')}
+${r.m[0].w === undefined ? '' : '<p class="dim">Số lớn là số tuyển thủ còn đứng khi hết kèo.</p>'}
+<div class="fe"><strong class="${RES[r.res][1]}">${RES[r.res][0]} ${scoreOf(r).join(' - ')}</strong>${r.to < r.from ? `<div class="fk num"><s>${no(r.from)}</s><b>${no(r.to)}</b></div>` : `<p>Vẫn giữ ${no(r.to)}.${near ? ` Sát nhất là Kèo ${near[1]}, kém ${f1(near[0])} OVR.` : ''}</p>`}${r.pay ?? r.res === 'win' ? `<p class="fc">${COIN}+${st.cfg.arena.win} Coin</p>` : r.res === 'win' ? '<p class="dim">Hôm nay đã nhận đủ thưởng.</p>' : ''}<div class="row"><button data-a="close">Xong</button><button class="pri" data-a="foe" data-v="">Đấu trận khác</button></div></div></div>`);
+}
+// Phát một kèo 5v5: dựng lại ván từ hai đội và mã ván, mỗi khung là một lượt
+let DU = null, duSpeed = 2;
+function duelModal(i, n, all) {
+  const r = Core.arena(st).log[i], m = r.m[n], cs = [...m.p, ...m.q], F = [Core.frontOf(m.p.map(c => c.a)), Core.frontOf(m.q.map(c => c.a))].flat(), D = Core.duel(st.cfg, m.p, m.q, m.s, true);
+  const un = k => { const c = cs[k], l = Core.LANES[k % 5]; return `<div class="un r${c.r}" id="un${k}">${face(c.pid)}<span class="ub hp"><i></i><s></s></span><span class="ub mp"><i></i></span><b>${esc(player(c.pid).name)}</b><small>${Core.ROLES[l][c.a][0]}</small></div>`; };
+  const row = (s, f) => { const ks = [0, 1, 2, 3, 4].map(k => s * 5 + k).filter(k => F[k] === f); return `<div class="ur${f ? ' ft' : ''}">${ks.map(un).join('') || '<p class="dim">Không có Tank tuyến trước</p>'}</div>`; };
+  modal(`<div class="bt"><div class="bh"><h2>Kèo ${n + 1}</h2><span class="dim">gặp ${esc(r.name)}</span></div><div class="bd" id="bd">${row(1, false)}${row(1, true)}<div class="bl" id="bl" role="status"></div>${row(0, true)}${row(0, false)}</div>
+<div class="bc">${[1, 2, 4].map(v => `<button class="${v === duSpeed ? 'on' : ''}" data-a="dspeed" data-v="${v}" aria-pressed="${v === duSpeed}">×${v}</button>`).join('')}<button data-a="dskip">${all && n < r.m.length - 1 ? 'Kèo sau' : 'Kết quả'}</button>${all && n < r.m.length - 1 ? '<button data-a="dend">Kết quả</button>' : ''}</div></div>`);
+  DU = { i, n, all, D, cs, k: 0, el: $('#bd') }; duelStep(DU);
+}
+function duelStep(d) {
+  if (d !== DU || !d.el.isConnected) return; // đã đóng hoặc sang kèo khác
+  const f = d.D.frames[d.k], name = k => esc(player(d.cs[k].pid).name), N = { hit: '', skill: ' dùng chiêu', stun: ' bị choáng, mất lượt' };
+  if (!f) {
+    $('#bl').innerHTML = `<b class="${d.D.w > 0 ? 'ok' : d.D.w < 0 ? 'bad' : ''}">${d.D.w > 0 ? 'Thắng kèo' : d.D.w < 0 ? 'Thua kèo' : 'Hòa'}, còn ${d.D.a} - ${d.D.b}</b>`;
+    return setTimeout(() => d === DU && d.el.isConnected && A.dskip(), 1500);
+  }
+  d.cs.forEach((_, k) => { const e = $('#un' + k); e.classList.toggle('act', k === f.i); e.classList.toggle('sk', k === f.i && f.k === 'skill'); e.classList.toggle('out', !f.hp[k]); e.classList.toggle('stn', !!f.stun[k]); e.style.cssText = `--hp:${f.hp[k]}%;--sh:${Math.min(100, f.sh[k])}%;--mp:${f.mp[k] * 100}%`; });
+  const sum = new Map(); for (const [k, v, t] of f.to) if (v >= .5 || t === 'stun') { const key = k + t; sum.set(key, [k, (sum.get(key)?.[1] || 0) + v, t]); }
+  const seen = {}; for (const [k, v, t] of sum.values()) if (t !== 'down') { const s = document.createElement('span'); s.style.marginTop = (seen[k] = (seen[k] ?? -1) + 1) * 18 + 'px'; s.className = 'fx ' + t; s.textContent = t === 'stun' ? 'Choáng' : t === 'guard' ? 'Chắn ' + Math.round(v) : (t === 'hit' || t === 'burn' ? '−' : '+') + Math.round(v); $('#un' + k).append(s); setTimeout(() => s.remove(), 900); }
+  if (f.i >= 0) $('#bl').innerHTML = `<b class="${f.i < 5 ? 'me' : 'foe'}">${name(f.i)}</b>${N[f.k]}`; else if (f.k === 'burn') $('#bl').textContent = 'Thiêu đốt'; else $('#bl').textContent = 'Bắt đầu';
+  d.k++; setTimeout(() => duelStep(d), (f.k === 'start' ? 900 : f.k === 'skill' ? 620 : f.k === 'burn' ? 300 : 440) / duSpeed);
 }
 // Tiến hóa: chọn 3 thẻ cùng hạng, đều +5, kèm xem trước kết quả
 function evoModal() {
@@ -711,7 +729,7 @@ const A = {
   arcopy: () => { Core.copyArena(st); render(); seat('def'); toast('Đội phòng thủ giống đội tấn công'); },
   armove: v => { const [s, n] = v.split('|'); Core.swapArena(st, s, +n, +n + 1); render(); seat(s); },
   arslot: v => { const [s, n, l] = v.split('|'), T = Core.arena(st)[s], at = c => T.findIndex(t => t[l] === c.id), now = Core.arenaCards(st, s, +n), j = Core.SIX.indexOf(l);
-    swapModal({ title: `Đội ${+n + 1}, ${LV[l]}`, cur: now[j], cs: stock().filter(c => player(c.pid).lane === l), tag: c => at(c) >= 0 ? `Đội ${at(c) + 1}` : '', team: c => { const x = now.map((y, i) => i === j && c ? c : y); return x.every(Boolean) ? Core.teamOf(st, x).ovr : 0; },
+    swapModal({ title: `Đội ${+n + 1}, ${LV[l]}`, head: `<div id="swr">${l === 'COA' ? '<p class="dim">Coach cần có để đủ đội nhưng chưa tác động vào ván đấu ở bản thử này.</p>' : rolePick(s, +n, l)}</div>`, cur: now[j], cs: stock().filter(c => player(c.pid).lane === l), tag: c => at(c) >= 0 ? `Đội ${at(c) + 1}` : '', team: c => { const x = now.map((y, i) => i === j && c ? c : y); return x.every(Boolean) ? Core.teamOf(st, x).ovr : 0; },
       go: c => A.arset(`${s}|${n}|${c.id}`), out: `<button data-a="arout" data-v="${v}">Gỡ thẻ</button>`, none: `Chưa có thẻ ${LV[l]}. Mở Position Pack ở tab Pack và chọn vị trí này.` }); },
   arout: v => { const [s, n, l] = v.split('|'); delete Core.arena(st)[s][n][l]; close(); render(); seat(s); },
   arset: v => { const [s, n, id] = v.split('|'); Core.setArena(st, s, +n, +id); close(); render(); seat(s); },
@@ -722,7 +740,11 @@ const A = {
   },
   arview: i => fightModal(+i),
   foe: at => { U.af = +at; const open = !$('#modal').hidden; close(); render(); if (open) scrollTo(0, 0); }, // từ màn đấu thì về đầu trang
-  fskip: () => $('.fg').classList.remove('live'),
+  duel: v => { const [i, n] = v.split('|').map(Number); duelModal(i, n); },
+  dspeed: v => { duSpeed = +v; document.querySelectorAll('.bc [data-a=dspeed]').forEach(b => { const on = b.dataset.v === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
+  dskip: () => { const { i, n, all } = DU; if (all && n < Core.arena(st).log[i].m.length - 1) duelModal(i, n + 1, true); else A.dend(); },
+  dend: () => { const { i } = DU; DU = null; fightModal(i); },
+  arrole: v => { const [s, n, l, a] = v.split('|'); Core.setRole(st, s, +n, l, a); $('#swr').innerHTML = rolePick(s, +n, l); render(); seat(s); },
   showpick: i => { const now = Core.showcase(st); swapModal({ title: `Ô trưng bày ${+i + 1}`, cur: now[i], cs: stock().sort((a, b) => Core.cardVal(st, b) - Core.cardVal(st, a)), tag: c => now.includes(c) ? 'Đang gắn' : '', go: c => A.showset(`${i}|${c.id}`), out: `<button data-a="showset" data-v="${i}|0">Gỡ thẻ</button>` }); },
   showset: async v => { const [i, id] = v.split('|').map(Number), t = Core.clone(st); Core.setShow(t, i, id); await act('show', t.show); close(); render(); },
   showtop: async () => { const who = new Set(); await act('show', [...st.cards].sort((a, b) => Core.cardVal(st, b) - Core.cardVal(st, a) || Core.ovr(b) - Core.ovr(a)).filter(c => !who.has(c.pid) && who.add(c.pid)).slice(0, Core.SHOW).map(c => c.id)); render(); },
@@ -829,7 +851,7 @@ async function later(key, send, fix, ms = 700) { // fix: đặt lại thay đổ
   if (!CLOUD) return save(); if (held && held.key !== key) await flush();
   clearTimeout(held?.t); held = { key, send, fix, t: setTimeout(() => run(flush), ms) };
 }
-const seat = set => { const T = Core.clone(Core.arena(st)[set]); run(() => later('ar' + set, () => act('arteams', set, T), () => { Core.arena(st)[set] = T; }, 3000)); };
+const seat = set => { const A = Core.arena(st), T = Core.clone(A[set]), R = Core.clone(A.role?.[set] || [{}, {}, {}]); run(() => later('ar' + set, () => act('arteams', set, T, R), () => { const A = Core.arena(st); A[set] = T; (A.role ||= {})[set] = R; }, 3000)); };
 async function flush() {
   if (!held) return; const { key, send, fix, t } = held; clearTimeout(t); held = null;
   try { await send(); render(); } catch (e) { if (e.quiet) return later(key, send, fix); await refresh(); throw e; }

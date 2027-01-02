@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 28, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 29, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
@@ -382,15 +382,84 @@ function send(st, i, ids = []) {
   return roundPay(st, r);
 }
 
-/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, so OVR từng cặp đội, thắng ít nhất 2 kèo là thắng và đổi hạng với đối thủ.
+/* Ván đấu 5v5 theo lượt riêng (luật thử nghiệm của Tùng, 02/01/2027). Tính được lại y hệt từ hai đội và seed: máy chủ chốt kết quả, trình duyệt dựng lại để phát.
+   Chỉ số: 0 Sát thương (ATK), 1 Chống chịu, 2 Farming, 3 Kiểm soát, 4 Chỉ huy (Kêu Gọi, ra tốc độ), 5 Bể tướng (hồi mana). Coach chưa tác động vào ván */
+const ROLES = {
+  DSL: { T: ['Tiên Phong', 'Tank. Tự tạo 30 giáp trong 3 lượt, làm choáng 1 lượt địch có Sát thương cao nhất.'], C: ['Carry', 'Đánh 110% lên một địch tuyến trước, lan 20% sang mục tiêu tuyến trước còn lại.'] },
+  JGL: { S: ['Sát Thủ', 'Đánh 150% lên một địch ngẫu nhiên ở tuyến sau.'], T: ['Tank', 'Tự tạo 30 giáp, hồi 18 HP rồi đánh thường một đòn.'] },
+  MID: { C: ['Carry', 'Đánh 110% lên tối đa hai địch tuyến trước, ưu tiên ít HP.'], K: ['Khống Chế', 'Giảm Chống chịu của Tank và Sát thương của AD trong 3 lượt, kèm thiêu đốt theo thời gian.'] },
+  ADL: { C: ['Carry', 'Đánh 200% lên một địch đứng đầu tuyến trước.'] },
+  SUP: { T: ['Tank', 'Đứng chắn cho tuyến sau tối đa 25 sát thương từ một kỹ năng đơn mục tiêu.'], B: ['Bảo Hộ', 'Hồi 16 HP cho đồng đội yếu nhất, tạo 18 giáp cho AD.'], K: ['Khống Chế', 'Đánh thường một đòn, giảm Kiểm soát và Chỉ huy của cả đội địch trong 3 lượt.'] },
+};
+const TANK = { DSL: 'T', JGL: 'T', SUP: 'T' }, roleOf = (l, a) => ROLES[l] && (Object.hasOwn(ROLES[l], a) ? a : Object.keys(ROLES[l])[0]);
+// Tuyến trước: tối đa 2 Tank, lấy theo thứ tự Top, Rừng, SP. roles: mã vai của 5 vị trí theo LANES
+const frontOf = roles => { let n = 0; return roles.map((a, i) => TANK[LANES[i]] === a && n < 2 && !!++n); };
+const DUEL_V = 1, DUEL_MAX = 5000; // DUEL_V: đổi luật ván thì tăng, trận cũ khác số này không phát lại được nữa
+/* A, B: 5 thẻ theo LANES, mỗi thẻ kèm a là mã vai. Trả w (1: A thắng, -1: B thắng, 0: hòa), a và b là số thẻ còn sống, dmg sát thương của 10 thẻ.
+   rec: kèm frames, mỗi khung là một lượt { t, i, k, to: [[thẻ, lượng, loại]], hp, mp, sh, stun } */
+function duel(cfg, A, B, seed, rec) {
+  let z = seed >>> 0; const rng = () => { z = z + 0x6D2B79F5 >>> 0; let x = Math.imul(z ^ z >>> 15, 1 | z); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; }, any = a => a[Math.floor(rng() * a.length)];
+  const U = [A, B].map((T, side) => { const F = frontOf(T.map(c => c.a)), solo = F.filter(Boolean).length === 1; return T.map((c, i) => {
+    const s = stats(c, cfg), key = LANES[i] + c.a, cost = key === 'MIDK' || key === 'SUPK' ? 10 : 20; let top = 0; for (const j of [1, 3, 4, 5]) if (s[j] > s[top]) top = j;
+    return { i: side * 5 + i, side, key, s, top, front: F[i], solo: solo && F[i], hp: 100, cost, mp: key === 'DSLT' || key === 'JGLT' ? 20 : cost === 10 ? 10 : 0, bar: 0, sh: [], db: [], stun: 0, guard: 0, burn: null, on: true }; }); });
+  const all = [...U[0], ...U[1]], dmg = Array(10).fill(0), frames = []; let t = 0, farm = 100, to = [];
+  const val = (x, j) => Math.max(0, x.s[j] - x.db.reduce((a, d) => a + (d.j === j ? d.v : 0), 0)), H = x => 1 + (val(x, 3) - 80) / 100, K = (x, y) => Math.max(0, val(x, 3) - .5 * val(y, 3)), speed = x => 100 + .5 * (val(x, 4) - 80);
+  const live = s => U[s].filter(x => x.on), front = s => live(s).filter(x => x.front), rear = s => live(s).filter(x => !x.front), most = (xs, f) => xs.reduce((a, b) => f(b) > f(a) ? b : a);
+  const D = (a, b) => { const atk = val(a, 0); return Math.max(atk * (b.front ? .05 : .1), atk / 5 - val(b, 1) / (b.solo ? 9 : 10)); };
+  const hurt = (a, b, n, kind) => { // trừ giáp ảo rồi mới trừ HP
+    let hp = n; for (const s of b.sh) { const q = Math.min(s.v, hp); s.v -= q; hp -= q; } b.sh = b.sh.filter(s => s.v > 0); hp = Math.min(hp, b.hp); dmg[a.i] += hp; b.hp -= hp; to.push([b.i, n, kind]);
+    if (b.hp <= 1e-9) { b.hp = 0; b.on = false; b.sh = []; b.burn = null; for (const y of all) { y.db = y.db.filter(d => d.clock !== b); if (y.burn?.by === b) y.burn = null; } }
+  };
+  const hit = (a, b, m, single) => { let n = Math.max(1, Math.floor(D(a, b) * m + 1e-9)); const g = single && !b.front && live(b.side).find(x => x.guard > 0 && x !== b); if (g) { const q = Math.min(g.guard, n); n -= q; g.guard = 0; to.push([g.i, q, 'guard']); } if (n > 0) hurt(a, b, n, 'hit'); };
+  const near = e => { const f = front(e); return f.length ? f : rear(e); }, basic = a => hit(a, any(near(1 - a.side)), 1);
+  const shield = (b, v, clock, n) => { b.sh.push({ v, clock, n }); to.push([b.i, v, 'shield']); }, heal = (b, v) => { const q = Math.min(100 - b.hp, v); b.hp += q; to.push([b.i, q, 'heal']); };
+  const cast = a => {
+    const e = 1 - a.side, h = H(a), F = front(e), R = rear(e), ally = U[a.side]; a.mp = 0;
+    const low = (b, j, v, clock) => { b.db.push({ j, v, clock, by: a, n: 3 }); to.push([b.i, v, 'down']); }, mark = b => { b.burn = b.burn?.by === a ? { ...b.burn, n: 3 } : { by: a, at: t + 100, n: 3 }; };
+    if (a.key === 'DSLT') { shield(a, 30 * h, a, 3); const m = Math.max(...live(e).map(x => val(x, 0))), b = any(live(e).filter(x => val(x, 0) === m)); b.stun = 1; to.push([b.i, 0, 'stun']); }
+    else if (a.key === 'DSLC') { const b = any(F.length ? F : R), o = F.find(x => x !== b); hit(a, b, 1.1 * h, !F.length); if (o) hit(a, o, .2 * h); }
+    else if (a.key === 'JGLS') hit(a, any(R.length ? R : F), 1.5 * h, true);
+    else if (a.key === 'JGLT') { shield(a, 30 * h, a, 1); heal(a, 18 * h); basic(a); }
+    else if (a.key === 'MIDC') for (const b of (F.length ? F : R).sort((x, y) => x.hp - y.hp).slice(0, 2)) hit(a, b, 1.1 * h);
+    else if (a.key === 'MIDK') {
+      if (F.length) { const b = most(F, x => val(x, 1)); hit(a, b, 1); if (b.on) { low(b, 1, .4 * K(a, b), b); mark(b); } } else hit(a, any(R), 1);
+      const r = rear(e), g = U[e][3].on ? U[e][3] : r.length ? most(r, x => val(x, 0)) : null; if (g) { low(g, 0, .4 * K(a, g), g); mark(g); }
+    } else if (a.key === 'ADLC') hit(a, F[0] || R[0], 2 * h, true);
+    else if (a.key === 'SUPT') { a.guard = 25 * h; to.push([a.i, a.guard, 'shield']); }
+    else if (a.key === 'SUPB') { const b = most(live(a.side), x => -x.hp); heal(b, 16 * h); const g = ally[3].on ? ally[3] : b; shield(g, 18 * h, g, 1); }
+    else { basic(a); for (const b of live(e)) { const v = .1 * K(a, b); low(b, 3, v, a); low(b, 4, v, a); } }
+  };
+  const snap = (i, k) => { if (rec) frames.push({ t: Math.round(t), i, k, to, hp: all.map(x => x.hp), mp: all.map(x => x.mp / x.cost), sh: all.map(x => x.sh.reduce((a, s) => a + s.v, 0)), stun: all.map(x => x.stun) }); to = []; };
+  snap(-1, 'start');
+  while (live(0).length && live(1).length) {
+    const xs = all.filter(x => x.on), n = Math.min(farm, ...xs.map(x => t + Math.max(0, (10000 - x.bar) / speed(x))), ...xs.filter(x => x.burn).map(x => x.burn.at)); if (n > DUEL_MAX) break;
+    for (const x of xs) x.bar += speed(x) * (n - t); t = n;
+    if (t >= farm - 1e-9) { for (const x of xs) x.s[x.top] += Math.floor(val(x, 2) / 10); farm += 100; }
+    for (const x of xs) if (x.on && x.burn && t >= x.burn.at - 1e-9) { const a = x.burn.by, v = Math.max(0, Math.floor(.15 * val(a, 0) - .05 * val(x, 1))); x.burn.at += 100; if (v) hurt(a, x, v, 'burn'); }
+    if (to.length) { snap(-1, 'burn'); continue; }
+    const ready = xs.filter(x => x.on && x.bar >= 10000 - 1e-6); if (!ready.length) continue;
+    const a = any(ready); a.bar = Math.max(0, a.bar - 10000); // trùng thời điểm thì bốc ngẫu nhiên, không bên nào được ưu tiên
+    const old = all.flatMap(y => [...y.db, ...y.sh].filter(d => d.clock === a)), burn = a.burn; let k = 'hit'; // hiệu ứng đặt trong lượt này chưa bị đếm
+    if (a.stun) { a.stun = 0; k = 'stun'; } else if (a.mp >= a.cost) { k = 'skill'; cast(a); } else { basic(a); a.mp = Math.min(a.cost, a.mp + val(a, 5) / 10); }
+    for (const d of old) d.n--; for (const y of all) { y.db = y.db.filter(d => d.n > 0); y.sh = y.sh.filter(s => s.n > 0); } if (burn && a.burn === burn && --burn.n <= 0) a.burn = null;
+    snap(a.i, k);
+  }
+  const [a, b] = [0, 1].map(s => live(s).length), [p, q] = [0, 1].map(s => live(s).reduce((n, x) => n + x.hp, 0));
+  return { w: Math.sign(a - b || (Math.abs(p - q) < 1e-6 ? 0 : p - q)), a, b, dmg: dmg.map(Math.round), frames };
+}
+
+/* Đấu trường: ba đội hình, mỗi đội 5 tuyển thủ và 1 Coach, mỗi cặp đội đấu một ván 5v5, thắng ít nhất 2 kèo là thắng và đổi hạng với đối thủ.
    Đối thủ là đội phòng thủ của người chơi thật, máy chủ giữ bảng xếp hạng chung (bảng ladder) và đưa vào đây */
-const SIX = [...LANES, 'COA'], TEAMS = 3, SLOT = { DSL: 'Đường Tà Thần', JGL: 'Rừng', MID: 'Đường Giữa', ADL: 'Xạ Thủ', SUP: 'Trợ Thủ', COA: 'Coach' }, HIST = 30;
+const SIX = [...LANES, 'COA'], TEAMS = 3, SLOT = { DSL: 'Đường Tà Thần', JGL: 'Rừng', MID: 'Đường Giữa', ADL: 'Xạ Thủ', SUP: 'Trợ Thủ', COA: 'Coach' }, HIST = 30, REPLAY = 5; // REPLAY: số trận gần nhất còn xem lại được
 // atk, def: đội hình tấn công và phòng thủ, lưu riêng. rank: hạng máy chủ báo, chưa vào bảng thì null. log: lịch sử, mới nhất ở cuối
 function arena(st) {
   const none3 = () => Array.from({ length: TEAMS }, () => ({})), A = st.arena ||= { atk: none3(), def: none3(), rank: null, log: [] };
   for (const t of [...A.atk, ...A.def]) for (const l of SIX) { const c = t[l] && st.cards.find(c => c.id === t[l]); if (!c || listed(st, c)) delete t[l]; } // thẻ đã bán, phân rã, tiến hóa thì để trống ô
   return A;
 }
+// Vai của từng vị trí, lưu riêng theo đội: A.role[atk|def][n][vị trí]
+const roleAt = (st, set, n, l) => roleOf(l, arena(st).role?.[set]?.[n]?.[l]);
+function setRole(st, set, n, l, a) { if (!Object.hasOwn(ROLES, l) || !Object.hasOwn(ROLES[l], a)) fail('Không có vai này'); const A = arena(st), R = A.role ||= {}; (R[set] ||= [{}, {}, {}])[n][l] = a; }
 // Những ô còn trống, ví dụ ['Đội 3 thiếu Coach']
 const arenaMiss = (st, set = 'atk') => arena(st)[set].flatMap((t, n) => { const l = SIX.filter(l => !t[l]); return l.length ? [`Đội ${n + 1} thiếu ${l.length === 6 ? 'cả 6 thẻ' : l.map(l => SLOT[l]).join(', ')}`] : []; });
 // Đặt thẻ vào đội n; thẻ đang ở đội khác cùng bộ thì hai đội đổi thẻ cho nhau
@@ -401,14 +470,15 @@ function setArena(st, set, n, id) {
   if (from) { if (old) from[l] = old; else delete from[l]; }
   T[n][l] = id;
 }
-function swapArena(st, set, a, b) { const T = arena(st)[set]; if (!T[a] || !T[b]) return; [T[a], T[b]] = [T[b], T[a]]; }
-const copyArena = st => { const A = arena(st); A.def = clone(A.atk); };
+function swapArena(st, set, a, b) { const T = arena(st)[set]; if (!T[a] || !T[b]) return; [T[a], T[b]] = [T[b], T[a]]; const R = arena(st).role?.[set]; if (R) [R[a], R[b]] = [R[b], R[a]]; }
+const copyArena = st => { const A = arena(st); A.def = clone(A.atk); if (A.role) A.role.def = clone(A.role.atk || [{}, {}, {}]); };
 const teamOf = (st, cards) => team({ cfg: st.cfg, cards }, Object.fromEntries(SIX.map((l, i) => [l, cards[i].id])));
 const arenaCards = (st, set, n) => { const t = arena(st)[set][n]; return SIX.map(l => t[l] && st.cards.find(c => c.id === t[l]) || null); };
+const packCard = (st, set, n) => (c, j) => ({ pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, ...SIX[j] !== 'COA' && { a: roleAt(st, set, n, SIX[j]) } });
 // Bản chụp đội phòng thủ để người khác thách đấu; chưa xếp đủ thì dùng đội tấn công, cả hai chưa đủ thì chưa vào bảng
 function defense(st) {
   const set = ['def', 'atk'].find(s => !arenaMiss(st, s).length); if (!set) return null;
-  const teams = [0, 1, 2].map(n => arenaCards(st, set, n).map((c, j) => ({ id: j + 1, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k })));
+  const teams = [0, 1, 2].map(n => arenaCards(st, set, n).map(packCard(st, set, n)).map((c, j) => ({ id: j + 1, ...c })));
   return { teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
 }
 // Sổ trong ngày: paid là số trận thắng đã nhận thưởng, met là những người đã gặp. Không đếm từ log vì log chỉ giữ 30 trận
@@ -430,7 +500,7 @@ function quote(st, foe) {
   if (!rank) fail('Xếp đủ ba đội để vào bảng xếp hạng');
   const [a, b] = arenaSpan(st, rank); if (!foe || at === rank || at < a || at > b) fail(`Chỉ thách đấu được từ hạng ${a} đến ${b}`);
   const mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr);
-  return { at, foe, me, key: JSON.stringify([st.date, rank, at, foe.n, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
+  return { at, foe, me, key: JSON.stringify([st.date, rank, at, foe.n, mine.map((cs, n) => cs.map((c, j) => c && [c.id, ovr(c), SIX[j] === 'COA' ? '' : roleAt(st, 'atk', n, SIX[j])])), me]) };
 }
 // Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không tính trận; mỗi trận ghi và trả thưởng đúng một lần
 function fight(st, foe, key) {
@@ -438,12 +508,14 @@ function fight(st, foe, key) {
   if (miss.length) fail(miss.join('. '));
   const q = quote(st, foe);
   if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt');
-  const m = q.me.map((a, n) => ({ a, b: teamOf(st, foe.teams[n]).ovr, p: arenaCards(st, 'atk', n).map(c => c.pid), q: foe.teams[n].map(c => c.pid) }));
-  const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
+  const m = q.me.map((_, n) => { // s, p, q, v đủ để dựng lại ván
+    const p = arenaCards(st, 'atk', n).slice(0, 5).map(packCard(st, 'atk', n)), f = foe.teams[n].slice(0, 5).map(({ id, ...c }, j) => ({ ...c, a: roleOf(SIX[j], c.a) })), s = Math.floor(rnd() * 4294967296), { w, a, b } = duel(st.cfg, p, f, s); return { w, a, b, p, q: f, s, v: DUEL_V };
+  });
+  const w = m.filter(x => x.w > 0).length, l = m.filter(x => x.w < 0).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
   const d = tally(st), first = !d.met.includes(foe.n), pay = res === 'win' && prizeLeft(st) ? st.cfg.arena.win : 0; // first: tỷ lệ thắng chỉ tính lần đầu gặp nhau trong ngày, để không ai cày một người mãi
   if (first) d.met.push(foe.n); if (res === 'win') A.rank = Math.min(from, q.at); if (pay) { d.paid++; coin(st, pay, 'Đấu trường'); }
   A.log.push({ day: st.day, date: st.date, res, m, n: foe.n, name: foe.name, at: q.at, from, to: A.rank, pay, first });
-  A.log = A.log.slice(-HIST);
+  A.log = A.log.slice(-HIST); for (const r of A.log.slice(0, -REPLAY)) for (const x of r.m || []) if (x.s !== undefined) { delete x.s; for (const k of ['p', 'q']) x[k] = x[k].map(c => c.pid); } // trận cũ chỉ giữ tên người để tiến trình không phình
   return A.log.at(-1);
 }
 
@@ -677,7 +749,7 @@ function tidy(s) {
   return s;
 }
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, mini, playsLeft, play, bjGo, bjVal, gacha, gachaPick, veil, inSquad, listed, enrolled, free, usable,
+globalThis.Core = { ROLES, roleAt, setRole, frontOf, duel, DUEL_V, fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, mini, playsLeft, play, bjGo, bjVal, gacha, gachaPick, veil, inSquad, listed, enrolled, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
   buy, buyMat, matchMat, sellOk, aucOnly, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, minPrice, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, prizeLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

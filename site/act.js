@@ -37,9 +37,11 @@ const Acts = {
   claim: (st, k) => Core.claim(st, one(k, Object.keys(st.cfg.quest))),
   send: (st, i, a) => Core.send(st, int(i, 0, 9), ids(a || [], 5)),
   // Trình duyệt tự xếp, máy chủ kiểm: đủ ba đội, đúng vị trí, thẻ không trùng
-  arteams(st, set, T) {
-    const A = Core.arena(st), used = new Set(); if (!Array.isArray(T) || T.length !== A.atk.length) bad();
-    A[one(set, SETS)] = T.map(t => { const o = {}; for (const l of Core.SIX) if (t?.[l]) { const c = st.cards.find(c => c.id === t[l]); if (!c || Core.player(c.pid).lane !== l || Core.listed(st, c) || used.has(c.id)) bad(); used.add(c.id); o[l] = c.id; } return o; });
+  // R: mã vai từng vị trí, ví dụ [{ DSL: 'T' }, {}, {}]; không gửi thì giữ vai đang có
+  arteams(st, set, T, R) {
+    const A = Core.arena(st), used = new Set(); if (!Array.isArray(T) || T.length !== A.atk.length) bad(); one(set, SETS);
+    if (Array.isArray(R)) { if (R.length !== T.length) bad(); R.forEach((o, n) => { for (const l of Object.keys(Core.ROLES)) if (o?.[l] !== undefined) Core.setRole(st, set, n, l, o[l]); }); }
+    A[set] = T.map(t => { const o = {}; for (const l of Core.SIX) if (t?.[l]) { const c = st.cards.find(c => c.id === t[l]); if (!c || Core.player(c.pid).lane !== l || Core.listed(st, c) || used.has(c.id)) bad(); used.add(c.id); o[l] = c.id; } return o; });
   },
   arset: (st, set, n, id) => Core.setArena(st, one(set, SETS), int(n, 0, 2), int(id)),
   fight: (st, at, key, ...r) => Core.fight(st, r.at(-1), typeof key === 'string' ? key : bad()),
