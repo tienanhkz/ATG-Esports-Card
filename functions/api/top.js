@@ -1,7 +1,7 @@
 // Hai bảng xếp hạng: tổng tài sản và đấu trường, mỗi bảng 50 hạng đầu kèm hạng của mình. Danh sách giữ trong bộ nhớ một phút
-import { json, now, who } from '../_lib/auth.js';
+import { get, json, now, who } from '../_lib/auth.js';
 let at = 0, asset = [], arena = [], n = {};
-export async function onRequestGet({ request, env }) {
+export const onRequestGet = get(async ({ request, env }) => {
   const u = await who(request, env); if (!u) return json({ error: 'Phiên đăng nhập đã hết' }, 401);
   const db = env.DB, t = now();
   if (t - at > 60) {
@@ -13,4 +13,4 @@ export async function onRequestGet({ request, env }) {
   if (!out.asset.some(x => x.me)) out.mine.asset = await db.prepare('SELECT name, asset AS v, (SELECT count(*) + 1 FROM games b WHERE b.asset > games.asset) AS rank, 1 AS me FROM games WHERE uid = ? AND asset > 0').bind(u.id).first();
   if (!out.arena.some(x => x.me)) out.mine.arena = await db.prepare('SELECT name, rank, win, play, 1 AS me FROM ladder WHERE uid = ?').bind(u.id).first();
   return json(out);
-}
+});

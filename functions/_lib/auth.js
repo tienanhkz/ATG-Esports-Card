@@ -8,6 +8,13 @@ export const sha = async s => b64(new Uint8Array(await crypto.subtle.digest('SHA
 export const cookie = (req, k) => (req.headers.get('cookie') || '').split(/;\s*/).find(c => c.startsWith(k + '='))?.slice(k.length + 1) || '';
 export const setCookie = (k, v, age) => `${k}=${v}; Path=/; Max-Age=${age}; HttpOnly; Secure; SameSite=Lax`;
 export class Bad extends Error { constructor(m, code = 400) { super(m); this.code = code; } }
+// Lỗi không lường trước. Hết hạn mức database trong ngày thì nói rõ giờ mở lại
+export const oops = (e, where) => {
+  if (e instanceof Bad) return json({ error: e.message }, e.code); console.log(where, e.stack || e.message);
+  return /free tier daily|exceeded D1/i.test(e.message) ? json({ error: 'Hôm nay game đã hết lượt truy cập, mở lại lúc 7h sáng. Thẻ và Coin vẫn còn nguyên' }, 503) : json({ error: 'Máy chủ đang lỗi, thử lại sau ít phút' }, 500);
+};
+// Yêu cầu đọc
+export const get = f => async c => { try { return await f(c); } catch (e) { return oops(e, new URL(c.request.url).pathname); } };
 // Yêu cầu ghi: phải từ chính trang này, thân là JSON nhỏ. Lỗi Bad trả nguyên lời nhắn cho người chơi
 export const post = f => async ({ request, env }) => {
   try {
@@ -16,7 +23,7 @@ export const post = f => async ({ request, env }) => {
     let b; try { b = t ? JSON.parse(t) : {}; } catch { throw new Bad('Yêu cầu không hợp lệ'); }
     if (!b || typeof b !== 'object') throw new Bad('Yêu cầu không hợp lệ');
     return await f(b, request, env);
-  } catch (e) { if (e instanceof Bad) return json({ error: e.message }, e.code); console.log(new URL(request.url).pathname, e.stack || e.message); return json({ error: 'Máy chủ đang lỗi, thử lại sau ít phút' }, 500); }
+  } catch (e) { return oops(e, new URL(request.url).pathname); }
 };
 // Chỉ nhận tài khoản đã gắn ATG Tools; phiên của cách đăng nhập cũ phải vào lại
 export async function who(req, env) {

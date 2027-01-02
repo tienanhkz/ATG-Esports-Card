@@ -1,5 +1,5 @@
 // Trình duyệt chỉ gửi tên lệnh và tham số, máy chủ tự kiểm, tự quay số, tự giữ ngày giờ rồi trả tiến trình mới về
-import { Bad, json, me, post, who } from '../_lib/auth.js';
+import { Bad, get, json, me, post, who } from '../_lib/auth.js';
 import { foeOf, offerOf, turn } from '../_lib/game.js';
 import { live } from '../_lib/live.js';
 import { isAdmin, suspects } from '../_lib/watch.js';
@@ -32,10 +32,10 @@ const ALSO = {
     return [one(u.id, r.res === 'win', r.from, r.to), one(x.n, r.res === 'lose', r.to, r.from)];
   },
 };
-export async function onRequestGet({ request, env }) {
+export const onRequestGet = get(async ({ request, env }) => {
   const u = await who(request, env); if (!u) return json({ user: null });
-  try { const fraud = isAdmin(env, u) ? (await suspects(env)).open : undefined; return json({ user: { name: u.name, fraud }, now: Date.now(), ...await turn(env, u) }); } catch (e) { if (e instanceof Bad) return json({ error: e.message }, e.code); throw e; }
-}
+  const fraud = isAdmin(env, u) ? (await suspects(env)).open : undefined; return json({ user: { name: u.name, fraud }, now: Date.now(), ...await turn(env, u) });
+});
 export const onRequestPost = post(async (b, request, env) => {
   const u = await me(request, env);
   const act = Object.hasOwn(Acts, b.a) ? Acts[b.a] : null; if (!act || !Array.isArray(b.v)) throw new Bad('Yêu cầu không hợp lệ');

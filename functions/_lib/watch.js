@@ -5,7 +5,7 @@ import { scan } from './fraud.js';
 export const isAdmin = (env, u) => !!u && String(env.ADMINS || '').split(',').includes(String(u.id));
 let at = 0, last = null;
 export async function suspects(env, fresh) {
-  const t = now(), db = env.DB, from = t - 14 * 86400; if (last && !fresh && t - at < 60) return last;
+  const t = now(), db = env.DB, from = t - 14 * 86400; if (last && !fresh && t - at < 600) return last;
   const [a, b, c, d, e] = (await db.batch([
     db.prepare('SELECT id, uid, buyer, item, price, at FROM offers WHERE status IN (1, 3) AND buyer IS NOT NULL AND at > ? ORDER BY id DESC LIMIT 5000').bind(from),
     db.prepare('SELECT oid, uid, buyer, mat, n, unit, at FROM fills WHERE at > ? ORDER BY id DESC LIMIT 5000').bind(from),

@@ -1,11 +1,11 @@
 // Trang kiểm soát gian lận, chỉ tài khoản có mã trong biến ADMINS (wrangler.toml) xem được. Người khác nhận 404 như trang không có
-import { json, now, post, who } from '../_lib/auth.js';
+import { get, json, now, post, who } from '../_lib/auth.js';
 import { isAdmin, suspects } from '../_lib/watch.js';
 const no = () => json({ error: 'Không có trang này' }, 404);
-export async function onRequestGet({ request, env }) {
+export const onRequestGet = get(async ({ request, env }) => {
   const u = await who(request, env); if (!isAdmin(env, u)) return no();
   return json(await suspects(env));
-}
+});
 // Đánh dấu đã xem: ẩn đi cho tới khi cặp đó chuyển thêm của
 export const onRequestPost = post(async (b, request, env) => {
   const u = await who(request, env); if (!isAdmin(env, u)) return no();
