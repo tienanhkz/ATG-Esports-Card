@@ -402,6 +402,9 @@ nav button{font-size:11px}.prof .sum{grid-template-columns:1fr}.case{padding:0 1
 /* Hàng quà khóa giao dịch, sàn đấu giá */
 .gft{position:absolute;right:5%;top:20%;z-index:2;background:#2a8fa8;color:#fff;border-radius:3px;padding:0 1.6cqw;font:700 max(10px,5cqw)/1.5 var(--disp);letter-spacing:.04em}
 .auc .num{display:flex;justify-content:space-between;align-items:center;gap:6px}.auc .num b{display:flex;align-items:center;gap:5px;color:var(--y)}.auc.lead .card{outline:2px solid var(--ok);outline-offset:3px;border-radius:8px}
-.note{display:grid;gap:12px;margin:14px 0 18px}.note>div{border-left:3px solid var(--y);padding-left:12px}.note p{margin:2px 0 0;color:var(--dim);line-height:1.5}.note+.pri{width:100%}
+.note{display:grid;gap:14px;margin:10px 0 0}.note>div{border-left:3px solid var(--y);padding-left:12px}.note ul{margin:4px 0 0;padding-left:18px;color:var(--dim);line-height:1.5}.note li+li{margin-top:3px}
+.ban{margin:14px 0 20px;padding:14px;background:#ff8d8614;border:1px solid #ff8d8655;border-radius:4px}.ban h3{color:var(--bad)}.ban p{margin:6px 0;line-height:1.5}.ban table{width:100%}.stick>.pri{width:100%}
+.news{display:flex;align-items:center;gap:4px 12px;width:100%;min-height:44px;margin-bottom:12px;padding:8px 14px;text-align:left;border:1px solid #ff8d8655;border-left:3px solid var(--bad);background:#ff8d8614}.news span{color:var(--dim);flex:1}.news i{font-style:normal;font-size:22px;line-height:1}
+@media(max-width:700px){.news{flex-wrap:wrap;position:relative;padding-right:34px;line-height:1.3}.news b,.news span{flex:1 0 100%}.news span{font-size:13px}.news i{position:absolute;right:14px}}
 .bxh{width:100%}.bxh td:nth-child(2){overflow-wrap:anywhere}.bxh .top1{color:#ffe15a}.bxh .top2{color:#d9dfec}.bxh .top3{color:#e0a070}
 @media(max-width:700px){.bxh small{display:block;line-height:1.3}}

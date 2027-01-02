@@ -238,7 +238,7 @@ const V = {
       const c = curOf(l), u = up.pick[l], who = LV[l];
       return `<div class="slot${l === 'COA' ? ' coa' : ''}">${c ? card(c, `data-a="slot" data-v="${l}" aria-label="Đổi ${who}: ${esc(player(c.pid).name)}, OVR ${Core.ovr(c)}"`) : `<button class="empty" data-a="slot" data-v="${l}">+ Coach<small>thêm ${st.cfg.coachPct}% mỗi chỉ số</small></button>`}<div class="cap">${lane(l)}<span>${l === 'COA' ? 'Coach' : who.replace('Đường ', '')}</span>${u ? `<b class="ok num" title="Đội mạnh nhất dùng ${esc(player(u.pid).name)}">${Core.ovr(u) > (c ? Core.ovr(c) : 0) ? '▲' + (Core.ovr(u) - (c ? Core.ovr(c) : 0)) : '⇄'}</b>` : ''}</div></div>`;
     };
-    return `<div class="cta">${b ? `<button class="pri xl" data-a="open" data-v="Basic">${IC.pack}<span class="one">Mở Basic miễn phí${b > 1 ? ` (${b})` : ''}</span><span class="go">›</span></button>` : `<button class="xl" data-a="tab" data-v="pack">${IC.pack}<span class="one">Cửa hàng Pack</span><span class="go">›</span></button>`}
+    return `<button class="news" data-a="news"><b>Fix lỗi Patch ${NEWS.date.slice(0, 5)}</b><span>Chi tiết cập nhật và thông báo xử phạt</span><i aria-hidden="true">›</i></button><div class="cta">${b ? `<button class="pri xl" data-a="open" data-v="Basic">${IC.pack}<span class="one">Mở Basic miễn phí${b > 1 ? ` (${b})` : ''}</span><span class="go">›</span></button>` : `<button class="xl" data-a="tab" data-v="pack">${IC.pack}<span class="one">Cửa hàng Pack</span><span class="go">›</span></button>`}
 <button class="xl ${!b && n ? 'pri' : ''}" data-a="tab" data-v="pred">${IC.pred}<span>Dự đoán trận đấu</span><small>${n ? `${n} trận hôm nay, đúng đội thắng +${st.cfg.reward.win} Coin` : 'Hôm nay không có trận, xem kết quả mới nhất'}</small><span class="go">›</span></button></div>
 <section class="panel arena" aria-label="Đội hình chính"><div class="sum"><div class="big num"><small>OVR đội hình</small>${f1(t.ovr)}</div><div class="meta"><div class="dim">${f1(t.base)} trung bình 5 tuyển thủ<br>${co ? `Coach ${esc(player(co.pid).name)} cộng ${st.cfg.coachPct}% mỗi chỉ số` : 'Chưa có Coach'}</div><div class="bond"><span class="${t.club ? 'on' : ''}">Chung đội +${st.cfg.bond.club}%</span><span class="${t.coach ? 'on' : ''}">Coach chung đội +${st.cfg.bond.coach}%</span><span class="${t.season ? 'on' : ''}">Chung mùa +${st.cfg.bond.season}%</span></div>${up.gain >= .1 ? `<button class="pri" data-a="best">Xếp đội mạnh nhất, +${f1(up.gain)}</button>` : ''}</div><div class="bars">${t.s.map((v, i) => `<div class="bar">${STV[i]}<i style="--v:${Math.min(100, v / 1.6)}%"></i><b>${v}</b>${t.cs[i] ? `<small class="ok num" title="Từ Coach">+${t.cs[i]}</small>` : ''}</div>`).join('')}</div></div>
 <div class="team">${MAP}${SLOTS.map(slot).join('')}</div></section>
@@ -581,6 +581,7 @@ function cmpModal() {
   }).join('')}</div><div class="row" style="justify-content:center"><button data-a="close">Xong</button></div>`);
 }
 const A = {
+  news: () => notice(),
   tab: v => { tab = v; FULL.clear(); close(); render(); scrollTo(0, 0); },
   u: v => { const [, k, x] = v.match(/^(\w+)\|(.*)$/); U[k] = x; if (k === 'sk' || k === 'sel' || k === 'sr') { U.sn = 1; U.sp = ''; } render(); if (k === 'sel' || k === 'fs') $('.two').scrollIntoView({ block: 'nearest' }); },
   go: v => { const [, mk, kind, x] = v.match(/^(\w+)\|(\w+)\|(.*)$/); tab = 'market'; U.mk = mk; if (mk === 'buy') { U.mb = kind; U.sr = x; } else { U.sk = kind; if (kind === 'mat') U.sr = x; else U.sel = x; U.sn = 1; U.sp = ''; } close(); render(); scrollTo(0, 0); },
@@ -764,16 +765,25 @@ function gate(err) {
     : `<section class="u050"><div class="lxfan" aria-hidden="true">${LEGFAN.map(id => `<div>${vipCard(player(id))}</div>`).join('')}</div><div class="u050-card"><span class="u050-glare" aria-hidden="true"></span><div class="u050-body"><h2>Đăng nhập</h2><p>Dùng tài khoản ATG Tools để chơi. Chưa có thì tạo miễn phí bằng Google ở bước sau.</p><a class="u211-bt" href="/api/auth/atg"><span class="u211-in"><span class="u211-lb">Đăng nhập bằng ATG Tools</span><svg class="u211-ar" viewBox="0 0 14 14" aria-hidden="true"><path d="M2 7h10M8 3l4 4-4 4"/></svg><span class="u211-dots" aria-hidden="true"><i></i><i></i><i></i></span></span></a><p class="fine">Bấm nút là đồng ý cho game nhận tên, mã tài khoản ATG Tools và mã tài khoản Google đã liên kết. Game không nhận email hay mật khẩu. <a href="privacy.html">Quyền riêng tư</a></p></div></div></section>`;
   if (v === 'login') { doorFx($('.u050')); if (AC.back && !AC.asked) $('.u050').classList.add('is-load', 'still'); } // vừa từ ATG Tools về: giữ nguyên màn cũ trong lúc tải
 }
-// Thông báo bản cập nhật, hiện mỗi lần vào web. Bản mới thì sửa chữ ở đây, hết cần thì bỏ hàm này và chỗ gọi trong refresh()
+// Thông báo bản cập nhật và xử phạt: hiện mỗi lần vào web, mở lại bằng thanh ở đầu trang chính. Bản mới thì sửa NEWS, hết cần thì bỏ NEWS, notice(), thanh .news trong V.squad() và chỗ gọi trong refresh()
+const NEWS = {
+  date: '02/01/2027',
+  items: [
+    ['Giftcode ATG2027', ['Đổi từ 2.027 Coin thành 15 Pack: 1 Legend, 1 Champion, 8 Elite, 3 Position, 1 Coach, 1 Basic.', 'Ai đã nhập mã mà còn từ 2.027 Coin thì 2.027 Coin đó được đổi thành 15 Pack trên.', 'Thẻ, Coin, nguyên liệu có từ quà dùng trong game bình thường nhưng không bán được cho người khác.', 'Xóa tài khoản rồi lập lại thì không nhận giftcode và vốn tân thủ lần nữa.']],
+    ['Sàn đấu giá', ['Thẻ nhà vô địch, Legends, SS, SSS chỉ bán qua đấu giá, mỗi phiên 24 giờ, mở ngay khi lên sàn.', 'Lượt sau cao hơn giá dẫn đầu ít nhất 50 Coin. Coin trả giá được giữ lại, bị vượt giá thì hoàn đủ.', 'Người bán chịu thuế 10% trên giá trúng. Không ai trả giá thì thẻ về kho, không mất thuế.']],
+    ['Chợ', ['Thẻ S, S+ có giá sàn 400 Coin. Tin thấp hơn bị hủy, thẻ trả về kho.', 'Mặc định xếp bậc cao trước, cùng bậc thì giá thấp trước.', 'Nguyên liệu mua theo số lượng: hệ thống tự lấy giá rẻ nhất trước và hiện tổng Coin trước khi bấm mua.']],
+    ['Đấu trường', ['Không giới hạn số trận. 5 trận thắng đầu mỗi ngày được 10 Coin.', 'Được gặp lại cùng một đối thủ. Tỷ lệ thắng chỉ tính lần gặp đầu trong ngày.']],
+    ['Xếp hạng', ['Thêm BXH Tài sản và BXH Đấu trường ở mục Thi đấu, Xếp hạng.']],
+    ['Hoàn tác giao dịch', ['Giao dịch thẻ S trở lên, nhà vô địch, Legends từ 00:00 ngày 01/01 được hoàn tác: thẻ về người bán, Coin về người mua.', 'Thẻ đã nâng cấp sau khi mua thì về mốc cũ, nguyên liệu trả lại người mua.', 'Xem Nhật ký ở trang Đội hình để biết giao dịch nào của bạn được hoàn tác.']],
+  ],
+  // [tên, tổng giá đã bán cho tài khoản phụ]
+  bans: [['PETER', 349234], ['Satyr', 62828], ['SleepyDX', 33919], ['Top1Cresht', 26517], ['IAmNotHius', 16315], ['biii', 7917]],
+};
 function notice() {
   if (!$('#modal').hidden || $('#op')) return;
-  modal(`<h2>Fix lỗi Patch</h2><p class="dim">Cập nhật 02/01/2027</p><div class="note">${[
-    ['Giftcode ATG2027', 'Đổi từ 2.027 Coin thành 15 Pack: 1 Legend, 1 Champion, 8 Elite, 3 Position, 1 Coach, 1 Basic. Ai còn nguyên 2.027 Coin đã được đổi sang Pack. Thẻ từ quà dùng bình thường nhưng không bán được.'],
-    ['Sàn đấu giá', 'Thẻ nhà vô địch, Legends, SS, SSS bán qua phiên 24 giờ. Mỗi lượt cao hơn ít nhất 50 Coin, bị vượt giá thì hoàn đủ Coin. Người bán chịu thuế 10%.'],
-    ['Chợ', 'Thẻ S, S+ có giá sàn 400 Coin, tin thấp hơn đã trả về kho. Nguyên liệu mua theo số lượng, máy chủ tự lấy giá rẻ nhất.'],
-    ['Xếp hạng, Đấu trường', 'Thêm BXH Tài sản và BXH Đấu trường ở mục Thi đấu. Đấu trường không giới hạn số trận, 5 trận thắng đầu mỗi ngày có thưởng.'],
-    ['Xử lý lợi dụng lỗi', 'Giao dịch thẻ S và thẻ hiếm từ 01/01 được hoàn tác. Coin và thẻ có được từ tài khoản phụ nhập giftcode nhiều lần bị thu hồi.'],
-  ].map(([t, d]) => `<div><b>${t}</b><p>${d}</p></div>`).join('')}</div><button class="pri" data-a="close">Đã hiểu</button>`);
+  modal(`<h2>Fix lỗi Patch</h2><p class="dim">Cập nhật ${NEWS.date}</p>
+<section class="ban"><h3>Thông báo xử phạt</h3><p>${NEWS.bans.length} tài khoản sau lập tài khoản phụ nhập giftcode nhiều lần để dồn Coin, rồi xóa tài khoản phụ:</p><table><tr><th>Người chơi<th class="n">Coin dồn qua chợ</tr>${NEWS.bans.map(([n, c]) => `<tr><td><b>${esc(n)}</b><td class="n num">${vnN(c)}</tr>`).join('')}</table><p>Hình thức: thu hồi toàn bộ thẻ, nguyên liệu và Coin có từ tài khoản phụ, đưa về đội hình tân thủ, xóa hạng đấu trường. Coin tự kiếm từ thi đấu được giữ lại.</p></section>
+<h3>Chi tiết cập nhật</h3><div class="note">${NEWS.items.map(([t, xs]) => `<div><b>${t}</b><ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="stick"><button class="pri" data-a="close">Đã hiểu</button></div>`);
 }
 // Mở cửa vào game: ảnh nền phóng tới rồi tan, ba thẻ bay ra, trang chính hiện ngay bên dưới
 function doorOpen() {
