@@ -25,7 +25,7 @@ export async function turn(env, u, f = () => ({})) {
     ])).map(r => r.results), row = g[0], my = ld[0];
     const st = row ? Core.tidy(JSON.parse(row.data)) : Core.newGame(!!u.again), was = st.date, more = [], news = [], flips = [], flipA = [], flipB = [];
     for (const m of [...st.market]) if (m.on && !m.auc) { // tin của mình: đã bán thì nhận Coin, hết hạn hoặc sai luật giá thì về kho
-      const o = os.find(o => o.lid === m.lid), out = m.pid && Core.isVip(m) || !Core.inRange(st, m);
+      const o = os.find(o => o.lid === m.lid), out = !Core.sellOk(st, m);
       if (!o) news.push(Core.expired(st, m.lid));
       else if (m.pid && o.status === 1) { news.push(Core.sold(st, m.lid)); flips.push([o.id, 1, 0, 3]); }
       else {

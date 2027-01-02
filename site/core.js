@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 25, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 26, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
@@ -37,13 +37,12 @@ const CFG0 = {
   arena: { win: 10, turns: 5, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, lượt thách đấu mỗi ngày, thách đấu được đội cách tối đa reach% hạng hiện tại, trên hoặc dưới
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
-  fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá chuẩn thẻ +0: tính tài sản, gợi ý và chặn trên giá bán
+  fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá chuẩn thẻ +0: tính tài sản, gợi ý giá bán
   matFair: [1, 2, 4, 8, 20, 60, 180, 540],     // giá 1 nguyên liệu trên chợ: bằng Quick Sell, để phân rã Pack không lời hơn giá Pack
   shop: [{ price: 2, limit: 20 }, { price: 4, limit: 10 }], // cửa hàng hệ thống chỉ bán nguyên liệu D, C
   craft: [5, 10],          // ghép nguyên liệu lên một bậc: 5 D → 1 C, 10 C → 1 B; dừng ở B
-  market: { days: 3, max: 30, floor: 400, rare: 4, wait: 60, night: 4, morning: 7, // chợ: số ngày một tin được treo, số tin mỗi người, giá sàn thẻ thường từ hạng `rare` (S). Thẻ đó đăng xong `wait` phút mới mua được, đăng từ 0h đến trước `night` giờ thì đợi `morning` giờ sáng
-    cap: [10, 10, 10, 10], capMat: [10, 10, 10, 10, 10, 10, 10, 10] }, // giá trần theo bậc D, C, B, A...: mấy lần giá chuẩn (`fair`, `matFair`). Thẻ S trở lên không có trần
-  auction: { hours: 24, step: 50, tax: 10 }, // đấu giá thẻ nhà vô địch, Legends: số giờ một phiên, mỗi lượt cao hơn giá dẫn đầu ít nhất `step` Coin, % thuế trên giá trúng
+  market: { days: 3, max: 30, floor: 400, rare: 4, wait: 60, night: 4, morning: 7 }, // chợ, không có giá trần: số ngày một tin được treo, số tin mỗi người, giá sàn thẻ thường từ hạng `rare` (S). Thẻ đó đăng xong `wait` phút mới mua được, đăng từ 0h đến trước `night` giờ thì đợi `morning` giờ sáng
+  auction: { hours: 24, step: 50, tax: 10, rank: 6 }, // đấu giá thẻ nhà vô địch, Legends và thẻ từ hạng `rank` (SS) trở lên: số giờ một phiên, mỗi lượt cao hơn giá dẫn đầu ít nhất `step` Coin, % thuế trên giá trúng
   evoBonus: 10, evoCap: 7, // OVR gốc mới = trung bình làm tròn xuống + 10; tiến hóa tối đa tới SSS
   styleMix: 40,            // % lệch theo lối chơi riêng của tuyển thủ, còn lại theo hồ sơ vị trí
   spread: 12,              // % lệch tối đa của từng chỉ số phụ giữa các thẻ cùng người, cùng hạng, cùng OVR
@@ -59,7 +58,7 @@ for (const list of [DATA.players, DATA.past]) for (const p of list) if (p.lane =
 
 const clone = o => JSON.parse(JSON.stringify(o));
 const ALL = Object.fromEntries([...DATA.players, ...DATA.past, ...DATA.vips, ...DATA.legends].map(p => [p.id, p])), player = id => ALL[id];
-const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: bán qua sàn Đấu giá, không Quick Sell, tiến hóa thì giữ nguyên người
+const isVip = c => { const p = player(c.pid); return !!(p.vip || p.leg); }; // thẻ vô địch và Legends: không Quick Sell, tiến hóa thì giữ nguyên người
 const vipRank = () => VIP_R, vipBase = p => p.ttl ? lo(VIP_R) + 5 : p.leg ? lo(VIP_R) + Math.min(5, Math.floor(p.cup / 2)) : p.fmvp ? lo(VIP_R) + 5 : undefined; // Legends càng nhiều cúp OVR gốc càng cao, người có danh hiệu riêng (ttl) luôn cao nhất hạng
 const VIP_R = 4;                                   // mở Pack cao nhất ra S, muốn lên S+, SS, SSS phải tiến hóa; FMVP luôn có OVR gốc cao nhất hạng
 const isCoach = c => player(c.pid).lane === 'COA';
@@ -397,24 +396,23 @@ function setShow(st, i, id) {
 
 /* Chợ giữa người chơi với nhau. st.market chỉ giữ tin của mình; tin của người khác nằm ở bảng offers, máy chủ đưa vào khi mua.
    Một tin là thẻ (pid) hoặc lô nguyên liệu (mat) */
-const fairOf = (st, m) => m.pid ? st.cfg.fair[m.r] * (1 + (m.u || 0) * .5) : st.cfg.matFair[m.r]; // giá chuẩn một thẻ hoặc một nguyên liệu
 const rare = (st, m) => !!m.pid && m.r >= st.cfg.market.rare, MAXP = 99999999;
-const priceRange = (st, m) => { const { floor, cap, capMat } = st.cfg.market; return rare(st, m) ? [Math.max(floor, st.cfg.quickSell[m.r]), MAXP] : [m.pid ? st.cfg.quickSell[m.r] : 1, Math.round(fairOf(st, m) * (m.pid ? cap : capMat)[m.r])]; };
-const rangeText = (st, m) => { const [a, b] = priceRange(st, m); return b === MAXP ? `từ ${a} Coin trở lên, không giới hạn` : `từ ${a} đến ${b} Coin`; };
+const minPrice = (st, m) => rare(st, m) ? Math.max(st.cfg.market.floor, st.cfg.quickSell[m.r]) : m.pid ? st.cfg.quickSell[m.r] : 1;
+const aucOnly = (st, c) => isVip(c) || c.r >= st.cfg.auction.rank; // thẻ hiếm chỉ bán qua sàn đấu giá
 // Lúc bắt đầu mua được (giây), giờ Việt Nam. t: lúc đăng bán
 function opensAt(st, m, t) {
   if (!rare(st, m)) return 0;
   const { wait, night, morning } = st.cfg.market, s = (t + 7 * 3600) % 86400; return s < night * 3600 ? t - s + morning * 3600 : t + wait * 60;
 }
-const inRange = (st, m) => { const [a, b] = priceRange(st, m), p = m.mat ? m.unit : m.price; return p >= a && p <= b; }; // tin đăng từ trước khi đổi giá sàn, giá trần
+const sellOk = (st, m) => m.mat || !aucOnly(st, m) && m.price >= minPrice(st, m); // tin đăng từ trước khi có giá sàn, sàn đấu giá thì không hợp lệ nữa
 function buy(st, m) {
-  if (!m || !inRange(st, m) || isVip(m)) fail('Tin này không còn trên chợ');
+  if (!m || !sellOk(st, m)) fail('Tin này không còn trên chợ');
   coin(st, -m.price, 'Mua trên chợ');
   daily(st).buy++;
   return newCard(st, m.pid, m.r, { b: m.b, u: m.u, k: m.k });
 }
 function okPrice(st, m, p) {
-  const [a, b] = priceRange(st, m); if (!Number.isInteger(p) || p < a || p > b) fail('Giá phải là số nguyên ' + rangeText(st, m));
+  const a = minPrice(st, m); if (!Number.isInteger(p) || p < a || p > MAXP) fail(`Giá phải là số nguyên từ ${a} Coin`);
   if (st.market.length >= st.cfg.market.max) fail(`Mỗi người treo tối đa ${st.cfg.market.max} tin`);
 }
 function list(st, id, price) {
@@ -422,7 +420,7 @@ function list(st, id, price) {
   if (c && enrolled(st, c)) fail('Thẻ đang đăng ký đấu trường, gỡ ra mới bán được');
   if (!c || !free(st, c)) fail('Thẻ này không niêm yết được');
   if (c.g) fail('Thẻ quà khóa giao dịch, không rao bán được');
-  if (isVip(c)) fail('Thẻ nhà vô địch, Legends bán qua sàn Đấu giá');
+  if (aucOnly(st, c)) fail('Thẻ nhà vô địch, Legends, SS, SSS bán qua sàn Đấu giá');
   okPrice(st, c, price);
   const m = { lid: st.seq++, mine: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: price, price, day: st.day };
   st.market.push(m); order(st, m); daily(st).sell++; // đăng bán là xong nhiệm vụ, không đợi có người mua
@@ -435,12 +433,12 @@ function matchMat(rows, n) {
   return { takes, total, got: n - left };
 }
 function buyMat(st, r, n, max, rows) { // max: tổng Coin người mua đã thấy, giá đổi cao hơn thì hỏi lại
-  const q = matchMat((rows || []).filter(o => inRange(st, { mat: 1, r, unit: o.unit })), n);
+  const q = matchMat(rows || [], n);
   if (q.got < n) fail(q.got ? `Chợ chỉ còn ${q.got} nguyên liệu ${RANKS[r]}` : `Chợ hết nguyên liệu ${RANKS[r]}`);
   if (q.total > max) fail(`Giá vừa đổi, tổng mới là ${q.total} Coin. Chưa trừ Coin, xem lại rồi mua`);
   coin(st, -q.total, 'Mua nguyên liệu'); st.mat[r] += n; return { n, total: q.total, takes: q.takes };
 }
-/* Sàn đấu giá thẻ nhà vô địch, Legends. Coin của người dẫn đầu bị giữ (st.hold: mã phiên → số Coin), bị vượt giá thì máy chủ trả lại */
+/* Sàn đấu giá thẻ nhà vô địch, Legends, SS, SSS. Coin của người dẫn đầu bị giữ (st.hold: mã phiên → số Coin), bị vượt giá thì máy chủ trả lại */
 const held = st => Object.values(st.hold || {}).reduce((a, b) => a + b, 0);
 const nextBid = (st, a) => a.bid ? a.bid + st.cfg.auction.step : a.start;
 const netAuction = (st, p) => p - Math.floor(p * st.cfg.auction.tax / 100);
@@ -449,7 +447,7 @@ function auction(st, id, start) {
   if (enrolled(st, c)) fail('Thẻ đang đăng ký đấu trường, gỡ ra mới bán được');
   if (!free(st, c)) fail('Thẻ này không đưa lên sàn được');
   if (c.g) fail('Thẻ quà khóa giao dịch, không đấu giá được');
-  if (!isVip(c)) fail('Chỉ thẻ nhà vô địch, Legends mới lên sàn Đấu giá');
+  if (!aucOnly(st, c)) fail('Chỉ thẻ nhà vô địch, Legends, SS, SSS mới lên sàn Đấu giá');
   if (!Number.isInteger(start) || start < st.cfg.quickSell[c.r] || start > MAXP) fail(`Giá khởi điểm phải là số nguyên từ ${st.cfg.quickSell[c.r]} Coin`);
   if (st.market.length >= st.cfg.market.max) fail(`Mỗi người treo tối đa ${st.cfg.market.max} tin`);
   const m = { lid: st.seq++, mine: 1, auc: 1, cid: c.id, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k, n: 1, unit: start, price: start, day: st.day };
@@ -613,5 +611,5 @@ function tidy(s) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, enrolled, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, buyMat, matchMat, inRange, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, priceRange, rangeText, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, arenaToday, arenaLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, buyMat, matchMat, sellOk, aucOnly, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, minPrice, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, arenaToday, arenaLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

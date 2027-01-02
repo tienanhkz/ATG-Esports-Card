@@ -22,7 +22,7 @@ for(let i=0;i<6;i++){ const k=(await C1(A)).find(Boolean)||(await C1(B))[0]; con
 // nguyên liệu + hết hạn
 await go(A,'listMat',0,10,2); q('UPDATE offers SET end=1 WHERE status=0'); r=await get(A,'/api/play'); assert.equal(r.st.mat[0],50); assert.equal(r.st.orders[0].status,'expired'); assert.equal(q('SELECT count(*) n FROM offers WHERE status=0')[0].n,0);
 await go(A,'listMat',0,10,2); r=await go(B,'buyMat',0,10,20); assert(!r.error,r.error); assert.equal(r.st.mat[0],60); { const x=(await get(A,'/api/play')).st; assert.equal(x.mat[0],40); assert(!x.market.length); }
-assert.match((await go(A,'listMat',0,1,9999)).error,/Giá phải/);
+assert.match((await go(A,'listMat',0,1,0)).error,/không hợp lệ/);
 const play=async u=>(await get(u,'/api/play')).st, all=async()=>{let coin=0,cards=0,mat=0;for(const u of [A,B,D]){const s=await play(u);coin+=s.coin+Object.values(s.hold||{}).reduce((a,b)=>a+b,0);cards+=s.cards.length;mat+=s.mat[0]+s.market.filter(m=>m.mat).reduce((a,m)=>a+m.n,0)}return{coin,cards,mat}};
 // nguyên liệu: khớp rẻ nhất trước, bán từng phần, hai người mua cùng lúc không quá số đang có
 { const z0=await all(); await go(A,'listMat',0,10,3); await go(D,'listMat',0,5,2); await go(A,'listMat',0,5,2); await new Promise(r=>setTimeout(r,4100));

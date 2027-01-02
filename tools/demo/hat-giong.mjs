@@ -1,0 +1,15 @@
+// In ra SQL dữ liệu giả cho bản demo: bốn người bán, tin chợ, sổ lệnh nguyên liệu, phiên đấu giá, bảng xếp hạng
+import fs from 'node:fs'; import vm from 'node:vm'; for (const f of ['data.js', 'core.js']) vm.runInThisContext(fs.readFileSync(new URL('../../site/' + f, import.meta.url), 'utf8'));
+const t = Math.floor(Date.now() / 1000), q = s => `'${String(s).replace(/'/g, "''")}'`, out = ['bids', 'auctions', 'offers', 'ladder', 'logins', 'backups', 'games', 'accounts', 'codes'].map(x => `DELETE FROM ${x};`), k = () => Math.floor(Math.random() * 1e9);
+out.push(`INSERT INTO codes VALUES ('ATG2027', 0, '{"Legend":1,"Champion":1,"Elite":8,"Position":3,"Coach":1,"Basic":1}', 0);`);
+['Demo Tà Thần', 'Demo Rừng', 'Demo Xạ Thủ', 'Demo Trợ Thủ'].forEach((name, i) => {
+  const u = i + 1, st = Core.newGame(); st.name = name; for (let j = 0; j < 3; j++) for (const l of Core.SIX) { const P = DATA.players.filter(p => p.lane === l), c = { id: st.seq++, pid: P[(i * 3 + j) % P.length].id, r: 2, b: 66 + i * 5 + j, u: 0, k: k() }; st.cards.push(c); Core.setArena(st, 'atk', j, c.id); }
+  const d = Core.defense(st); out.push(`INSERT INTO accounts (id, uname, atg, created) VALUES (${u}, 'demo${u}', 'demo${u}', ${t});`, `INSERT INTO ladder (uid, rank, name, ovr, def, win, play) VALUES (${u}, ${4 - i}, ${q(name)}, ${d.ovr}, ${q(JSON.stringify(d.teams))}, ${i}, ${i + 2});`);
+  const put = (item, price, mat) => { const lid = st.seq++; st.market.push({ lid, mine: 1, on: 1, ...item, n: item.n || 1, unit: price, price: price * (item.n || 1), day: 0 }); out.push(`INSERT INTO offers (uid, lid, name, item, price, end, mat, unit, qty) VALUES (${u}, ${lid}, ${q(name)}, ${q(JSON.stringify(item))}, ${price * (item.n || 1)}, ${t + 30 * 86400}, ${mat ? item.r : 'NULL'}, ${price}, ${mat ? item.n : 0});`); };
+  const P = DATA.players.filter(p => p.photo); [[0, 3], [1, 9], [2, 25], [3, 90], [4, 400 + i * 120], [5, 1500 + i * 200]].forEach(([r, p], j) => put({ pid: P[(i * 17 + j * 5) % P.length].id, r, b: 50 + r * 10 + 3, u: j % 3, k: k() }, p + i)); [0, 1, 2, 3, 4].forEach(r => put({ mat: 1, r, n: 10 + i * 5 }, Core.CFG0.matFair[r] + i % 3, 1));
+  const a = [['LEG-erez', 4, 95, 800, 24], ['LEG-xb', 4, 94, 455, 0.2], [DATA.vips[2].id, 4, 92, 300, 6], ['BOX-MID', 6, 114, 1200, 12]][i], lid = st.seq++, item = { pid: a[0], r: a[1], b: a[2], u: 0, k: k() }, bid = i % 2 ? a[3] + 50 : 0, w = (i + 1) % 4 + 1;
+  st.market.push({ lid, mine: 1, on: 1, auc: 1, ...item, n: 1, unit: a[3], price: a[3], day: 0 }); out.push(`INSERT INTO auctions (id, uid, lid, name, item, start, bid, bidder, bname, bids, end, at) VALUES (${u}, ${u}, ${lid}, ${q(name)}, ${q(JSON.stringify(item))}, ${a[3]}, ${bid}, ${bid ? w : 'NULL'}, ${bid ? q('Người chơi demo') : 'NULL'}, ${bid ? 1 : 0}, ${t + Math.round(a[4] * 3600)}, ${t});`);
+  if (bid) out.push(`INSERT INTO bids (aid, uid, amount, at) VALUES (${u}, ${w}, ${bid}, ${t});`);
+  const { cfg, ...data } = st; out.push(`INSERT INTO games (uid, ver, data, at) VALUES (${u}, 1, ${q(JSON.stringify(data))}, ${t});`);
+});
+console.log(out.join('\n'));

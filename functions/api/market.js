@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
       env.DB.prepare('SELECT item, price FROM offers WHERE id > (SELECT coalesce(max(id), 0) - 1500 FROM offers) AND mat IS NULL AND status IN (1, 3) ORDER BY id DESC LIMIT 300'),
     ])).map(r => r.results);
     const ok = m => Core.player(m.pid);
-    open = a.map(o => ({ uid: o.uid, ...offerOf(o) })).filter(o => ok(o) && !Core.isVip(o) && Core.inRange(S, o)); mats = b.filter(o => Core.inRange(S, { mat: 1, ...o }));
+    open = a.map(o => ({ uid: o.uid, ...offerOf(o) })).filter(o => ok(o) && Core.sellOk(S, o)); mats = b;
     aucs = c.map(o => ({ ...JSON.parse(o.item), ...o, item: undefined })).filter(ok); hist = d.map(o => { const { pid, r, u } = JSON.parse(o.item); return { pid, r, u, price: o.price }; }); at = t;
   }
   const book = {}; for (const o of mats) if (o.uid !== u.id) { const k = o.r + '|' + o.unit; (book[k] ||= { r: o.r, unit: o.unit, n: 0 }).n += o.n; } // gộp theo bậc và đơn giá, không nói ai bán
