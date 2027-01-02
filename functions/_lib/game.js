@@ -13,6 +13,7 @@ export const foeOf = o => o && { n: o.uid, name: o.name, rank: o.rank, teams: JS
    Không ai ghi vào tiến trình của người khác: Coin bán hàng, Coin bị vượt giá, thẻ trúng đấu giá nằm chờ trong bảng, chủ của nó tự nhận ở lần tải kế tiếp */
 const LATE = 5; // phiên kết thúc quá 5 giây mới chia kết quả, phòng đồng hồ các máy chủ lệch nhau
 export async function turn(env, u, f = () => ({})) {
+  if (env.BAOTRI) throw new Bad('Game đang bảo trì để cập nhật, vài phút nữa vào lại nhé. Thẻ và Coin vẫn còn nguyên', 503);
   const db = env.DB, uid = u.id;
   for (let i = 0; i < 5; i++) {
     const t = now(), [g, os, ld, as, bs] = (await db.batch([

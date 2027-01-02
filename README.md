@@ -68,7 +68,12 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 - Ghép nguyên liệu (`CFG0.craft`): 5 D thành 1 C, 10 C thành 1 B, dừng ở B, không tốn Coin, không đổi ngược. Chợ chỉ có tin của người chơi.
 - Tab Nâng cấp gom nâng cấp, tiến hóa và phân rã (chọn nhiều thẻ một lượt). Đội hình nhận lúc đầu là thẻ thường, bán và phân rã được khi không còn trong đội hình.
 - Phân rã thẻ +N trả 1+N nguyên liệu cùng hạng. Chợ có tab Nguyên liệu; cửa hàng hệ thống bán D, C có hạn mức ngày.
-- Chợ giữa người chơi (`functions/api/market.js`, bảng `offers`): tin treo `CFG0.market.days` ngày, mỗi người tối đa `max` tin, giá từ Quick Sell tới `cap` lần giá chuẩn. Thẻ hạng S trở lên (cả VIP, Legends) không giới hạn giá, đăng xong 1 giờ mới mua được, đăng từ 0h đến 4h thì 7h sáng (`opensAt`). Người bán nhận Coin ở lần tải kế tiếp. Mọi thao tác ghi qua `turn()` trong `functions/_lib/game.js`: một giao dịch, giá trị đã đổi thì cột NOT NULL nhận NULL, cả giao dịch hủy rồi làm lại. Sửa phần này thì chạy `tools/check-server.mjs`.
+- Chợ giữa người chơi (`functions/api/market.js`, bảng `offers`): tin treo `CFG0.market.days` ngày. Giá trần D, C, B, A là `cap`, `capMat` lần giá chuẩn; thẻ thường từ hạng S có giá sàn `floor`, không trần, đăng xong 1 giờ mới mua được, đăng từ 0h đến 4h thì 7h sáng. Tin sai sàn, trần tự hủy, trả về kho. Nguyên liệu gộp theo bậc và đơn giá, máy chủ khớp rẻ trước, cùng giá thì lệnh đăng trước (`matchMat`), bán được từng phần (`offers.qty`).
+- Sàn đấu giá (`CFG0.auction`, bảng `auctions`, `bids`): thẻ nhà vô địch và Legends chỉ bán ở đây. Coin người dẫn đầu bị giữ (`st.hold`), bị vượt giá thì hoàn ở lần tải kế tiếp; có người trả giá thì không hủy phiên được.
+- Hàng quà: mọi thứ từ giftcode khóa giao dịch. `st.gpacks`, `st.gcoin`, `st.gmat`, thẻ có `g: 1`; thứ làm ra hoặc mua bằng hàng quà cũng khóa. `codes.pack` là JSON số Pack.
+- Không ai ghi vào tiến trình của người khác: Coin bán hàng, Coin hoàn, thẻ trúng đấu giá nằm trong bảng, chủ của nó tự nhận. Mọi thao tác qua `turn()` trong `functions/_lib/game.js`, một giao dịch. Sửa phần này thì chạy `tools/check-server.mjs`.
+- Xóa tài khoản: dòng trong `accounts` giữ số thứ tự và mã băm ATG Tools, lập lại thì vốn tân thủ bị khóa, không nhận giftcode (`again`).
+- Bản vá 02/01/2027: `tools/deploy-cf.sh --bao-tri` (khóa chơi) → `tools/db.mjs save` → `db/patch-2027-01-02.sql`, `db/schema.sql` → `tools/db.mjs save`, `tools/hoan-tac.mjs <bản sao> <thư mục>` → chạy `ke-hoach.sql` → `tools/deploy-cf.sh`.
 - Thẻ HLV có 6 chỉ số như tuyển thủ; 10% mỗi chỉ số cộng thẳng vào chỉ số đội, OVR đội hình cũng tăng 10% OVR HLV. HLV không có số trận riêng nên lối chơi lấy theo trung bình 5 tuyển thủ của đội mùa đó. Tên HLV ở `COACH` trong `tools/build.py`.
 - Gắn kết: 5 tuyển thủ cùng CLB +5%, có thêm Coach cùng CLB đó +3%, cùng mùa giải +2% (`CFG0.bond`), nhân cho OVR, chỉ số và phần của Coach. VIP tính là mùa AIC 2026, Legends không thuộc mùa nào.
 - Mỗi thẻ có hạt giống `k` tạo sáu độ lệch riêng (tối đa `CFG0.spread`%), làm tròn sao cho trung bình sáu chỉ số đúng bằng OVR.
@@ -100,7 +105,7 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 
 ## Thẻ VIP nhà vô địch
 - Khai báo ở `VIP` trong `tools/build.py` (đội, 5 tên theo thứ tự vị trí, FMVP, tên giải), ra `DATA.vips`. Bộ này tách khỏi thẻ AOG: không vào Pack thường, chợ hay thành tựu CLB.
-- Chỉ có trong Champion Pack (một nửa số thẻ hạng S của Pack này). Nâng cấp, phân rã, bán trên chợ được, không Quick Sell. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy.
+- Chỉ có trong Champion Pack (một nửa số thẻ hạng S của Pack này). Nâng cấp, phân rã, đấu giá được, không Quick Sell. Tiến hóa cùng 2 thẻ thường cùng hạng thì giữ nguyên người, Legends cũng vậy.
 - Chỉ số Tenacity tính từ số trong trận AIC 2026 (tới 20/12) của `data/players.json` repo ATG, so với người cùng vị trí. Ảnh từ bộ ảnh AIC 2026 của ATG.
 - Khung vẽ ở `VIP()` trong `site/frame.js`, màu ở class `.vip` trong `site/card.css`.
 

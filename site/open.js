@@ -303,13 +303,13 @@ const cheer = c => { sfx('win', { gain: .5 }); sfx('sparks'); if (c.r > HIGH) sf
 const white = () => el.querySelectorAll('.hw');
 
 // Phim cần cho Pack đang mở: xé Pack, sân chờ, và với từng thẻ là sân đúng màu, thẻ lớn thêm đoạn hầm và đoạn ra mắt
-const reels = () => ['burst-' + S.o.type.toLowerCase(), 'idle-n', ...S.cs.flatMap(c => big(c) ? ['tunnel-', 'land-', 'idle-'].map(k => k + kind(c)) : ['idle-' + kind(c)])];
+const reels = () => ['burst-' + reelOf(S.o.type), 'idle-n', ...S.cs.flatMap(c => big(c) ? ['tunnel-', 'land-', 'idle-'].map(k => k + kind(c)) : ['idle-' + kind(c)])];
 const plain = () => calm.matches || !w;
 function burst() { // xé Pack
   if (S.torn) return;
   S.torn = true; ui();
   if (plain()) { enter(); sfx('thud'); music('stage'); el.classList.remove('busy'); return ui(); }
-  gsap.killTweensOf([view, pk]); pk.o = 1; Object.assign(view, { x: 0, y: 3, z: roomZ() }); w.film?.show('burst-' + S.o.type.toLowerCase()); const t = run(gsap.timeline());
+  gsap.killTweensOf([view, pk]); pk.o = 1; Object.assign(view, { x: 0, y: 3, z: roomZ() }); w.film?.show('burst-' + reelOf(S.o.type)); const t = run(gsap.timeline());
   t.to('.opk .pkw', { opacity: 1, duration: .45, ease: 'power2.in' }, 0).to(pk, { s: 1.06, duration: .5, ease: 'power2.out' }, 0)
     .fromTo('.opk .pks', { opacity: 1, xPercent: -130 }, { xPercent: 130, duration: .42, ease: 'power1.inOut', repeat: 2 }, .5)
     .to(view, { shake: .05, duration: 1, ease: 'power2.in' }, .6).to(pk, { s: 1.16, duration: .8, ease: 'elastic.in(1,.45)' }, .7)
@@ -421,7 +421,7 @@ export function build() {
 }
 // Vào trang Pack là tải ngầm phim: xé Pack và sân khấu trước, rồi đoạn ra mắt của hạng hay gặp; còn lại khi mở Pack mới tải
 export function ahead(types) {
-  if (!wanted() || navigator.connection?.saveData) return; const t = types.map(x => x.toLowerCase()), ks = ['n', 'r0', 'r1', 'r2', 'r3', 'r4', 'vip', 'leg'];
+  if (!wanted() || navigator.connection?.saveData) return; const t = [...new Set(types.map(reelOf))], ks = ['n', 'r0', 'r1', 'r2', 'r3', 'r4', 'vip', 'leg'];
   warm([...t.map(x => `room-${x}.webp`), 'idle-n.webp', ...t.map(x => `burst-${x}.mp4`), 'idle-n.mp4', ...ks.slice(1).map(k => `idle-${k}.webp`), 'tunnel-r3.mp4', 'land-r3.mp4']);
 }
 const snd = () => $('.osnd').setAttribute('aria-pressed', !isMuted());

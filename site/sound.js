@@ -33,8 +33,8 @@ const BED = .5; let want = null, bed = null;
 const lift = (d = .3) => { if (!bed) return; const { s, g } = bed, t = ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, d / 3); s.stop(t + d * 2); bed = null; };
 // Mỗi loại Pack một bài riêng (audio/pack/<loại>.mp3), chỉ phát khi lật ra thẻ hạng A trở lên. Tải lúc mở Pack, chưa xong thì dùng 'stage'
 export function song(type) {
-  const n = 'pack-' + type.toLowerCase();
-  if (!BUF[n]) load(`audio/pack/${type.toLowerCase()}.mp3?v=dev`).then(b => { BUF[n] = b; }).catch(e => console.warn('Không tải được nhạc của Pack', e));
+  const k = reelOf(type), n = 'pack-' + k;
+  if (!BUF[n]) load(`audio/pack/${k}.mp3?v=dev`).then(b => { BUF[n] = b; }).catch(e => console.warn('Không tải được nhạc của Pack', e));
   return n;
 }
 export function music(name, { delay = 0, chorus = false, fade = .3 } = {}) {

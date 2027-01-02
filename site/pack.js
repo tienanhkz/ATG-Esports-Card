@@ -1,3 +1,5 @@
+// Phim và nhạc mở Pack: Coach Pack dùng chung với Position Pack
+globalThis.reelOf = type => type === 'Coach' ? 'position' : type.toLowerCase();
 // Bao bì Pack: ảnh túi foil img/packs/<loại>.webp (khung 626×1060) + chữ ATG đặt chồng bằng SVG.
 globalThis.packArt = type => `<svg class="pack" viewBox="0 0 626 1060" aria-hidden="true">
 <image href="img/packs/${type.toLowerCase()}.webp" width="626" height="1060"/>

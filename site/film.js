@@ -19,7 +19,7 @@ export function filmWorld(box) {
   const still = Object.assign(new Image(), { alt: '', fetchPriority: 'high' }); box.append(still);
   let now = null, turn = 0, z = 1;
   const F = {
-    room(type) { F.stop(); F.pic('room-' + type.toLowerCase()); },
+    room(type) { F.stop(); F.pic('room-' + reelOf(type)); },
     pic(n) { still.src = `${DIR}${n}.webp?${VER}`; still.style.transform = ''; still.style.opacity = 1; still.style.zIndex = ++z; },
     push(k, x, y) { still.style.transformOrigin = `${x}px ${y}px`; still.style.transform = `scale(${k.toFixed(4)})`; },
     need: async list => { F.list = list; await still.decode().catch(() => {}); const [a, ...rest] = new Set(list); await load(a).ready.catch(() => {}); if (F.list === list) rest.forEach(load); }, list: null, has: n => !!clips[n]?.ok, get live() { return !!now; },

@@ -32,7 +32,7 @@ const ALSO = {
 };
 export async function onRequestGet({ request, env }) {
   const u = await who(request, env); if (!u) return json({ user: null });
-  return json({ user: { name: u.name }, now: Date.now(), ...await turn(env, u) });
+  try { return json({ user: { name: u.name }, now: Date.now(), ...await turn(env, u) }); } catch (e) { if (e instanceof Bad) return json({ error: e.message }, e.code); throw e; }
 }
 export const onRequestPost = post(async (b, request, env) => {
   const u = await me(request, env);

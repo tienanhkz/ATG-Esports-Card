@@ -24,14 +24,14 @@ const IC = {
 };
 const COIN = '<i class="cn" aria-hidden="true"></i>';
 // Màu ánh sau từng túi Pack trong cửa hàng
-const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Event: '#c99a1e', Elite: '#7a3fe0' };
+const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Event: '#c99a1e', Elite: '#7a3fe0', Coach: '#2a8fa8' };
 const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của thẻ: mùa AOG hoặc khu vực RPL, GCS; thẻ AOG mùa hiện tại không ghi ss
 // Chữ trên thẻ từng bộ: góc trái, dòng chân, hoa văn nền
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
-const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S luôn là một trong 6 Legends', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện, Giftcode', Elite: 'Ba khu vực, không ra hạng D' };
+const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S luôn là một trong 6 Legends', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện', Coach: 'Ba khu vực, chỉ ra Coach. Chỉ có trong quà, không bán', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
 const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
-let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', miss: false, sort: 'high', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
+let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', miss: false, sort: 'rank', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
 const isOpen = (s, x = st) => s === NOW || x.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 function load(raw) { // đọc save và đưa về bản mới nhất
   let s; try { s = JSON.parse(raw); } catch {}
@@ -157,7 +157,7 @@ function card(c, act = '', tag = '', tagl = '', lite = !!act) {
   return `<${T} class="card ${cls}${ssCls(p)}${lite ? ' lite' : ''}" ${act}>${cf('cardback ' + art)}
 <span class="ph"><span class="ph2">${ph2}</span>${p.photo ? `<img class="pp${p.photo > 1 ? ' bust' : ''}" ${lite ? 'decoding="async"' : ''} src="img/players/${lite ? 's/' : ''}${p.id}.webp" alt="${p.name}">` : WHO(k)}</span>
 ${cf('cardfront' + (top ? ' vipfront' : ''))}
-<span class="yr">${ssTag(p)}</span><span class="ov">${Core.ovr(c)}</span><span class="ovl">OVR</span><span class="rk">${RANKS[c.r]}</span>${c.u ? `<span class="up" title="Mốc nâng">+${c.u}</span>` : ''}
+<span class="yr">${ssTag(p)}</span><span class="ov">${Core.ovr(c)}</span><span class="ovl">OVR</span><span class="rk">${RANKS[c.r]}</span>${c.u ? `<span class="up" title="Mốc nâng">+${c.u}</span>` : ''}${c.g ? '<span class="gft" title="Thẻ quà, khóa giao dịch">QUÀ</span>' : ''}
 <span class="l1"><b>${LV[p.lane]}</b><i>${co ? 'HLV' : p.lane}</i></span><span class="l2">${co ? '' : `<img src="img/lanes/${LI[p.lane]}.png" alt="">`}<b>${REG[k.region] || k.region}</b><i>${k.region}</i></span>
 <span class="cb" style="--n:${k.name.length}">${k.name}</span><span class="nm" style="--l:${p.name.length}">${p.name}</span>
 ${body}
@@ -170,12 +170,12 @@ const clubO = () => { const on = new Set([...DATA.players, ...DATA.past.filter(p
 const rankO = Object.fromEntries(RANKS.map((r, i) => [i, r]));
 // Điện thoại: chỉ hiện ô tìm và nút Lọc, bấm nút mới mở các ô chọn
 const fBtn = () => { const n = ['ss', 'club', 'lane', 'r'].filter(k => F[k]).length; return `Lọc${n ? ` (${n})` : ''}`; };
-const filters = sort => `<div class="flt${U.fo ? ' open' : ''}"><input id="f-q" data-f="q" type="search" placeholder="Tên tuyển thủ" aria-label="Tên tuyển thủ" value="${esc(F.q)}"><button class="fbtn" data-a="fopen" aria-expanded="${!!U.fo}">${fBtn()}</button><select id="f-ss" data-f="ss" aria-label="Bộ thẻ">${opts({ '': 'Mọi bộ thẻ', ...openSea(), ...(sort ? {} : { vip: 'Vô địch AIC', leg: 'Legends' }) }, F.ss)}</select><select id="f-club" data-f="club" aria-label="CLB">${opts({ '': 'Mọi CLB', ...clubO() }, F.club)}</select><select id="f-lane" data-f="lane" aria-label="Vị trí">${opts({ '': 'Mọi vị trí', ...LV }, F.lane)}</select><select id="f-r" data-f="r" aria-label="Hạng"><option value="">Mọi hạng</option>${opts(rankO, F.r)}</select>${sort ? `<select id="f-sort" data-f="sort" aria-label="Sắp xếp">${opts({ high: 'Giá cao trước', price: 'Giá thấp trước', new: 'Mới niêm yết' }, F.sort)}</select>` : `<select id="f-order" data-f="order" aria-label="Sắp xếp">${opts({ rank: tab === 'forge' && U.fg === 'dec' ? 'Hạng thấp trước' : 'Hạng cao trước', ovr: 'OVR cao trước', name: 'Cùng người cạnh nhau', new: 'Mới nhận trước' }, F.order)}</select>`}</div>`;
+const filters = sort => `<div class="flt${U.fo ? ' open' : ''}"><input id="f-q" data-f="q" type="search" placeholder="Tên tuyển thủ" aria-label="Tên tuyển thủ" value="${esc(F.q)}"><button class="fbtn" data-a="fopen" aria-expanded="${!!U.fo}">${fBtn()}</button><select id="f-ss" data-f="ss" aria-label="Bộ thẻ">${opts({ '': 'Mọi bộ thẻ', ...openSea(), ...(sort ? {} : { vip: 'Vô địch AIC', leg: 'Legends' }) }, F.ss)}</select><select id="f-club" data-f="club" aria-label="CLB">${opts({ '': 'Mọi CLB', ...clubO() }, F.club)}</select><select id="f-lane" data-f="lane" aria-label="Vị trí">${opts({ '': 'Mọi vị trí', ...LV }, F.lane)}</select><select id="f-r" data-f="r" aria-label="Hạng"><option value="">Mọi hạng</option>${opts(rankO, F.r)}</select>${sort ? `<select id="f-sort" data-f="sort" aria-label="Sắp xếp">${opts({ rank: 'Bậc cao trước', high: 'Giá cao trước', price: 'Giá thấp trước', new: 'Mới niêm yết' }, F.sort)}</select>` : `<select id="f-order" data-f="order" aria-label="Sắp xếp">${opts({ rank: tab === 'forge' && U.fg === 'dec' ? 'Hạng thấp trước' : 'Hạng cao trước', ovr: 'OVR cao trước', name: 'Cùng người cạnh nhau', new: 'Mới nhận trước' }, F.order)}</select>`}</div>`;
 const none = () => `<div class="none"><p>Không có thẻ nào khớp bộ lọc.</p><button class="mt" data-a="clear">Xóa bộ lọc</button></div>`;
 const bare = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();
 const match = x => { const p = player(x.pid); return (!F.q || bare(p.name).includes(bare(F.q))) && (!F.ss || (p.leg ? 'leg' : p.vip ? 'vip' : ssOf(p)) === F.ss) && (!F.club || p.club === F.club) && (!F.lane || p.lane === F.lane) && (F.r === '' || x.r === +F.r); };
 // Tin của người chơi khác (MK) và bảng xếp hạng (AR), máy chủ đưa. Bản thử trên máy không có người khác nên để trống
-const MK = { list: [], hist: [], at: 0 }, AR = { rank: null, total: 0, top: [], foes: [], at: 0 };
+const MK = { list: [], book: [], aucs: [], hist: [], at: 0 }, AR = { rank: null, total: 0, top: [], foes: [], at: 0 };
 async function pull(o, url, show) { // đang tải thì thôi, lỗi mạng thì giữ dữ liệu cũ
   if (!CLOUD || !AC.ready || o.busy) return; o.busy = 1;
   try { Object.assign(o, await ask(url)); } catch (e) { toast(e.message, 1); } finally { o.busy = 0; o.at = Date.now(); } // lỗi cũng tính là vừa tải, nếu không thì vẽ lại sẽ gọi tiếp không dừng
@@ -183,6 +183,8 @@ async function pull(o, url, show) { // đang tải thì thôi, lỗi mạng thì
 }
 // Thẻ hiếm chưa tới giờ mua: chữ báo giờ mở bán
 const soon = m => m.opens * 1000 > Date.now() + AC.skew ? 'Mở bán ' + new Date(m.opens * 1000 + 7 * 36e5).toISOString().slice(11, 16) : '';
+const left = (end, full) => { const m = Math.max(0, Math.round((end * 1000 - Date.now() - AC.skew) / 6e4)); return m < 1 ? 'Sắp kết thúc' : m < 60 ? `Còn ${m} phút` : `Còn ${Math.floor(m / 60)} giờ${full && m % 60 ? ` ${m % 60} phút` : ''}`; };
+const vnN = n => n.toLocaleString('vi-VN');
 const rate = x => x.play ? `Thắng ${Math.round(x.win / x.play * 100)}%` : 'Chưa đấu';
 const inArena = () => tab === 'pve' && U.pv === 'arena', idle = () => $('#modal').hidden && !['INPUT', 'SELECT'].includes(document.activeElement?.tagName);
 const loadMarket = () => pull(MK, '/api/market', () => { if (tab === 'market' && idle()) render(); });
@@ -192,7 +194,7 @@ let touched = Date.now(); for (const t of ['pointerdown', 'keydown', 'wheel', 't
 const fresh = () => { if (document.hidden || Date.now() - touched > 12e4) return; if (tab === 'market' && Date.now() - MK.at > 30e3) loadMarket(); if (inArena() && Date.now() - AR.at > 12e4) loadArena(U.af); };
 const arenaLeft = () => Core.arenaMiss(st).length || AR.at && !AR.foes.length ? 0 : Core.arenaLeft(st), no = n => '#' + n.toLocaleString('vi-VN');
 const pveCount = () => { const q = Core.daily(st); return arenaLeft() + q.rounds.filter(r => Core.canSend(st, r)).length + Object.keys(st.cfg.quest).filter(k => q[k] && !q.paid[k]).length; }; // việc làm được ngay hôm nay
-const packCount = () => Object.values(st.packs).reduce((a, b) => a + b, 0);
+const packsOf = n => (st.packs[n] || 0) + (st.gpacks[n] || 0), packCount = () => Object.keys(st.cfg.packs).reduce((a, n) => a + packsOf(n), 0);
 // Thẻ trong kho (trừ thẻ đang rao), hạng cao trước. Thẻ nào cũng có chỉ số phụ riêng nên không gom chồng
 const stock = () => st.cards.filter(c => !Core.listed(st, c)).sort((a, b) => b.r - a.r || Core.ovr(b) - Core.ovr(a));
 // Người chưa có thẻ nào trong kho; chọn hạng thì là người chưa có thẻ hạng đó
@@ -201,13 +203,14 @@ const lacking = r => {
   return [...DATA.players, ...DATA.past.filter(p => isOpen(p.ss)), ...DATA.vips, ...DATA.legends].map(p => { const R = p.vip || p.leg ? Core.VIP_R : +r; return { id: 0, pid: p.id, r: R, b: Core.vipBase(p) ?? Core.lo(R), u: 0 }; }).filter(c => !own.has(r === '' ? c.pid : c.pid + '|' + c.r));
 };
 const cardOf = id => st.cards.find(c => c.id === +id);
-const inField = c => !c.lock && !Core.inSquad(st, c) && Core.enrolled(st, c); // hiện ở danh sách bán nhưng không chọn được
-const sellable = () => stock().filter(c => Core.free(st, c));
+const inField = c => !c.lock && !Core.inSquad(st, c) && Core.enrolled(st, c); // thẻ đấu trường và thẻ quà hiện ở danh sách bán nhưng không chọn được
+const noSale = c => inField(c) ? 'Đấu trường' : Core.free(st, c) && c.g ? 'Quà' : '';
+const sellable = () => stock().filter(c => Core.free(st, c) && !c.g);
 // Mốc cao nhất nâng được với số nguyên liệu đang có
-const canUpTo = c => { let u = c.u, m = st.mat[c.r]; while (u < MAXU && m >= u + 1) m -= ++u; return u; };
+const canUpTo = c => { let u = c.u, m = Core.matFor(st, c); while (u < MAXU && m >= u + 1) m -= ++u; return u; };
 let decSel = []; // mã các thẻ đang chọn để phân rã
 const decCards = () => decSel.map(cardOf).filter(c => c && Core.free(st, c));
-const craftBtns = r => { const k = st.cfg.craft[r], n = Math.floor(st.mat[r] / k); return `<div class="mb"><button data-a="craft" data-v="${r}|1" ${n ? '' : 'disabled'}>Ghép 1 ${RANKS[r + 1]}</button>${n > 1 ? `<button data-a="craft" data-v="${r}|${n}">Ghép ${n} ${RANKS[r + 1]}</button>` : ''}</div>`; };
+const craftBtns = r => { const k = st.cfg.craft[r], n = Math.max(Math.floor(st.mat[r] / k), Math.floor(st.gmat[r] / k)) || +(st.mat[r] + st.gmat[r] >= k); return `<div class="mb"><button data-a="craft" data-v="${r}|1" ${n ? '' : 'disabled'}>Ghép 1 ${RANKS[r + 1]}</button>${n > 1 ? `<button data-a="craft" data-v="${r}|${n}">Ghép ${n} ${RANKS[r + 1]}</button>` : ''}</div>`; };
 const matTag = r => `${matArt(r)}<b>${RANKS[r]}</b>`;
 const sorted = xs => { const nm = c => player(c.pid).name, so = { ovr: (a, b) => Core.ovr(b) - Core.ovr(a), name: (a, b) => nm(a).localeCompare(nm(b), 'vi') || b.r - a.r, new: (a, b) => b.id - a.id }[F.order]; return so ? xs.sort(so) : xs; };
 const seg = (key, items) => `<div class="seg" role="tablist">${items.map(([v, n]) => `<button role="tab" aria-selected="${U[key] === v}" class="${U[key] === v ? 'on' : ''}" data-a="u" data-v="${key}|${v}">${n}</button>`).join('')}</div>`;
@@ -229,7 +232,7 @@ const MAP = `<svg class="map" viewBox="0 0 1200 460" preserveAspectRatio="xMidYM
 
 const V = {
   squad() {
-    const t = Core.team(st), co = Core.coachCard(st), b = st.packs.Basic || 0, n = Core.today(st).length, up = better(), sd = (st.streak - 1) % 7 + 1;
+    const t = Core.team(st), co = Core.coachCard(st), b = packsOf('Basic'), n = Core.today(st).length, up = better(), sd = (st.streak - 1) % 7 + 1;
     const slot = l => {
       const c = curOf(l), u = up.pick[l], who = LV[l];
       return `<div class="slot${l === 'COA' ? ' coa' : ''}">${c ? card(c, `data-a="slot" data-v="${l}" aria-label="Đổi ${who}: ${esc(player(c.pid).name)}, OVR ${Core.ovr(c)}"`) : `<button class="empty" data-a="slot" data-v="${l}">+ Coach<small>thêm ${st.cfg.coachPct}% mỗi chỉ số</small></button>`}<div class="cap">${lane(l)}<span>${l === 'COA' ? 'Coach' : who.replace('Đường ', '')}</span>${u ? `<b class="ok num" title="Đội mạnh nhất dùng ${esc(player(u.pid).name)}">${Core.ovr(u) > (c ? Core.ovr(c) : 0) ? '▲' + (Core.ovr(u) - (c ? Core.ovr(c) : 0)) : '⇄'}</b>` : ''}</div></div>`;
@@ -244,12 +247,12 @@ const V = {
   },
   pack() {
     const pk = ([n, P]) => {
-      const own = st.packs[n] || 0, sel = n === 'Position' ? LV : n === 'Region' ? openSea() : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin;
+      const own = packsOf(n), sel = n === 'Position' ? LV : n === 'Region' ? openSea() : null, ev = n === 'Event', lack = own || ev ? 0 : P.price - st.coin - st.gcoin, lock = st.gpacks[n] ? 'Có Pack quà, mở trước: thẻ khóa giao dịch' : !own && !ev && lack <= 0 && Core.spendGift(st, P.price) ? 'Trả bằng Coin quà: thẻ khóa giao dịch' : '';
       return `<div class="panel pk${P.vip ? ' top' : ''}" style="--g:${GLOW[n]}"><button class="pkart" data-a="odds" data-v="${n}" aria-label="Xem tỷ lệ ${n} Pack">${pack3d(n)}</button><div class="pki"><div class="pkh"><h3>${n} Pack</h3><button data-a="odds" data-v="${n}" aria-label="Tỷ lệ ${n} Pack">Tỷ lệ</button><div class="dim">${PK[n]}</div>${P.vip === 2 ? `<div class="rnd2"><b>${legNames}</b></div>` : ''}</div>${sel ? `<select id="ch-${n}" data-ch="${n}" aria-label="${n === 'Region' ? 'Chọn khu vực' : 'Chọn vị trí'}">${opts(sel, choice[n])}</select>` : ''}
 <div><div class="odds">${P.odds.map((o, i) => o ? `<i class="r${i}" style="width:${o}%"></i>` : '').join('')}</div><div class="ol num mt" style="margin-top:6px">${P.odds.map((o, i) => o ? `<span><i class="rd r${i}" style="margin-right:5px"></i>${RANKS[i]} ${pct(o)}</span>` : '').join('')}</div></div>
-<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? LEGFAN : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
+<button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : lock ? `<div class="dim">${lock}</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? LEGFAN : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
     };
-    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.</p><div class="packs">${['Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
+    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.${st.gcoin ? ` Bạn có <b class="num">${vnN(st.gcoin)}</b> Coin quà, chỉ tiêu được ở đây và cửa hàng nguyên liệu, món mua bằng Coin quà không bán lại được.` : ''}</p><div class="packs">${[...packsOf('Coach') ? ['Coach'] : [], 'Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
   },
   inv() {
     return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<label class="tick"><input id="f-miss" data-f="miss" type="checkbox" ${F.miss ? 'checked' : ''}>Chưa có (${lacking('').length} người)</label><div class="grid" id="list">${V.invList()}</div>`);
@@ -259,23 +262,23 @@ const V = {
     return cells(sorted(stock().filter(match)), c => card(c, `data-a="stack" data-v="${c.id}"`, '', Core.inSquad(st, c) ? 'Đội hình' : c.lock ? 'Khóa' : ''), 1) || none();
   },
   matInv() {
-    return `<p class="mt">Phân rã thẻ +N trả 1+N nguyên liệu cùng bậc. Nâng thẻ từ +N lên +N+1 tốn N+1 nguyên liệu cùng bậc. Nguyên liệu đang rao trên chợ chưa dùng được cho đến khi bán xong hoặc hủy lệnh.</p>
+    return `<p class="mt">Phân rã thẻ +N trả 1+N nguyên liệu cùng bậc, thẻ quà ra nguyên liệu quà. Nguyên liệu quà không bán được. Nâng thẻ từ +N lên +N+1 tốn N+1 nguyên liệu cùng bậc. Nguyên liệu đang rao trên chợ chưa dùng được cho đến khi bán xong hoặc hủy lệnh.</p>
 <p>Ghép ${st.cfg.craft.map((k, i) => `${k} ${RANKS[i]} thành 1 ${RANKS[i + 1]}`).join(', ')}: chắc chắn thành công, không tốn Coin, không đổi ngược lại được.</p>
 <div class="mgrid mt">${RANKS.map((r, i) => {
       const ls = Core.matListed(st, i);
-      return `<div class="panel mt1 r${i}${st.mat[i] ? '' : ' zero'}"><b class="mr">${r}</b>${matArt(i)}<div class="mq num">${st.mat[i].toLocaleString('vi-VN')}</div><div class="dim">${ls ? `Đang rao ${ls}` : `Giá chuẩn ${st.cfg.matFair[i]} Coin`}</div><div class="mb">${st.cfg.shop[i] ? `<button data-a="go" data-v="buy|mat|${i}">Mua</button>` : ''}<button data-a="go" data-v="sell|mat|${i}" ${st.mat[i] ? '' : 'disabled'}>Bán</button></div>${st.cfg.craft[i] ? craftBtns(i) : ''}</div>`;
+      return `<div class="panel mt1 r${i}${st.mat[i] + st.gmat[i] ? '' : ' zero'}"><b class="mr">${r}</b>${matArt(i)}<div class="mq num">${vnN(st.mat[i] + st.gmat[i])}</div><div class="dim">${st.gmat[i] ? `Trong đó ${vnN(st.gmat[i])} là quà` : ls ? `Đang rao ${ls}` : `Giá chuẩn ${st.cfg.matFair[i]} Coin`}</div><div class="mb">${st.cfg.shop[i] ? `<button data-a="go" data-v="buy|mat|${i}">Mua</button>` : ''}<button data-a="go" data-v="sell|mat|${i}" ${st.mat[i] ? '' : 'disabled'}>Bán</button></div>${st.cfg.craft[i] ? craftBtns(i) : ''}</div>`;
     }).join('')}</div>`;
   },
   forge() {
-    const own = `<div class="mpick mt">${RANKS.map((r, i) => `<div class="r${i}">${matArt(i)}<b>${r}</b><small class="num">${st.mat[i].toLocaleString('vi-VN')}</small></div>`).join('')}</div>`;
+    const own = `<div class="mpick mt">${RANKS.map((r, i) => `<div class="r${i}">${matArt(i)}<b>${r}</b><small class="num">${vnN(st.mat[i] + st.gmat[i])}</small></div>`).join('')}</div>`;
     return hd('Nâng cấp', seg('fg', [['up', 'Nâng cấp'], ['dec', 'Phân rã']])) + own + (U.fg === 'up' ? V.forgeUp() : V.forgeDec()) + `${filters()}<div class="grid" id="list">${V.forgeList()}</div>`;
   },
   forgeUp() {
     const xs = stock(), c = xs.find(c => c.id === +U.fs) || xs[0]; U.fs = c.id;
-    const p = player(c.pid), n = Core.upCost(c), have = st.mat[c.r], k = canUpTo(c) - c.u, evo = c.r < st.cfg.evoCap, fr = Core.usable(st, c);
+    const p = player(c.pid), n = Core.upCost(c), have = Core.matFor(st, c), all = st.mat[c.r] + st.gmat[c.r], k = canUpTo(c) - c.u, evo = c.r < st.cfg.evoCap, fr = Core.usable(st, c);
     return `<div class="two"><div>${card(c)}</div><div class="panel sell"><h3>${esc(p.name)} ${RANKS[c.r]}</h3><div class="pips" aria-label="Mốc nâng ${c.u}/${MAXU}">${Array.from({ length: MAXU }, (_, i) => `<i class="${i < c.u ? 'h' : ''}">+${i + 1}</i>`).join('')}</div>
 ${c.u < MAXU ? `<div class="ssum"><div><span>OVR</span><b class="num">${Core.ovr(c)} → <span class="ok">${Core.ovr(c) + 1}</span></b></div><div><span>${matArt(c.r)} Nguyên liệu ${RANKS[c.r]}</span><b class="num ${have < n ? 'bad' : ''}">cần ${n}, có ${have}</b></div></div>
-<button class="pri" data-a="up" data-v="${c.id}|1" ${k ? '' : 'disabled'}>Nâng lên +${c.u + 1}</button>${k > 1 ? `<button data-a="up" data-v="${c.id}|${k}">Nâng thẳng lên +${c.u + k}<small>tốn ${Array.from({ length: k }, (_, i) => n + i).reduce((a, b) => a + b, 0)} nguyên liệu</small></button>` : ''}${k ? '' : `<p class="dim">Thiếu ${n - have} nguyên liệu ${RANKS[c.r]}. Phân rã thẻ ${RANKS[c.r]} hoặc mua trên chợ.</p><button data-a="go" data-v="buy|mat|${c.r}">Mua nguyên liệu</button>`}` : `<div class="ok">Đã nâng tối đa +${MAXU}.</div>`}
+<button class="pri" data-a="up" data-v="${c.id}|1" ${k ? '' : 'disabled'}>Nâng lên +${c.u + 1}</button>${k > 1 ? `<button data-a="up" data-v="${c.id}|${k}">Nâng thẳng lên +${c.u + k}<small>tốn ${Array.from({ length: k }, (_, i) => n + i).reduce((a, b) => a + b, 0)} nguyên liệu</small></button>` : ''}${k ? '' : all >= n ? `<button data-a="up" data-v="${c.id}|1|1" data-sure="Thẻ sẽ khóa giao dịch, bấm lần nữa">Nâng bằng nguyên liệu quà<small>thẻ sẽ không bán được nữa</small></button>` : `<p class="dim">Thiếu ${n - have} nguyên liệu ${RANKS[c.r]}. Phân rã thẻ ${RANKS[c.r]} hoặc mua trên chợ.</p><button data-a="go" data-v="buy|mat|${c.r}">Mua nguyên liệu</button>`}` : `<div class="ok">Đã nâng tối đa +${MAXU}.</div>`}
 ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v="${c.id}" ${c.u === MAXU && fr ? '' : 'disabled'}>Tiến hóa lên ${RANKS[c.r + 1]}</button><p class="dim">${c.u < MAXU ? `Tiến hóa cần 3 thẻ ${RANKS[c.r]} đều đã +${MAXU}.` : !fr ? 'Thẻ đang bị khóa, mở khóa trước khi tiến hóa.' : `Chọn thêm 2 thẻ cùng hạng ở bước sau.${Core.inSquad(st, c) ? ' Thẻ mới tự vào thay chỗ trong đội hình.' : ''}`}${Core.isVip(c) ? ' Ghép cùng 2 thẻ thường thì vẫn giữ người này.' : ''}</p>` : ''}</div></div><h3 class="mt">Chọn thẻ để nâng cấp</h3>`;
   },
   forgeDec() {
@@ -290,21 +293,34 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
   },
   market() {
     const open = st.market.filter(m => m.mine).length;
-    const head = hd('Chợ', seg('mk', [['buy', 'Mua'], ['sell', 'Bán'], ['mine', `Lệnh của tôi${open ? ` (${open})` : ''}`]]));
+    const head = hd('Chợ', seg('mk', [['buy', 'Mua'], ['auc', 'Đấu giá'], ['sell', 'Bán'], ['mine', `Của tôi${open ? ` (${open})` : ''}`]]));
     return head + V['m_' + U.mk]();
   },
   m_buy() {
     const sw = seg('mb', [['card', 'Thẻ'], ['mat', 'Nguyên liệu']]);
-    if (U.mb === 'card') return `<div class="row end tool"><p class="keep">Toàn bộ tin ở đây do người chơi đăng. Tin của bạn nằm đầu danh sách, có người mua là nhận Coin ngay.</p>${sw}</div>${filters(true)}<div class="grid" id="list">${V.marketList()}</div>`;
-    const lots = MK.list.filter(m => m.mat).sort((a, b) => a.r - b.r || a.price / a.n - b.price / b.n);
+    if (U.mb === 'card') return `<div class="row end tool"><p class="keep">Toàn bộ tin ở đây do người chơi đăng. Thẻ nhà vô địch và Legends nằm ở mục Đấu giá.</p>${sw}</div>${filters(true)}<div class="grid" id="list">${V.marketList()}</div>`;
+    const r = +U.sr, max = MK.book.filter(o => o.r === r).reduce((a, o) => a + o.n, 0);
     return `<div class="row end tool"><p>Cửa hàng hệ thống chỉ bán D và C, có hạn mức mỗi ngày. Bậc A trở lên chỉ có từ phân rã thẻ và người chơi khác. D và C ghép lên được tới B ở Kho, mục Nguyên liệu.</p>${sw}</div>
-<div class="panel mt"><h3>Cửa hàng hệ thống</h3><table class="mats">${st.cfg.shop.map((s, r) => { const left = Core.shopLeft(st, r); return `<tr class="${+U.sr === r ? 'hl' : ''}"><td>${matTag(r)}<td class="n num">${s.price} Coin/cái<td class="n dim num">còn ${left}/${s.limit}<td class="n num"><button data-a="shop" data-v="${r}|1" ${left < 1 || st.coin < s.price ? 'disabled' : ''}>+1</button> <button data-a="shop" data-v="${r}|5" ${left < 5 || st.coin < s.price * 5 ? 'disabled' : ''}>+5</button></tr>`; }).join('')}</table></div>
-<div class="panel mt"><h3>Lô người chơi khác</h3><table class="mats"><tr><th>Bậc<th class="n">Số lượng<th class="n">Đơn giá<th class="n">Tổng<th class="opt">Người bán<th></tr>${lots.map(m => `<tr><td>${matTag(m.r)}<td class="n num">${m.n}<td class="n num">${f1(m.price / m.n)}<td class="n num"><b>${m.price}</b><td class="dim opt">${esc(m.seller)}<td class="n"><button data-a="buy" data-v="${m.lid}" ${st.coin < m.price ? 'disabled' : ''}>Mua</button></tr>`).join('') || '<tr><td colspan="6" class="dim">Chưa có ai rao nguyên liệu.</td></tr>'}</table></div>`;
+<div class="panel mt"><h3>Cửa hàng hệ thống</h3><table class="mats">${st.cfg.shop.map((s, r) => { const left = Core.shopLeft(st, r); return `<tr class="${+U.sr === r ? 'hl' : ''}"><td>${matTag(r)}<td class="n num">${s.price} Coin/cái<td class="n dim num">còn ${left}/${s.limit}<td class="n num"><button data-a="shop" data-v="${r}|1" ${left < 1 || st.coin + st.gcoin < s.price ? 'disabled' : ''}>+1</button> <button data-a="shop" data-v="${r}|5" ${left < 5 || st.coin + st.gcoin < s.price * 5 ? 'disabled' : ''}>+5</button></tr>`; }).join('')}</table></div>
+<form data-form="mbuy" class="panel sell mt"><h3>Mua của người chơi</h3><div class="mpick" role="group" aria-label="Bậc nguyên liệu">${RANKS.map((x, i) => `<button type="button" class="r${i}" data-a="u" data-v="sr|${i}" aria-pressed="${i === r}">${matArt(i)}<b>${x}</b><small class="num">${vnN(MK.book.filter(o => o.r === i).reduce((a, o) => a + o.n, 0))}</small></button>`).join('')}</div>
+${max ? `<table class="mats"><tr><th>Đơn giá<th class="n">Còn</tr>${bookOf(r).slice(0, 6).map(o => `<tr><td class="num"><b>${o.unit}</b> Coin<td class="n num">${vnN(o.n)}</tr>`).join('')}</table>
+<label>Số lượng, tối đa ${vnN(max)}<input id="b-n" type="number" inputmode="numeric" min="1" max="${max}" step="1" value="${Math.min(max, +U.bn || 1)}" required></label><div id="b-sum" class="ssum">${buySum(r, Math.min(max, +U.bn || 1))}</div><button class="pri">Mua</button>` : `<p class="dim">${CLOUD && !MK.at ? 'Đang tải chợ...' : `Chưa có ai rao nguyên liệu ${RANKS[r]}.`}</p>`}</form>`;
   },
   marketList() {
-    const so = { price: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, new: (a, b) => b.lid - a.lid }[F.sort];
-    const all = [...st.market, ...MK.list].filter(m => m.pid); if (!all.length) return `<p class="mt" style="grid-column:1/-1">${CLOUD && !MK.at ? 'Đang tải chợ...' : 'Chợ chưa có thẻ nào. Bạn đăng bán ở mục Bán thì mọi người đều thấy.'}</p>`;
-    return all.filter(match).sort((a, b) => (b.mine || 0) - (a.mine || 0) || so(a, b)).map(m => m.mine ? `<div class="lot mine">${card(m, '', '', 'Của bạn')}<button data-a="unlist" data-v="${m.lid}" aria-label="Hủy bán ${esc(player(m.pid).name)} giá ${m.price} Coin">Hủy ${COIN}${m.price}</button><div class="dim">${soon(m) || 'Đang rao bán'}</div></div>` : `<div class="lot">${card(m)}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price || soon(m) ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${soon(m) || esc(m.seller)}</div></div>`).join('') || none();
+    const so = { rank: (a, b) => b.r - a.r || a.price - b.price, price: (a, b) => a.price - b.price, high: (a, b) => b.price - a.price, new: (a, b) => b.lid - a.lid }[F.sort];
+    const all = [...st.market.filter(m => !m.auc), ...MK.list].filter(m => m.pid); if (!all.length) return `<p class="mt" style="grid-column:1/-1">${CLOUD && !MK.at ? 'Đang tải chợ...' : 'Chợ chưa có thẻ nào. Bạn đăng bán ở mục Bán thì mọi người đều thấy.'}</p>`;
+    return all.filter(match).sort(so).map(m => m.mine ? `<div class="lot mine">${card(m, '', '', 'Của bạn')}<button data-a="unlist" data-v="${m.lid}" aria-label="Hủy bán ${esc(player(m.pid).name)} giá ${m.price} Coin">Hủy ${COIN}${m.price}</button><div class="dim">${soon(m) || 'Đang rao bán'}</div></div>` : `<div class="lot">${card(m)}<button class="pri" data-a="buy" data-v="${m.lid}" ${st.coin < m.price || soon(m) ? 'disabled' : ''} aria-label="Mua ${esc(player(m.pid).name)} giá ${m.price} Coin">Mua ${COIN}${m.price}</button><div class="dim">${soon(m) || esc(m.seller)}</div></div>`).join('') || none();
+  },
+  // Sàn đấu giá: thẻ nhà vô địch, Legends
+  m_auc() {
+    const { hours, step, tax } = st.cfg.auction, held = Core.held(st);
+    return `<p class="mt">Mỗi phiên ${hours} giờ, lượt sau cao hơn giá dẫn đầu ít nhất ${step} Coin. Coin trả giá được giữ lại, bị vượt giá thì hoàn đủ. Hết giờ, người trả cao nhất nhận thẻ. Người bán chịu thuế ${tax}%.${held ? ` Bạn đang bị giữ <b class="num">${vnN(held)}</b> Coin.` : ''}</p>${filters()}<div class="grid" id="list">${V.aucList()}</div>`;
+  },
+  aucList() {
+    const one = a => `<div class="lot auc${a.lead ? ' lead' : ''}">${card(a, '', '', a.mine ? 'Của bạn' : a.lead ? 'Đang dẫn' : '')}<div class="num"><small class="dim">${a.bids ? `${a.bids} lượt` : 'Khởi điểm'}</small><b>${COIN}${vnN(a.bid || a.start)}</b></div>
+${a.mine ? `<button data-a="unlist" data-v="${a.lid}" ${a.bids ? 'disabled' : ''}>${a.bids ? 'Đang có người trả' : 'Hủy phiên'}</button>` : a.lead ? '<button disabled>Đang dẫn</button>' : `<button class="pri" data-a="bidbox" data-v="${a.id}" aria-label="Trả giá ${esc(player(a.pid).name)}, từ ${Core.nextBid(st, a)} Coin">Trả từ ${COIN}${vnN(Core.nextBid(st, a))}</button>`}<div class="dim">${left(a.end)}</div><div class="dim">${a.bids ? 'Dẫn đầu: ' + esc(a.lead ? 'bạn' : a.bname) : 'Bán: ' + esc(a.name)}</div></div>`;
+    if (!MK.aucs.length) return `<p style="grid-column:1/-1">${CLOUD && !MK.at ? 'Đang tải sàn đấu giá...' : 'Chưa có phiên nào. Đưa thẻ nhà vô địch hoặc Legends của bạn lên ở mục Bán.'}</p>`;
+    return MK.aucs.filter(match).map(one).join('') || none();
   },
   m_sell() {
     const sw = seg('sk', [['card', 'Thẻ'], ['mat', 'Nguyên liệu']]);
@@ -316,24 +332,24 @@ ${evo ? `<button class="${c.u === MAXU && fr ? 'pri' : ''}" data-a="evo" data-v=
 <div id="s-sum" class="ssum">${sellSum(n, pr)}</div><button class="pri" ${st.mat[r] ? '' : 'disabled'}>Xác nhận đăng bán</button></form>`;
     }
     const xs = sellable(), c = xs.find(c => c.id === +U.sel) || xs[0];
-    if (!c) return `<div class="row end tool"><p>Chọn thẻ rảnh để rao bán.</p>${sw}</div><p class="mt">Chưa có thẻ nào bán được. Thẻ đang trong đội hình, đăng ký đấu trường hoặc bị khóa không bán được.</p>`;
+    if (!c) return `<div class="row end tool"><p>Chọn thẻ rảnh để rao bán.</p>${sw}</div><p class="mt">Chưa có thẻ nào bán được. Thẻ quà, thẻ đang trong đội hình, đăng ký đấu trường hoặc bị khóa không bán được.</p>`;
     U.sel = c.id;
-    const h = Core.avgPrice(MK.hist, c.pid, c.r), a = h && (h.own || !Core.isVip(c)) ? h : null, pr = +U.sp || (a && !c.u ? a.v : Core.cardVal(st, c)); // thẻ VIP, Legends không so giá với thẻ thường cùng hạng
-    return `<div class="row end tool"><p class="keep">Người chơi khác thấy tin ngay. Tin treo ${st.cfg.market.days} ngày, không ai mua thì thẻ tự về kho, không mất phí.</p>${sw}</div>
-<div class="two"><div>${card(c)}</div><form data-form="sell" class="panel sell"><h3>${esc(player(c.pid).name)} ${rankTag(c)}, OVR ${Core.ovr(c)}</h3><label>Giá bán (Coin)<input id="s-p" type="number" min="1" step="1" value="${pr}" required></label>
-<div class="dim">${a ? `Giá trung bình thẻ +0 ${a.own ? 'của người này' : 'cùng hạng'}: ${a.v} Coin (${a.n} giao dịch).` : 'Chưa có giao dịch nào để tham khảo giá.'} Đặt được ${Core.rangeText(st, c)}.${Core.rare(st, c) ? ` Thẻ hạng S trở lên: đăng xong ${st.cfg.market.wait} phút mới mua được, đăng từ 0h đến ${st.cfg.market.night}h thì ${st.cfg.market.morning}h sáng mới mua được.` : ''}</div>
-<div id="s-sum" class="ssum">${sellSum(1, pr)}</div><button class="pri">Xác nhận đăng bán</button></form></div>
+    const h = Core.avgPrice(MK.hist, c.pid, c.r), a = h, auc = Core.isVip(c), pr = +U.sp || (auc ? Core.cardVal(st, c) : Math.max(Core.priceRange(st, c)[0], a && !c.u ? a.v : Core.cardVal(st, c)));
+    return `<div class="row end tool"><p class="keep">${auc ? `Thẻ này bán qua sàn Đấu giá: phiên ${st.cfg.auction.hours} giờ mở ngay khi lên sàn, có người trả giá thì không hủy được. Không ai trả thì thẻ về kho, không mất thuế.` : `Người chơi khác thấy tin ngay. Tin treo ${st.cfg.market.days} ngày, không ai mua thì thẻ tự về kho, không mất phí.`}</p>${sw}</div>
+<div class="two"><div>${card(c)}</div><form data-form="sell" class="panel sell"><h3>${esc(player(c.pid).name)} ${rankTag(c)}, OVR ${Core.ovr(c)}</h3><label>${auc ? 'Giá khởi điểm' : 'Giá bán'} (Coin)<input id="s-p" type="number" min="1" step="1" value="${pr}" required></label>
+<div class="dim">${auc ? `Từ ${st.cfg.quickSell[c.r]} Coin trở lên.` : `${a ? `Giá trung bình thẻ +0 ${a.own ? 'của người này' : 'cùng hạng'}: ${a.v} Coin (${a.n} giao dịch).` : 'Chưa có giao dịch nào để tham khảo giá.'} Đặt được ${Core.rangeText(st, c)}.${Core.rare(st, c) ? ` Thẻ hạng S trở lên: đăng xong ${st.cfg.market.wait} phút mới mua được, đăng từ 0h đến ${st.cfg.market.night}h thì ${st.cfg.market.morning}h sáng mới mua được.` : ''}`}</div>
+<div id="s-sum" class="ssum">${sellSum(1, pr, auc)}</div><button class="pri">${auc ? 'Mở phiên đấu giá' : 'Xác nhận đăng bán'}</button></form></div>
 <h3 class="mt">Chọn thẻ để bán</h3>${filters()}<div class="grid" id="list">${V.sellList()}</div>`;
   },
   sellList() {
-    return cells(sorted(stock().filter(c => (Core.free(st, c) || inField(c)) && match(c))), c => inField(c) ? card(c, 'disabled', '', 'Đấu trường') : card(c, `data-a="u" data-v="sel|${c.id}" aria-pressed="${c.id === U.sel}"`, '', c.id === U.sel ? 'Đang chọn' : ''), 1) || none();
+    return cells(sorted(stock().filter(c => (Core.free(st, c) || inField(c)) && match(c))), c => noSale(c) ? card(c, 'disabled', '', noSale(c)) : card(c, `data-a="u" data-v="sel|${c.id}" aria-pressed="${c.id === U.sel}"`, '', c.id === U.sel ? 'Đang chọn' : ''), 1) || none();
   },
   m_mine() {
-    const ST = { open: ['Đang rao', ''], sold: ['Đã bán', 'ok'], cancel: ['Đã hủy', 'dim'], expired: ['Hết hạn', 'bad'] };
-    const what = o => o.mat ? `${matArt(o.r)}Nguyên liệu ${RANKS[o.r]}` : `${esc(player(o.pid).name)} ${rankTag(o)}`;
+    const lead = MK.aucs.filter(a => a.lead), ST = { open: ['Đang rao', ''], sold: ['Đã bán', 'ok'], cancel: ['Đã hủy', 'dim'], expired: ['Hết hạn', 'bad'] };
+    const what = o => o.mat ? `${matArt(o.r)}Nguyên liệu ${RANKS[o.r]}` : `${esc(player(o.pid).name)} ${rankTag(o)}${o.auc ? ' <small class="dim">đấu giá</small>' : ''}`;
     const os = st.orders || [], open = os.filter(o => o.status === 'open'), done = os.filter(o => o.status !== 'open');
-    const tb = (list, act) => `<table><tr><th>Ngày<th>Món<th class="n">SL<th class="n">Đơn giá<th class="n">Tổng<th>${act ? '' : 'Kết quả'}<th></tr>${list.map(o => `<tr><td class="num dim">${o.day + 1}${o.end != null && o.end !== o.day ? '→' + (o.end + 1) : ''}<td>${what(o)}<td class="n num">${o.n}<td class="n num">${o.unit}<td class="n num">${o.price}<td><span class="st ${ST[o.status][1]}">${ST[o.status][0]}</span>${o.status === 'sold' ? ` <span class="ok num">+${o.net}</span>` : ''}<td class="n">${act ? `<button data-a="unlist" data-v="${o.lid}">Hủy</button>` : ''}</tr>`).join('')}</table>`;
-    return `<p class="mt">Tin treo ${st.cfg.market.days} ngày, chưa bán được thì thẻ và nguyên liệu tự về kho.</p><div class="panel mt scroll"><h3>Đang rao (${open.length})</h3>${open.length ? tb(open, 1) : '<p class="dim" style="margin:8px 0 0">Chưa có lệnh nào. Rao bán ở tab Bán.</p>'}</div>
+    const tb = (list, act) => `<table><tr><th>Ngày<th>Món<th class="n">SL<th class="n">Đơn giá<th class="n">Tổng<th>${act ? '' : 'Kết quả'}<th></tr>${list.map(o => `<tr><td class="num dim">${o.day + 1}${o.end != null && o.end !== o.day ? '→' + (o.end + 1) : ''}<td>${what(o)}<td class="n num">${o.left < o.n ? `${o.n - o.left}/` : ''}${o.n}<td class="n num">${o.unit}<td class="n num">${o.price}<td><span class="st ${ST[o.status][1]}">${ST[o.status][0]}</span>${o.net ? ` <span class="ok num">+${o.net}</span>` : ''}<td class="n">${act ? `<button data-a="unlist" data-v="${o.lid}">Hủy</button>` : ''}</tr>`).join('')}</table>`;
+    return `<p class="mt">Tin treo ${st.cfg.market.days} ngày, chưa bán được thì thẻ và nguyên liệu tự về kho.</p>${lead.length ? `<div class="panel mt"><h3>Đang dẫn đầu đấu giá (${lead.length})</h3>${lead.map(a => `<div class="row end" style="margin-top:8px"><span><b>${esc(player(a.pid).name)}</b> ${rankTag(a)}</span><span class="num">${vnN(a.bid)} Coin, ${left(a.end, 1).toLowerCase()}</span></div>`).join('')}</div>` : ''}<div class="panel mt scroll"><h3>Đang rao (${open.length})</h3>${open.length ? tb(open, 1) : '<p class="dim" style="margin:8px 0 0">Chưa có lệnh nào. Rao bán ở tab Bán.</p>'}</div>
 <div class="panel mt scroll"><h3>Lịch sử</h3>${done.length ? tb(done) : '<p class="dim" style="margin:8px 0 0">Chưa có lệnh nào kết thúc.</p>'}</div>`;
   },
   pred() {
@@ -437,11 +453,18 @@ ${ss !== NOW ? '' : set('Legends', `Mở ra ở hạng ${RANKS[Core.VIP_R]}, ch�
   },
 };
 // Tóm tắt lệnh bán: số lượng × đơn giá, phí, Coin thực nhận
-function sellSum(n, p) {
+function sellSum(n, p, auc) {
+  if (auc && p > 0) { const q = Core.netAuction(st, Math.floor(p)); return `<div><span>Chốt đúng giá khởi điểm</span><b class="num">${vnN(Math.floor(p))} Coin</b></div><div><span>Thuế ${st.cfg.auction.tax}%</span><b class="num bad">−${vnN(Math.floor(p) - q)}</b></div><div class="tot"><span>Thực nhận ít nhất</span><b class="num ok">${vnN(q)} Coin</b></div>`; }
   n = Math.max(1, Math.floor(n) || 1); p = Math.max(0, Math.floor(p) || 0);
   if (!p) return '<span class="dim">Nhập đơn giá để xem số Coin thực nhận.</span>';
   const tot = n * p, got = Core.net(st, tot);
   return `<div><span>${n} × ${p}</span><b class="num">${tot} Coin</b></div><div><span>Phí chợ ${st.cfg.fee}%</span><b class="num bad">−${tot - got}</b></div><div class="tot"><span>Thực nhận nếu bán hết</span><b class="num ok">${got} Coin</b></div>`;
+}
+// Sổ lệnh nguyên liệu: máy chủ đã gộp theo đơn giá, ở đây tính tổng cho người mua xem trước
+const bookOf = r => MK.book.filter(o => o.r === r).sort((a, b) => a.unit - b.unit), quoteMat = (r, n) => Core.matchMat(bookOf(r).map(o => ({ id: 0, unit: o.unit, left: o.n })), n);
+function buySum(r, n) {
+  n = Math.floor(n) || 0; const q = quoteMat(r, n); if (n < 1) return '<span class="dim">Nhập số lượng để xem tổng Coin.</span>'; if (q.got < n) return `<span class="bad">Chợ chỉ còn ${vnN(q.got)}.</span>`;
+  return `<div><span>${vnN(n)} nguyên liệu ${RANKS[r]}, giá thấp trước</span><b class="num">trung bình ${f1(q.total / n)}</b></div><div class="tot"><span>Tổng phải trả</span><b class="num ${q.total > st.coin ? 'bad' : ''}">${vnN(q.total)} Coin</b></div>`;
 }
 let shown;
 function render() {
@@ -474,8 +497,8 @@ ${ls.length > 1 ? `<div class="life">${ls.map(x => `<span class="${x.id === p.id
 <div class="dim">${DATA.clubs[p.club].name}, ${LV[p.lane]}${p.leg || p.vip ? '' : ', ' + SEA[ssOf(p)]}. Bạn có ${st.cards.filter(x => x.pid === c.pid && x.r === c.r).length} thẻ ${esc(p.name)} hạng ${RANKS[c.r]}, mỗi thẻ có chỉ số phụ riêng.${p.tbd ? ' Chưa có tên HLV mùa này.' : ''}</div></div>
 ${inField(c) ? '<p class="dim">Thẻ đang đăng ký đấu trường, gỡ khỏi đội mới bán hoặc phân rã được.</p>' : ''}<div class="acts"><button data-a="use" data-v="${c.id}" ${sq ? 'disabled' : ''}>${sq ? 'Đang trong đội hình' : 'Đưa vào đội hình'}</button>
 <button class="pri" data-a="forge" data-v="${k}">Nâng cấp, tiến hóa, phân rã</button>
-${top ? '' : `<button class="h" data-a="qs" data-v="${k}" ${dear ? 'data-sure="Bấm lần nữa để bán"' : ''} ${off}>Quick Sell<small>nhận ${st.cfg.quickSell[c.r]} Coin</small></button>`}
-<button class="h" data-a="go" data-v="sell|card|${k}" ${off}>Bán trên chợ<small>tự đặt giá</small></button>${lock}</div></div>`);
+${top ? '' : `<button class="h" data-a="qs" data-v="${k}" ${dear ? 'data-sure="Bấm lần nữa để bán"' : ''} ${off}>Quick Sell<small>nhận ${st.cfg.quickSell[c.r]} Coin${c.g ? ' quà' : ''}</small></button>`}
+<button class="h" data-a="go" data-v="sell|card|${k}" ${c.g ? 'disabled' : off}>${top ? `Đấu giá<small>${c.g ? 'thẻ quà, không bán được' : `phiên ${st.cfg.auction.hours} giờ`}</small>` : `Bán trên chợ<small>${c.g ? 'thẻ quà, không bán được' : 'tự đặt giá'}</small>`}</button>${lock}</div></div>`);
 }
 // Màn đấu: từng kèo hai đội lao vào, OVR đếm lên rồi mới lộ bên thắng, cuối cùng là hạng mới; xem lại thì hiện ngay
 const BEAT = 1.5; // giây mỗi kèo
@@ -500,7 +523,7 @@ function evoModal() {
   const c0 = st.cards.find(c => c.id === evoSel[0]); if (!c0) return close();
   const cand = st.cards.filter(c => c.r === c0.r && c.u === MAXU && Core.usable(st, c) && Core.isCoach(c) === Core.isCoach(c0) && (!Core.isVip(c) || c.pid === c0.pid)).sort((a, b) => (b.pid === c0.pid) - (a.pid === c0.pid) || b.b - a.b);
   const e = evoSel.length === 3 ? Core.evoPreview(st, evoSel) : null;
-  const pv = e && !e.err ? `<div class="panel ok-b"><b>Kết quả: thẻ hạng ${RANKS[e.r]}, OVR gốc ${e.b}</b><div class="dim">${e.pids.length === 1 ? `Giữ nguyên ${player(e.pids[0]).name}.` : `Tuyển thủ quay đều trong ${e.pids.map(p => player(p).name).join(', ')} (mỗi người ${Math.round(100 / e.pids.length)}%).`} OVR gốc = trung bình ${e.cs.map(c => c.b).join(', ')} làm tròn xuống + ${st.cfg.evoBonus}.${e.lanes.length ? ' Có thẻ đang trong đội hình: thẻ mới tự vào thay, khác vị trí thì thẻ mạnh nhất còn lại vào thay.' : ''}</div></div>` : `<div class="dim">${e ? e.err : `Chọn thêm ${3 - evoSel.length} thẻ ${RANKS[c0.r]} đã +${MAXU}. ${Core.isVip(c0) ? `Hai thẻ kia là nguyên liệu, kết quả vẫn là ${player(c0.pid).name}.` : 'Ba thẻ trùng người thì giữ người đó, khác người thì quay ngẫu nhiên trong số họ.'}`}</div>`;
+  const pv = e && !e.err ? `<div class="panel ok-b"><b>Kết quả: thẻ hạng ${RANKS[e.r]}, OVR gốc ${e.b}</b><div class="dim">${e.pids.length === 1 ? `Giữ nguyên ${player(e.pids[0]).name}.` : `Tuyển thủ quay đều trong ${e.pids.map(p => player(p).name).join(', ')} (mỗi người ${Math.round(100 / e.pids.length)}%).`} OVR gốc = trung bình ${e.cs.map(c => c.b).join(', ')} làm tròn xuống + ${st.cfg.evoBonus}.${e.lanes.length ? ' Có thẻ đang trong đội hình: thẻ mới tự vào thay, khác vị trí thì thẻ mạnh nhất còn lại vào thay.' : ''}${e.g ? ' <b class="bad">Có thẻ quà nên thẻ mới khóa giao dịch.</b>' : ''}</div></div>` : `<div class="dim">${e ? e.err : `Chọn thêm ${3 - evoSel.length} thẻ ${RANKS[c0.r]} đã +${MAXU}. ${Core.isVip(c0) ? `Hai thẻ kia là nguyên liệu, kết quả vẫn là ${player(c0.pid).name}.` : 'Ba thẻ trùng người thì giữ người đó, khác người thì quay ngẫu nhiên trong số họ.'}`}${evoSel.some(id => cardOf(id)?.g) ? ' Có thẻ quà nên thẻ mới khóa giao dịch.' : ''}</div>`;
   modal(`<div class="row end"><h2>Tiến hóa ${RANKS[c0.r]} lên ${RANKS[c0.r + 1]}</h2><b>${evoSel.length}/3</b></div>${pv}
 <div class="grid">${cells(cand, c => card(c, `data-a="evopick" data-v="${c.id}"`, '', evoSel.includes(c.id) ? 'Đã chọn' : Core.inSquad(st, c) ? 'Đội hình' : ''))}</div>
 ${cand.length < 3 ? `<p class="bad mt">Mới có ${cand.length} thẻ ${RANKS[c0.r]} đã +${MAXU} dùng được. Cần 3 thẻ, mỗi thẻ tốn 15 nguyên liệu ${RANKS[c0.r]} để nâng lên +${MAXU}.</p>` : ''}
@@ -530,7 +553,7 @@ const about = c => {
     title: p.ttl ? ['LEGEND', p.ttl.join(' ').toUpperCase()] : p.leg ? ['LEGEND', p.cup + ' CÚP'] : p.vip ? [p.vip, p.fmvp ? 'FMVP' : 'VÔ ĐỊCH'] : p.aw?.[1] && p.aw[0] === 'Vô địch' ? ['VÔ ĐỊCH', SEA[ssOf(p)].toUpperCase()] : null, say: `${p.name}, hạng ${rank}, OVR ${ovr}${c.isNew ? ', thẻ mới' : ''}` };
 };
 // Lật xong: nút chính mở luôn Pack cùng loại (túi còn thì dùng túi), hết Coin thì nút chính là so đội hình
-const again = type => { const own = st.packs[type] || 0, price = st.cfg.packs[type].price; return own ? `Mở tiếp (còn ${own})` : type !== 'Event' && st.coin >= price ? `Mua thêm ${price.toLocaleString('vi-VN')} Coin` : ''; };
+const again = type => { const own = packsOf(type), { price, gift } = st.cfg.packs[type]; return own ? `Mở tiếp (còn ${own})` : type !== 'Event' && !gift && st.coin + st.gcoin >= price ? `Mua thêm ${price.toLocaleString('vi-VN')} Coin` : ''; };
 const doneBtns = type => { const t = again(type), cmp = (c, k) => `<button class="${c}" data-a="cmp" data-k="${k}">So với đội hình<kbd>${k}</kbd></button>`;
   return `<button data-a="close">Xong<kbd>Esc</kbd></button>${t ? `<button class="pri" data-a="open" data-v="${type}" data-k="Space">${t}<kbd>Space</kbd></button>${cmp('rt', 'S')}` : cmp('pri', 'Space')}`; };
 const INAPP = /Electron/.test(navigator.userAgent), APPURL = 'https://github.com/tienanhkz/ATG-Esports-Card/releases/latest/download/ATG-Esports-Card-Setup.exe'; let incoming = '';
@@ -567,7 +590,7 @@ const A = {
   fopen: (_, b) => { U.fo = !U.fo; b.closest('.flt').classList.toggle('open', U.fo); b.setAttribute('aria-expanded', U.fo); },
   clear: () => { Object.assign(F, { q: '', ss: '', club: '', lane: '', r: '', miss: false }); render(); },
   forge: k => { tab = 'forge'; U.fg = 'up'; U.fs = k; close(); render(); scrollTo(0, 0); },
-  up: async v => { const [id, n] = v.split('|').map(Number); await act('up', id, n); const c = cardOf(id); U.fs = id; render(); toast(`Đã nâng lên ${rankTag(c)}, OVR ${Core.ovr(c)}`); },
+  up: async v => { const [id, n, g] = v.split('|').map(Number); await act('up', id, n, g || 0); const c = cardOf(id); U.fs = id; render(); toast(`Đã nâng lên ${rankTag(c)}, OVR ${Core.ovr(c)}`); },
   evo: v => { evoSel = [+v]; evoModal(); },
   evopick: v => { const id = +v, i = evoSel.indexOf(id); if (i > 0) evoSel.splice(i, 1); else if (i < 0 && evoSel.length < 3) evoSel.push(id); evoModal(); },
   evogo: async () => { const c = await act('evolve', evoSel); evoSel = []; U.fs = c.id; render(); reveal(c); },
@@ -575,11 +598,12 @@ const A = {
   decnone: () => { decSel = []; render(); },
   decgo: async () => { const cs = decCards(), n = await act('dec', cs.map(c => c.id)); decSel = []; render(); toast(`Phân rã ${cs.length} thẻ, +${n} nguyên liệu`); },
   craft: async v => { const [r, n] = v.split('|').map(Number); await act('craft', r, n); render(); toast(`Đã ghép ${n} nguyên liệu ${RANKS[r + 1]}`); },
-  qs: async k => { const g = await act('qs', +k); close(); render(); toast(`+${g} Coin`); },
+  qs: async k => { const { n, g } = await act('qs', +k); close(); render(); toast(`+${n} Coin${g ? ' quà, chỉ dùng ở cửa hàng' : ''}`); },
   lock: async k => { await act('lock', +k); render(); cardModal(k); },
   shop: async v => { const [r, n] = v.split('|').map(Number); await act('shop', r, n); render(); toast(`+${n} nguyên liệu ${RANKS[r]}`); },
   buy: async v => { let c; try { c = await act('buy', +v); } catch (e) { MK.at = 0; loadMarket(); throw e; } MK.list = MK.list.filter(m => m.lid !== +v); render(); toast(c.mat ? `Đã mua ${c.n} nguyên liệu ${RANKS[c.r]}` : `Đã mua ${player(c.pid).name} ${rankTag(c)}`); },
-  unlist: async v => { await act('unlist', +v); render(); toast('Đã hủy lệnh, món hàng về kho'); },
+  bidbox: v => { const a = MK.aucs.find(a => a.id === +v), min = Core.nextBid(st, a); modal(`<h2>Trả giá ${esc(player(a.pid).name)} ${rankTag(a)}</h2><form data-form="bid" data-id="${a.id}" class="sell"><div class="ssum"><div><span>${a.bids ? 'Giá dẫn đầu' : 'Giá khởi điểm'}</span><b class="num">${vnN(a.bid || a.start)} Coin</b></div><div><span>Coin của bạn</span><b class="num">${vnN(st.coin)}</b></div><div><span>Thời gian</span><b>${left(a.end, 1)}</b></div></div><label>Giá bạn trả, từ ${vnN(min)} Coin<input id="bid" type="number" inputmode="numeric" min="${min}" step="1" value="${min}" required></label><p class="dim">Coin bị giữ ngay khi trả giá và không rút lại được. Bị người khác vượt giá thì hoàn đủ.${st.gcoin ? ' Coin quà không dùng được ở đây.' : ''}</p><button class="pri" ${st.coin < min ? 'disabled' : ''}>${st.coin < min ? 'Không đủ Coin' : 'Trả giá'}</button></form>`); },
+  unlist: async v => { await act('unlist', +v); MK.at = 1; render(); toast('Đã hủy lệnh, món hàng về kho'); },
   win: async v => { const [id, c] = v.split(/\|(?=[^|]+$)/), p = st.pred[id] || {}; await act('pred', id, c, p.win === c ? p.lose : null, p.heroes); render(); },
   lose: async v => { const [id, n] = v.split(/\|(?=[^|]+$)/), p = st.pred[id]; await act('pred', id, p.win, +n, p.heroes); render(); },
   heroes: heroModal,
@@ -647,6 +671,9 @@ addEventListener('submit', e => {
     if (f === 'code') { const r = await act('redeem', $('#code').value); render(); toast('Nhận ' + r); return; }
     if (f === 'foe') { const at = +$('#foe').value; if (Core.arenaLeft(st) && AR.foes.some(x => x.rank === at)) { U.af = at; render(); return; } document.activeElement.blur(); U.af = at; await loadArena(at); if (!AR.foes.some(x => x.rank === at)) { U.af = 0; Core.fail(`Hạng ${at} đã đấu hôm nay hoặc ngoài phạm vi`); } render(); return; }
     if (f === 'name') { await act('name', $('#name').value); render(); toast('Đã lưu tên'); return; }
+    if (f === 'mbuy') { const r = +U.sr, n = +$('#b-n').value, q = quoteMat(r, n); try { const b = await act('buyMat', r, n, q.total || 1); U.bn = 1; toast(`Đã mua ${vnN(b.n)} nguyên liệu ${RANKS[r]}, hết ${vnN(b.total)} Coin`); } finally { document.activeElement?.blur(); MK.at = 1; render(); } return; }
+    if (f === 'bid') { const id = +e.target.dataset.id, n = +$('#bid').value; try { await act('bid', id, n); toast(`Đang dẫn đầu với ${vnN(n)} Coin`); } finally { close(); MK.at = 1; render(); } return; }
+    const auc = U.sk === 'card' && Core.isVip(cardOf(U.sel)); if (auc) { await act('auction', +U.sel, +$('#s-p').value); MK.at = 1; U.mk = 'auc'; U.sp = ''; render(); toast(`Đã mở phiên đấu giá ${st.cfg.auction.hours} giờ`); return; }
     const p = +$('#s-p').value, n = U.sk === 'mat' ? +$('#s-n').value : 1;
     if (U.sk === 'mat') await act('listMat', +U.sr, n, p); else await act('list', +U.sel, p);
     U.mk = 'mine'; U.sn = 1; U.sp = ''; render(); toast(`Đã đăng bán ${n} ${U.sk === 'mat' ? 'nguyên liệu' : 'thẻ'}`);
@@ -654,10 +681,11 @@ addEventListener('submit', e => {
 });
 addEventListener('input', e => {
   const t = e.target;
-  if (t.dataset.f && $('#list')) { FULL.clear(); F[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; $('.fbtn').textContent = fBtn(); $('#list').innerHTML = V[tab === 'forge' ? 'forgeList' : tab !== 'market' ? 'invList' : U.mk === 'sell' ? 'sellList' : 'marketList'](); watch(); }
+  if (t.dataset.f && $('#list')) { FULL.clear(); F[t.dataset.f] = t.type === 'checkbox' ? t.checked : t.value; $('.fbtn').textContent = fBtn(); $('#list').innerHTML = V[tab === 'forge' ? 'forgeList' : tab !== 'market' ? 'invList' : U.mk === 'sell' ? 'sellList' : U.mk === 'auc' ? 'aucList' : 'marketList'](); watch(); }
   if (t.dataset.ch) choice[t.dataset.ch] = t.value;
   if (t.id === 'hq') document.querySelectorAll('.pickh button').forEach(b => b.hidden = !b.dataset.n.includes(t.value.toLowerCase()));
-  if (t.id === 's-n' || t.id === 's-p') { U[t.id === 's-n' ? 'sn' : 'sp'] = t.value; $('#s-sum').innerHTML = sellSum(+($('#s-n')?.value || 1), +$('#s-p').value); }
+  if (t.id === 's-n' || t.id === 's-p') { U[t.id === 's-n' ? 'sn' : 'sp'] = t.value; $('#s-sum').innerHTML = sellSum(+($('#s-n')?.value || 1), +$('#s-p').value, U.sk === 'card' && Core.isVip(cardOf(U.sel))); }
+  if (t.id === 'b-n') { U.bn = t.value; $('#b-sum').innerHTML = buySum(+U.sr, +t.value); }
 });
 addEventListener('change', e => {
   const p = e.target.dataset.cfg; if (!p) return; sync();
@@ -694,7 +722,7 @@ async function ask(url, body) {
 function take(j) {
   AC.skew = j.now - Date.now(); AC.seen = Date.now(); st = { ...j.st, cfg: Core.clone(Core.CFG0) };
   if (j.day) toast('Ngày mới: nhận 1 Basic Pack điểm danh');
-  for (const x of (j.sold || []).slice(-3)) toast('Đã bán ' + x);
+  for (const x of (j.news || []).slice(-3)) toast(x);
   if (j.won?.length) toast(`Có kết quả ${j.won.length} trận: nhận ${j.won.reduce((a, b) => a + b, 0)} Coin từ dự đoán`);
 }
 let flying = false, held = null; // held: thay đổi đã hiện trên màn, đợi ngừng bấm mới gửi một lần
@@ -754,7 +782,7 @@ const send = async (url, method) => { let r; try { r = await fetch(url, { method
 const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
 Object.assign(A, {
   retry: () => { AC.view = ''; return refresh(); },
-  delacc: () => modal('<h2>Xóa tài khoản game?</h2><p>Toàn bộ thẻ và Coin bị xóa hẳn, không lấy lại được. Tài khoản ATG Tools vẫn còn.</p><div class="row mt"><button data-a="delgo" data-sure="Bấm lần nữa để xóa hẳn">Xóa vĩnh viễn</button><button class="pri" data-a="close">Giữ lại</button></div>'),
+  delacc: () => modal('<h2>Xóa tài khoản game?</h2><p>Toàn bộ thẻ và Coin bị xóa hẳn, không lấy lại được. Lập lại tài khoản thì không nhận giftcode và vốn tân thủ lần nữa. Tài khoản ATG Tools vẫn còn.</p><div class="row mt"><button data-a="delgo" data-sure="Bấm lần nữa để xóa hẳn">Xóa vĩnh viễn</button><button class="pri" data-a="close">Giữ lại</button></div>'),
   delgo: () => send('/api/auth/account', 'DELETE'),
   logout: () => send('/api/auth/logout', 'POST'),
 });
