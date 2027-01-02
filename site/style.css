@@ -404,3 +404,4 @@ nav button{font-size:11px}.prof .sum{grid-template-columns:1fr}.case{padding:0 1
 .auc .num{display:flex;justify-content:space-between;align-items:center;gap:6px}.auc .num b{display:flex;align-items:center;gap:5px;color:var(--y)}.auc.lead .card{outline:2px solid var(--ok);outline-offset:3px;border-radius:8px}
 .note{display:grid;gap:12px;margin:14px 0 18px}.note>div{border-left:3px solid var(--y);padding-left:12px}.note p{margin:2px 0 0;color:var(--dim);line-height:1.5}.note+.pri{width:100%}
 .bxh{width:100%}.bxh td:nth-child(2){overflow-wrap:anywhere}.bxh .top1{color:#ffe15a}.bxh .top2{color:#d9dfec}.bxh .top3{color:#e0a070}
+@media(max-width:700px){.bxh small{display:block;line-height:1.3}}

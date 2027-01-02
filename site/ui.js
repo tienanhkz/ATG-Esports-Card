@@ -378,7 +378,7 @@ ${next.length ? `<h3 class="mt">Trận sắp tới ${vn(nd)}</h3>${next.map(box)
 <p class="dim mt">Đến nay: ${st.stat.predCoin} Coin, đúng đội thắng ${st.stat.winHit}/${st.stat.winTry}, đúng tướng ${st.stat.heroHit}/${st.stat.heroTry}.</p>`;
   },
   pve() {
-    const tabs = seg('pv', [['day', 'Vòng trong ngày'], ['arena', 'Đấu trường'], ['top', 'Xếp hạng']]);
+    const tabs = seg('pv', [['day', 'Vòng ngày'], ['arena', 'Đấu trường'], ['top', 'Xếp hạng']]);
     if (U.pv === 'top') return V.top(tabs);
     if (U.pv === 'arena') return V.arena(tabs);
     const q = Core.daily(st), Q = { buy: ['Mua 1 thẻ bất kỳ trên chợ', 'Mua lô nguyên liệu không tính.', 'buy|card|'], sell: ['Bán 1 thẻ trên chợ', 'Đăng bán là nhận thưởng ngay, không cần đợi có người mua.', 'sell|card|'] };
