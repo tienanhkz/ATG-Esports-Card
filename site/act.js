@@ -11,7 +11,7 @@ const Acts = {
     return Core.openPack(st, type, type === 'Position' ? one(choice, Core.SIX) : type === 'Region' ? one(choice, ['W26', ...st.cfg.seasons]) : undefined);
   },
   squad(st, a) { for (const id of ids(a, 6)) Core.setSquad(st, id); },
-  up(st, id, n) { let c; for (let i = 0; i < int(n, 1, Core.MAXU); i++) c = Core.upgrade(st, int(id)); return c.id; },
+  up(st, id, n, gift) { let c; for (let i = 0; i < int(n, 1, Core.MAXU); i++) c = Core.upgrade(st, int(id), gift === 1); return c.id; },
   evolve: (st, a) => Core.evolve(st, ids(a, 3)),
   dec: (st, a) => [...new Set(ids(a, 3000))].reduce((n, id) => n + Core.decompose(st, id), 0),
   craft: (st, r, n) => Core.craft(st, int(r, 0, 7), int(n, 1)),
@@ -21,6 +21,10 @@ const Acts = {
   buy: (st, lid, ...r) => Core.buy(st, r.at(-1)), // tham số cuối do máy chủ tra: tin đang bán, đối thủ, quà của mã
   list(st, id, price) { Core.list(st, int(id), int(price, 1, 99999999)); },
   listMat(st, r, n, unit) { Core.listMat(st, int(r, 0, 7), int(n, 1, 999999), int(unit, 1, 999999)); },
+  // Mua nguyên liệu theo bậc và số lượng, máy chủ tự khớp lệnh rẻ nhất
+  buyMat: (st, r, n, max, ...x) => Core.buyMat(st, int(r, 0, 7), int(n, 1, 999999), int(max, 1), x.at(-1)),
+  auction(st, id, start) { Core.auction(st, int(id), int(start, 1, 99999999)); },
+  bid: (st, aid, n, ...x) => Core.bid(st, int(n, 1, 99999999), x.at(-1)),
   unlist: (st, lid) => Core.unlist(st, int(lid)),
   // Cả dự đoán của một trận: đội thắng, số ván thua của đội thắng, các tướng
   pred(st, key, win, lose, heroes) {

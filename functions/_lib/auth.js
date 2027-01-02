@@ -21,7 +21,7 @@ export const post = f => async ({ request, env }) => {
 // Chỉ nhận tài khoản đã gắn ATG Tools; phiên của cách đăng nhập cũ phải vào lại
 export async function who(req, env) {
   const sid = cookie(req, SID); if (!sid) return null;
-  return env.DB.prepare('SELECT a.id, a.uname AS name FROM logins l JOIN accounts a ON a.id = l.uid WHERE l.hash = ? AND l.exp > ? AND a.atg IS NOT NULL').bind(await sha(sid), now()).first();
+  return env.DB.prepare('SELECT a.id, a.uname AS name, a.again FROM logins l JOIN accounts a ON a.id = l.uid WHERE l.hash = ? AND l.exp > ? AND a.atg IS NOT NULL').bind(await sha(sid), now()).first();
 }
 export async function me(req, env) { return await who(req, env) || (() => { throw new Bad('Phiên đăng nhập đã hết', 401); })(); }
 export async function login(env, uid) { // trả cookie của phiên mới
