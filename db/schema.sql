@@ -29,3 +29,8 @@ CREATE INDEX IF NOT EXISTS auctions_open ON auctions (status, end);
 CREATE TABLE IF NOT EXISTS bids (id INTEGER PRIMARY KEY, aid INTEGER NOT NULL, uid INTEGER NOT NULL, amount INTEGER NOT NULL, state INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS bids_uid ON bids (uid, state);
 CREATE INDEX IF NOT EXISTS bids_aid ON bids (aid, state);
+-- Từng lần khớp lệnh nguyên liệu (một lệnh bán được nhiều lần cho nhiều người), để dò gian lận
+CREATE TABLE IF NOT EXISTS fills (id INTEGER PRIMARY KEY, oid INTEGER NOT NULL, uid INTEGER NOT NULL, buyer INTEGER NOT NULL, mat INTEGER NOT NULL, n INTEGER NOT NULL, unit INTEGER NOT NULL, at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS fills_at ON fills (at);
+-- Cặp đáng ngờ quản trị viên đã xem: key là 'người đưa>người nhận', sum là mức chênh lúc xem, vượt mức đó thì hiện lại
+CREATE TABLE IF NOT EXISTS reviews (key TEXT PRIMARY KEY, sum INTEGER NOT NULL, by INTEGER NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;

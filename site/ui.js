@@ -30,7 +30,7 @@ const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của th
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
 const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S luôn là một trong 6 Legends', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện', Coach: 'Ba khu vực, chỉ ra Coach. Chỉ có trong quà, không bán', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
-const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', tp: 'asset', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
+const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', tp: 'asset', fd: 'open', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
 let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', miss: false, sort: 'rank', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
 const isOpen = (s, x = st) => s === NOW || x.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 function load(raw) { // đọc save và đưa về bản mới nhất
@@ -191,8 +191,9 @@ const loadMarket = () => pull(MK, '/api/market', () => { if (tab === 'market' &&
 const loadArena = at => pull(AR, '/api/arena' + (at ? '?at=' + at : ''), () => { Core.arena(st).rank = AR.rank; if (inArena() && idle()) render(); });
 // Mỗi lượt gọi máy chủ đều tính vào hạn mức miễn phí 100.000 lượt/ngày: chỉ tự cập nhật khi đang xem và còn thao tác trong 2 phút qua
 let touched = Date.now(); for (const t of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(t, () => { touched = Date.now(); }, { passive: true });
+const FR = { pairs: [], again: [], at: 0 }, loadFraud = () => pull(FR, '/api/fraud', () => { if (tab === 'fraud') render(); }); // chỉ quản trị viên
 const loadTop = () => pull(TOP, '/api/top', () => { if (inTop()) render(); });
-const fresh = () => { if (document.hidden || Date.now() - touched > 12e4) return; if (tab === 'market' && Date.now() - MK.at > 30e3) loadMarket(); if (inArena() && Date.now() - AR.at > 12e4) loadArena(U.af); if (inTop() && Date.now() - TOP.at > 12e4) loadTop(); };
+const fresh = () => { if (document.hidden || Date.now() - touched > 12e4) return; if (tab === 'market' && Date.now() - MK.at > 30e3) loadMarket(); if (inArena() && Date.now() - AR.at > 12e4) loadArena(U.af); if (inTop() && Date.now() - TOP.at > 12e4) loadTop(); if (tab === 'fraud' && Date.now() - FR.at > 12e4) loadFraud(); };
 const arenaLeft = () => Core.arenaMiss(st).length || AR.at && !AR.foes.length ? 0 : Core.prizeLeft(st), no = n => '#' + n.toLocaleString('vi-VN');
 const pveCount = () => { const q = Core.daily(st); return arenaLeft() + q.rounds.filter(r => Core.canSend(st, r)).length + Object.keys(st.cfg.quest).filter(k => q[k] && !q.paid[k]).length; }; // việc làm được ngay hôm nay
 const packsOf = n => (st.packs[n] || 0) + (st.gpacks[n] || 0), packCount = () => Object.keys(st.cfg.packs).reduce((a, n) => a + packsOf(n), 0);
@@ -435,6 +436,15 @@ ${A.log.length ? `<div class="panel mt"><h3>Lịch sử đấu</h3>${A.log.map(p
 <div class="panel"><h3>Cách tính tài sản</h3><p class="dim">Thẻ và nguyên liệu quy ra Coin theo giá chuẩn trên chợ, thẻ đã nâng thì cao hơn. Thẻ AIC và Legends tính theo giá Pack có thẻ đó.</p><div class="row mt">${admin ? '<button data-a="tab" data-v="admin">Admin: cân bằng kinh tế</button>' : ''}<button data-a="bgm">${BGM.on ? 'Tắt' : 'Bật'} nhạc nền</button>${CLOUD ? '' : '<button data-a="reset">Chơi lại từ đầu</button>'}</div>
 ${CLOUD ? '' : `<h3 class="mt">File tiến trình</h3><p class="dim">Xuất tiến trình ra file để cất giữ, hoặc nhập ở trình duyệt khác và trong app để chơi tiếp.</p><div class="row mt"><button data-a="savefile">Xuất file tiến trình</button><button data-a="loadfile">Nhập file tiến trình</button>${/Windows/.test(navigator.userAgent) && !INAPP ? `<a class="btn" href="${APPURL}">Tải app Windows</a>` : ''}</div>`}<p class="dim mt">Nhạc: E.P.I.C Lives On và Vinh Quang Đang Chờ Ta của Garena Liên Quân Mobile; các bài khác của Kevin MacLeod, <a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>, giấy phép <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></div></div>`;
   },
+  // Kiểm soát gian lận: chỉ quản trị viên, máy chủ chặn người khác
+  fraud() {
+    const who = (n, u) => n ? `<b>${esc(n)}</b> <small class="dim">${u}</small>` : `<b class="bad">đã xóa</b> <small class="dim">${u}</small>`, time = t => { const d = new Date(t * 1e3 + 7 * 36e5).toISOString(); return `${d.slice(8, 10)}/${d.slice(5, 7)} ${d.slice(11, 16)}`; };
+    const item = t => t.mat != null ? `${vnN(t.n)} nguyên liệu ${RANKS[t.mat]}` : `${esc(player(t.pid).name)} ${RANKS[t.r]}+${t.u || 0}`, xs = FR.pairs.filter(p => U.fd === 'done' ? p.done : !p.done);
+    const one = p => `<details class="panel fra ${p.score >= 60 ? 'hi' : ''}"><summary><span class="sc num">${p.score}</span><span class="who">${who(p.fromName, p.from)}<i aria-label="đưa cho"> → </i>${who(p.toName, p.to)}</span><span class="num amt">${vnN(p.sum)} Coin</span></summary><ul>${p.reasons.map(r => `<li>${r}</li>`).join('')}</ul>
+<div class="scroll"><table><tr><th>Lúc<th>Món<th class="n">Giá<th class="n">Giá thường</tr>${p.list.map(t => `<tr><td class="num dim">${time(t.at)}<td>${item(t)} <small class="dim">${t.kind}</small><td class="n num ${t.why === 'over' ? 'bad' : 'ok'}">${vnN(t.price)}<td class="n num dim">${vnN(t.ref)}</tr>`).join('')}</table></div>${p.n > p.list.length ? `<p class="dim">Còn ${p.n - p.list.length} giao dịch cũ hơn.</p>` : ''}<button class="mt" data-a="seen" data-v="${p.key}|${p.sum}${p.done ? '|1' : ''}">${p.done ? 'Đưa lại vào danh sách' : 'Đã xem, ẩn đi'}</button></details>`;
+    return `${hd('Kiểm soát gian lận', seg('fd', [['open', `Cần xem (${FR.pairs.filter(p => !p.done).length})`], ['done', 'Đã xem']]))}<p>Máy dò hai kiểu chuyển của trong 14 ngày: mua giá quá cao để đưa Coin, và bán quá rẻ để đưa thẻ, nguyên liệu. Điểm từ 60 là rất đáng ngờ, 40 đến 59 nên xem qua. Máy chỉ báo, không tự phạt ai.</p>
+${xs.length ? xs.map(one).join('') : `<div class="panel mt"><p>${FR.at ? 'Không có gì cần xem.' : 'Đang tải...'}</p></div>`}${FR.again.length && U.fd !== 'done' ? `<div class="panel mt"><h3>Xóa tài khoản rồi lập lại</h3><table>${FR.again.map(x => `<tr><td>${who(x.name, x.uid)}<td class="n num">đã xóa ${x.n} lần</tr>`).join('')}</table></div>` : ''}`;
+  },
   album() {
     const ss = U.al, list = ss === NOW ? DATA.players : DATA.past.filter(p => p.ss === ss), sfx = ss === NOW ? '' : ' ' + SEA[ss], base = Object.keys(st.owned).filter(k => { const p = player(k.split('|')[0]); return !p.vip && !p.leg && ssOf(p) === ss; }).length, has = v => v.id in st.album, clubs = Object.keys(DATA.clubs).filter(c => list.some(p => p.club === c));
     const set = (t, d, vs) => `<div class="panel mt"><h3>${t}: ${vs.filter(has).length}/${vs.length}</h3><div class="dim">${d}</div><div class="vipset">${vs.map(v => `<div class="${has(v) ? '' : 'miss'}">${vipCard(v, has(v) ? '' : 'Chưa có')}</div>`).join('')}</div></div>`;
@@ -582,6 +592,7 @@ function cmpModal() {
 }
 const A = {
   news: () => notice(),
+  seen: async v => { const [key, sum, undo] = v.split('|'); Object.assign(FR, await ask('/api/fraud', { key, sum: +sum, undo: !!undo }), { at: Date.now() }); AC.user.fraud = FR.open; render(); },
   tab: v => { tab = v; FULL.clear(); close(); render(); scrollTo(0, 0); },
   u: v => { const [, k, x] = v.match(/^(\w+)\|(.*)$/); U[k] = x; if (k === 'sk' || k === 'sel' || k === 'sr') { U.sn = 1; U.sp = ''; } render(); if (k === 'sel' || k === 'fs') $('.two').scrollIntoView({ block: 'nearest' }); },
   go: v => { const [, mk, kind, x] = v.match(/^(\w+)\|(\w+)\|(.*)$/); tab = 'market'; U.mk = mk; if (mk === 'buy') { U.mb = kind; U.sr = x; } else { U.sk = kind; if (kind === 'mat') U.sr = x; else U.sel = x; U.sn = 1; U.sp = ''; } close(); render(); scrollTo(0, 0); },
@@ -806,7 +817,7 @@ function doorFx(root) {
   addEventListener('pageshow', e => e.persisted && root.classList.remove('is-load')); // bấm Quay lại từ ATG Tools
 }
 const send = async (url, method) => { let r; try { r = await fetch(url, { method, headers: { 'content-type': 'application/json' }, body: '{}' }); } catch {} if (!r?.ok) throw Object.assign(new Error('Chưa làm được, kiểm tra mạng rồi thử lại'), { rule: 1 }); location.replace('./'); };
-const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button></div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
+const accPanel = () => !CLOUD ? '' : `<div class="panel mt"><h3>Tài khoản: ${esc(AC.user.name)}</h3><p>Đăng nhập bằng ATG Tools.</p><div class="row mt"><button data-a="logout">Đăng xuất</button><button data-a="delacc">Xóa tài khoản game</button>${AC.user.fraud != null ? `<button class="${AC.user.fraud ? 'pri' : ''}" data-a="tab" data-v="fraud">Kiểm soát gian lận${AC.user.fraud ? ` (${AC.user.fraud})` : ''}</button>` : ''}</div><p class="dim mt"><a href="privacy.html">Quyền riêng tư</a></p></div>`;
 Object.assign(A, {
   retry: () => { AC.view = ''; return refresh(); },
   delacc: () => modal('<h2>Xóa tài khoản game?</h2><p>Toàn bộ thẻ và Coin bị xóa hẳn, không lấy lại được. Lập lại tài khoản thì không nhận giftcode và vốn tân thủ lần nữa. Tài khoản ATG Tools vẫn còn.</p><div class="row mt"><button data-a="delgo" data-sure="Bấm lần nữa để xóa hẳn">Xóa vĩnh viễn</button><button class="pri" data-a="close">Giữ lại</button></div>'),

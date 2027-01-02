@@ -5,6 +5,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 ATG_URL = "https://atg-tools.pages.dev"
+ADMINS = "7" # mã tài khoản xem được trang Kiểm soát gian lận, cách nhau dấu phẩy
 
 [[d1_databases]]
 binding = "DB"

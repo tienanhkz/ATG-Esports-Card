@@ -2,6 +2,7 @@
 import { Bad, json, me, post, who } from '../_lib/auth.js';
 import { foeOf, offerOf, turn } from '../_lib/game.js';
 import { live } from '../_lib/live.js';
+import { isAdmin, suspects } from '../_lib/watch.js';
 // Thứ người chơi không được tự khai: máy chủ tra từ database, đưa vào tham số cuối của lệnh
 const LOOK = {
   redeem: (db, u, v) => db.prepare('SELECT coin, pack FROM codes WHERE code = ? AND off = 0').bind(String(v[0]).trim().toUpperCase().slice(0, 40)).first(),
@@ -19,8 +20,9 @@ const LOOK = {
 // Việc phải ghi cùng lúc với tiến trình. CASE không khớp thì ra NULL, cả giao dịch bị hủy
 const ALSO = {
   buy: (db, u, x, r, t) => [db.prepare('UPDATE offers SET status = CASE WHEN status = 0 THEN 1 END, buyer = ?, at = ? WHERE id = ?').bind(u.id, t, x.lid)],
-  buyMat: (db, u, x, r) => [db.prepare(`UPDATE offers SET (qty, status) = (SELECT CASE WHEN offers.qty = json_extract(j.value, '$[1]') AND offers.status = 0 THEN json_extract(j.value, '$[2]') END, json_extract(j.value, '$[2]') = 0
-    FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = offers.id) WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).bind(JSON.stringify(r.takes))],
+  buyMat: (db, u, x, r, t) => [db.prepare(`UPDATE offers SET (qty, status) = (SELECT CASE WHEN offers.qty = json_extract(j.value, '$[1]') AND offers.status = 0 THEN json_extract(j.value, '$[2]') END, json_extract(j.value, '$[2]') = 0
+    FROM json_each(?1) j WHERE json_extract(j.value, '$[0]') = offers.id) WHERE id IN (SELECT json_extract(value, '$[0]') FROM json_each(?1))`).bind(JSON.stringify(r.takes)),
+    db.prepare(`INSERT INTO fills (oid, uid, buyer, mat, n, unit, at) SELECT o.id, o.uid, ?2, o.mat, json_extract(j.value, '$[1]') - json_extract(j.value, '$[2]'), o.unit, ?3 FROM json_each(?1) j JOIN offers o ON o.id = json_extract(j.value, '$[0]')`).bind(JSON.stringify(r.takes), u.id, t)],
   bid: (db, u, x, r, t, name) => [ // còn đúng giá dẫn đầu lúc đọc và chưa hết giờ thì mới nhận, người bị vượt được hoàn ở lần tải kế tiếp của họ
     db.prepare('UPDATE auctions SET bid = CASE WHEN bid = ?2 AND status = 0 AND end > unixepoch() THEN ?3 END, bidder = ?4, bname = ?5, bids = bids + 1 WHERE id = ?1').bind(x.id, x.bid, r, u.id, name),
     db.prepare('UPDATE bids SET state = 1 WHERE aid = ? AND state = 0').bind(x.id),
@@ -32,7 +34,7 @@ const ALSO = {
 };
 export async function onRequestGet({ request, env }) {
   const u = await who(request, env); if (!u) return json({ user: null });
-  try { return json({ user: { name: u.name }, now: Date.now(), ...await turn(env, u) }); } catch (e) { if (e instanceof Bad) return json({ error: e.message }, e.code); throw e; }
+  try { const fraud = isAdmin(env, u) ? (await suspects(env)).open : undefined; return json({ user: { name: u.name, fraud }, now: Date.now(), ...await turn(env, u) }); } catch (e) { if (e instanceof Bad) return json({ error: e.message }, e.code); throw e; }
 }
 export const onRequestPost = post(async (b, request, env) => {
   const u = await me(request, env);
