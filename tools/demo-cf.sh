@@ -12,6 +12,8 @@ cp -r site functions "$D/"; cp tools/demo/atg.js "$D/functions/api/auth/atg.js"
 printf 'name = "atg-esports-card"\npages_build_output_dir = "site"\ncompatibility_date = "2026-12-01"\n[vars]\nDEMO = "1"\n[[d1_databases]]\nbinding = "DB"\ndatabase_name = "%s"\ndatabase_id = "%s"\n' "$N" "$ID" > "$D/wrangler.toml"
 node tools/demo/hat-giong.mjs > "$D/hat-giong.sql"; cp db/schema.sql "$D/"
 cd "$D"; ! grep -q $MAIN wrangler.toml
+# Bộ đệm Cloudflare dùng chung cho cả tên miền: demo phải có khóa riêng, nếu không chợ của demo và của web thật lẫn vào nhau
+sed -i 's#https://dem\.atg#https://dem-demo.atg#' functions/_lib/keep.js; grep -q 'https://dem-demo\.atg' functions/_lib/keep.js
 node "$W" d1 execute $N --remote --yes --file schema.sql > /dev/null; node "$W" d1 execute $N --remote --yes --file hat-giong.sql > /dev/null; rm hat-giong.sql schema.sql
 sed -i "s/?v=dev/?v=$V/g" site/index.html site/*.js; sed -i 's/<h1>Esports Card/<h1>Card DEMO/; s/<title>/<title>DEMO · /' site/index.html
 node "$W" pages deploy --project-name atg-esports-card --branch demo --commit-dirty=true
