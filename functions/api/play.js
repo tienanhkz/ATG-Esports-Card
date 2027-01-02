@@ -4,7 +4,9 @@ import { foeOf, offerOf, turn } from '../_lib/game.js';
 import { live } from '../_lib/live.js';
 import { isAdmin, suspects } from '../_lib/watch.js';
 // Thứ người chơi không được tự khai: máy chủ tra từ database, đưa vào tham số cuối của lệnh
+const age = async (db, u, v, t) => ({ old: u.created <= t - Core.CFG0.mini.hours * 3600 });
 const LOOK = {
+  mini: age, gacha: age,
   redeem: (db, u, v) => db.prepare('SELECT coin, pack FROM codes WHERE code = ? AND off = 0').bind(String(v[0]).trim().toUpperCase().slice(0, 40)).first(),
   buy: async (db, u, v, t) => {
     const o = Number.isInteger(v[0]) && await db.prepare('SELECT id, uid, name, item, price, opens FROM offers WHERE id = ? AND mat IS NULL AND status = 0 AND end > ?').bind(v[0], t).first();
@@ -34,7 +36,7 @@ const ALSO = {
 };
 export const onRequestGet = get(async ({ request, env }) => {
   const u = await who(request, env); if (!u) return json({ user: null });
-  const fraud = isAdmin(env, u) ? (await suspects(env)).open : undefined; return json({ user: { name: u.name, fraud }, now: Date.now(), ...await turn(env, u) });
+  const fraud = isAdmin(env, u) ? (await suspects(env)).open : undefined; return json({ user: { name: u.name, born: u.created, fraud }, now: Date.now(), ...await turn(env, u) });
 });
 export const onRequestPost = post(async (b, request, env) => {
   const u = await me(request, env);

@@ -44,6 +44,11 @@ const Acts = {
   arset: (st, set, n, id) => Core.setArena(st, one(set, SETS), int(n, 0, 2), int(id)),
   fight: (st, at, key, ...r) => Core.fight(st, r.at(-1), typeof key === 'string' ? key : bad()),
   show(st, a) { if (!Array.isArray(a) || a.length > Core.SHOW) bad(); const s = a.map(id => id ? (st.cards.some(c => c.id === id) ? id : bad()) : null); if (new Set(s.filter(Boolean)).size !== s.filter(Boolean).length) bad(); st.show = s; },
+  // Minigame, Gacha Pack: tham số cuối { old } do máy chủ tra, tài khoản đã đủ 24 giờ chưa
+  mini: (st, g, bet, pick, ...x) => Core.play(st, typeof g === 'string' ? g : bad(), int(bet, 1, 10), pick, x.at(-1)),
+  bjgo: (st, hit) => Core.bjGo(st, hit === 1),
+  gacha: (st, ...x) => Core.gacha(st, x.at(-1)),
+  gachapick: (st, d) => Core.gachaPick(st, int(d, 0, 1)),
   name(st, n) { if (typeof n !== 'string') bad(); st.name = n.replace(/[\u0000-\u001f\u200b-\u200f\u202a-\u202e]/g, '').trim().slice(0, 20); },
   redeem: (st, code, ...r) => Core.redeem(st, typeof code === 'string' ? code : bad(), r.at(-1)),
 };

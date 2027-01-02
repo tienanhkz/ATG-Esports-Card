@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 27, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 28, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
@@ -35,6 +35,9 @@ const CFG0 = {
   quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ
   pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
   arena: { win: 10, prizes: 5, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, số trận thắng có thưởng mỗi ngày (số trận đấu không giới hạn), thách đấu được đội cách tối đa reach% hạng hiện tại, trên hoặc dưới
+  // Minigame và Gacha Pack (chốt 02/01/2027). Hệ số trả đã gồm vốn cược; tỷ lệ tính theo %. hours: tài khoản phải đủ tuổi mới chơi, plays: lượt mỗi trò mỗi ngày
+  // doors: mỗi bậc có 6 mốc OVR rơi đều, hai cửa là [mốc thấp nhất, mốc cao nhất, Coin trả]: 2/6 trả 27, 4/6 trả 14
+  mini: { hours: 24, bet: 10, plays: 5, flip: 2, slots: { pair: [25, 3], three: [2, 10] }, bj: 2, lot: { one: 9, two: 14 }, gacha: { price: 20, plays: 5, doors: [[0, 1, 27], [2, 5, 14]] } },
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá chuẩn thẻ +0: tính tài sản, gợi ý giá bán
@@ -151,12 +154,76 @@ function openPack(st, type, choice) {
   else if (type === 'Event' || P.gift) fail(`${type} Pack không bán`);
   else g = spend(st, P.price, 'Mua Pack');
   st.stat.packs++;
+  return draw3(st, type, choice).map(c => keepCard(st, c, g));
+}
+const keepCard = (st, { pid, r, ...o }, g) => { const isNew = !((pid + '|' + r) in st.owned); return { ...newCard(st, pid, r, { g, ...o }), isNew }; };
+// Quay 3 thẻ của một loại Pack, chưa cho vào kho
+function draw3(st, type, choice) {
+  const P = st.cfg.packs[type];
   return [0, 1, 2].map(() => {
     const r = rollRank(P.odds), top = P.vip && r === VIP_R && rnd() * 100 < (P.vipPct ?? 100);
     const v = top && player(pick(P.vip === 2 ? DATA.legends : DATA.vips).id);
-    const pid = v ? v.id : pick(packPool(type, choice, P.regions && pick([undefined, ...st.cfg.seasons]))).id, isNew = !((pid + '|' + r) in st.owned);
-    return { ...newCard(st, pid, r, { g, ...v ? { b: vipBase(v) } : {} }), isNew };
+    const pid = v ? v.id : pick(packPool(type, choice, P.regions && pick([undefined, ...st.cfg.seasons]))).id;
+    return { pid, r, b: v ? vipBase(v) : rollBase(r), k: rollSeed() };
   });
+}
+
+/* Minigame cược Coin và Gacha Pack. Chỉ dùng Coin thường, trả bằng Coin thường. Máy chủ quay và ghi trong cùng một giao dịch nên tải lại trang không quay lại được.
+   Ván Blackjack và gói Gacha đang dở nằm trong st.mini, phần chưa được xem phải đi qua veil() trước khi gửi xuống trình duyệt */
+const GAMES = ['flip', 'slots', 'bj', 'lot'], die = n => Math.floor(rnd() * n);
+function mini(st) {
+  const m = st.mini ||= { day: -1, n: {}, log: [], bj: null, gacha: null }; if (m.day !== st.day) { m.day = st.day; m.n = {}; } return m;
+}
+const playsLeft = (st, g) => Math.max(0, (g === 'gacha' ? st.cfg.mini.gacha : st.cfg.mini).plays - (mini(st).n[g] || 0));
+function turnstile(st, g, cost, x) { // x: { old } do máy chủ đưa
+  if (!x?.old) fail(`Tài khoản phải lập đủ ${st.cfg.mini.hours} giờ mới chơi được`);
+  if (!playsLeft(st, g)) fail('Hôm nay đã hết lượt trò này'); if (st.coin < cost) fail('Không đủ Coin thường');
+  coin(st, -cost, g === 'gacha' ? 'Gacha Pack' : 'Minigame'); const m = mini(st); m.n[g] = (m.n[g] || 0) + 1; return m;
+}
+function pays(st, r) { // trả thưởng và ghi vào lịch sử 12 lượt gần nhất
+  if (r.pay) coin(st, r.pay, r.g === 'gacha' ? 'Gacha Pack' : 'Minigame'); const m = mini(st); m.log.push({ ...r, date: st.date }); m.log = m.log.slice(-12); return r;
+}
+function play(st, g, bet, pick, x) {
+  const C = st.cfg.mini; if (!GAMES.includes(g) || !Number.isInteger(bet) || bet < 1 || bet > C.bet) fail(`Mức cược từ 1 đến ${C.bet} Coin`);
+  if (g === 'flip' && pick !== 0 && pick !== 1) fail('Chọn Sấp hoặc Ngửa'); if (g === 'lot' && !(Number.isInteger(pick) && pick >= 0 && pick <= 99)) fail('Chọn số từ 00 đến 99');
+  if (g === 'bj' && mini(st).bj) fail('Ván trước chưa xong');
+  const m = turnstile(st, g, bet, x);
+  if (g === 'flip') { const got = die(2); return pays(st, { g, bet, pick, got, pay: got === pick ? bet * C.flip : 0 }); }
+  if (g === 'lot') { const got = die(100); return pays(st, { g, bet, pick, got, pay: bet * (got === pick ? C.lot.two : got % 10 === pick % 10 ? C.lot.one : 0) }); }
+  if (g === 'slots') { // quay kết quả trước rồi mới xếp hình cho khớp, nên tỷ lệ đúng như công bố
+    const z = rnd() * 100, [p3, x3] = C.slots.three, [p2, x2] = C.slots.pair, k = z < p3 ? 3 : z < p3 + p2 ? 2 : 1, s = [0, 1, 2, 3, 4, 5]; for (let i = 5; i > 0; i--) { const j = die(i + 1); [s[i], s[j]] = [s[j], s[i]]; }
+    const got = k === 3 ? [s[0], s[0], s[0]] : s.slice(0, 3); if (k === 2) { const odd = die(3); got[0] = got[1] = got[2] = s[0]; got[odd] = s[1]; }
+    return pays(st, { g, bet, got, pay: bet * (k === 3 ? x3 : k === 2 ? x2 : 0) });
+  }
+  m.bj = { bet, you: [deal1(), deal1()], him: [deal1(), deal1()] }; // him[1] là lá úp
+  return bjVal(m.bj.you) === 21 || bjVal(m.bj.him) === 21 ? bjEnd(st) : null; // nhà cái có 21 tự nhiên thì lộ ngay, không để người chơi rút thêm
+}
+// Blackjack: mỗi lá rút độc lập. Mã lá 0–51, hàng đơn vị chia 13 là A, 2…10, J, Q, K
+const deal1 = () => die(52), bjVal = cs => { let t = 0, a = 0; for (const c of cs) { const v = Math.min(c % 13 + 1, 10); t += v; a += v === 1; } return a && t <= 11 ? t + 10 : t; };
+function bjGo(st, hit) {
+  const b = mini(st).bj; if (!b) fail('Không có ván nào đang chơi');
+  if (hit) { b.you.push(deal1()); if (bjVal(b.you) < 21) return null; }
+  return bjEnd(st);
+}
+function bjEnd(st) {
+  const m = mini(st), { bet, you, him } = m.bj, v = bjVal(you), nat = cs => cs.length === 2 && bjVal(cs) === 21;
+  if (v <= 21 && !nat(you) && !nat(him)) while (bjVal(him) < 17) him.push(deal1());
+  const h = bjVal(him), out = v > 21 ? 'lose' : nat(you) !== nat(him) ? nat(you) ? 'win' : 'lose' : h > 21 || v > h ? 'win' : v === h ? 'draw' : 'lose';
+  m.bj = null; return pays(st, { g: 'bj', bet, you, him, out, pay: out === 'win' ? bet * st.cfg.mini.bj : out === 'draw' ? bet : 0 });
+}
+function gacha(st, x) {
+  if (mini(st).gacha) fail('Gói trước chưa chọn cửa'); if (st.cards.length > 2990) fail('Kho đã đầy, phân rã hoặc bán bớt thẻ');
+  const m = turnstile(st, 'gacha', st.cfg.mini.gacha.price, x), cards = draw3(st, 'Basic'), mark = die(3); st.stat.packs++; m.gacha = { cards, mark, r: cards[mark].r }; return null;
+}
+function gachaPick(st, d) {
+  const m = mini(st), G = m.gacha; if (!G) fail('Không có gói nào đang mở'); const door = st.cfg.mini.gacha.doors[d] || fail('Chọn một trong hai cửa');
+  const at = G.cards[G.mark].b - lo(G.r), pay = at >= door[0] && at <= door[1] ? door[2] : 0, cards = G.cards.map(c => keepCard(st, c));
+  m.gacha = null; pays(st, { g: 'gacha', bet: st.cfg.mini.gacha.price, r: G.r, pick: d, got: cards[G.mark].b, pay }); return { cards, mark: G.mark, pick: d, pay };
+}
+// Bản gửi xuống trình duyệt: giấu lá úp của nhà cái và các thẻ trong gói Gacha chưa chọn cửa
+function veil(st) {
+  const { bj, gacha: G } = st.mini || {}; if (!bj && !G) return st;
+  return { ...st, mini: { ...st.mini, bj: bj && { ...bj, him: [bj.him[0]] }, gacha: G && { mark: G.mark, r: G.r } } };
 }
 
 /* Kho thẻ */
@@ -610,7 +677,7 @@ function tidy(s) {
   return s;
 }
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
-globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, enrolled, free, usable,
+globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, mini, playsLeft, play, bjGo, bjVal, gacha, gachaPick, veil, inSquad, listed, enrolled, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
   buy, buyMat, matchMat, sellOk, aucOnly, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, minPrice, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, prizeLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

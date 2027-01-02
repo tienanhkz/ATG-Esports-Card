@@ -24,13 +24,13 @@ const IC = {
 };
 const COIN = '<i class="cn" aria-hidden="true"></i>';
 // Màu ánh sau từng túi Pack trong cửa hàng
-const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Event: '#c99a1e', Elite: '#7a3fe0', Coach: '#2a8fa8' };
+const GLOW = { Legend: '#b88a2a', Region: '#c23a86', Champion: '#1f8a5c', Basic: '#5b5238', Premium: '#3f6fe0', Position: '#a8602a', Event: '#c99a1e', Elite: '#7a3fe0', Coach: '#2a8fa8', Gacha: '#c2477a' };
 const SEA = DATA.seasons, NOW = 'W26', ssOf = p => p.ss || NOW; // bộ của thẻ: mùa AOG hoặc khu vực RPL, GCS; thẻ AOG mùa hiện tại không ghi ss
 // Chữ trên thẻ từng bộ: góc trái, dòng chân, hoa văn nền
 const SET = { W26: ['ĐÔNG 2026', 'AOG Winter 2026', 'winter'], RPL: ['RPL 2026', 'RPL Winter 2026', 'winter'], GCS: ['GCS 2026', 'GCS Summer 2026', 'summer'], S26: ['XUÂN 2026', 'AOG Spring 2026', 'spring'], W25: ['ĐÔNG 2025', 'AOG Winter 2025', 'winter'], S25: ['XUÂN 2025', 'AOG Spring 2025', 'spring'] };
 const PK = { Legend: 'Chỉ ra B, A, S. Thẻ S luôn là một trong 6 Legends', Region: 'Chọn một khu vực: AOG, RPL hoặc GCS', Champion: 'Chỉ ra B, A, S. Thẻ S có 50% là bản vô địch AIC 2026', Basic: 'Tuyển thủ và Coach AOG, RPL, GCS', Premium: 'Ba khu vực, tăng tỷ lệ thẻ cấp cao', Position: 'Ba khu vực, theo vị trí bạn chọn', Event: 'Chỉ nhận từ sự kiện', Coach: 'Ba khu vực, chỉ ra Coach. Chỉ có trong quà, không bán', Elite: 'Ba khu vực, không ra hạng D' };
 let OP = null; // các thẻ của Pack vừa mở
-const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', tp: 'asset', fd: 'open', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
+const U = { iv: 'card', mk: 'buy', mb: 'card', sk: 'card', pv: 'day', fg: 'up', fs: '', sel: '', sr: '0', sn: 1, sp: '', al: NOW, as: 'atk', mg: 'flip', bet: 5, lot: '', tp: 'asset', fd: 'open', af: 0, ak: '' }; // tab con, form bán; Đấu trường: bộ đội đang xếp, hạng đang xem kèo, mã kèo đang hiện
 let st, tab = 'squad', F = { q: '', ss: '', club: '', lane: '', r: '', miss: false, sort: 'rank', order: 'rank' }, choice = { Position: 'JGL', Region: NOW }, evoSel = [];
 const isOpen = (s, x = st) => s === NOW || x.cfg.seasons.includes(s), openSea = () => Object.fromEntries(Object.entries(SEA).filter(([s]) => isOpen(s)));
 function load(raw) { // đọc save và đưa về bản mới nhất
@@ -57,7 +57,7 @@ async function checkAdmin() {
 }
 // Lịch và kết quả thật: repo ATG sync từ Liquipedia mỗi đêm 23:30 giờ VN
 const SRC = 'https://atg-tools.pages.dev/', LIVE_ERR = { e: '' };
-const save = () => { if (CLOUD) return; saved = JSON.stringify(st); try { localStorage.setItem(KEY, saved); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình', 1); } };
+const save = () => { if (CLOUD) return; const now = JSON.stringify(st); if (now === saved) return; saved = now; try { localStorage.setItem(KEY, saved); } catch { toast('Trình duyệt đang chặn lưu dữ liệu, tải lại trang sẽ mất tiến trình', 1); } };
 // Mở nhiều tab: tab khác vừa lưu thì lấy bản đó trước khi làm tiếp. Không có bước này thì tab cũ ghi đè save cũ, Coin đã mở Pack quay lại
 function sync() {
   if (CLOUD) return false;
@@ -254,7 +254,10 @@ const V = {
 <div><div class="odds">${P.odds.map((o, i) => o ? `<i class="r${i}" style="width:${o}%"></i>` : '').join('')}</div><div class="ol num mt" style="margin-top:6px">${P.odds.map((o, i) => o ? `<span><i class="rd r${i}" style="margin-right:5px"></i>${RANKS[i]} ${pct(o)}</span>` : '').join('')}</div></div>
 <button class="pri buy" data-a="open" data-v="${n}" ${lack > 0 || ev && !own ? 'disabled' : ''}>${ev && !own ? 'Chưa có Pack' : `Mở 1 pack <b>${own ? 'Có ' + own : `${COIN}${P.price.toLocaleString('vi-VN')}`}</b>`}</button>${lack > 0 ? `<div class="dim">Còn thiếu ${lack} Coin</div>` : lock ? `<div class="dim">${lock}</div>` : ''}</div>${P.vip ? `<div class="fan" aria-hidden="true">${(P.vip === 2 ? LEGFAN : ['TEN-JGL-V', 'TEN-DSL-V', 'TEN-MID-V']).map(id => vipCard(player(id))).join('')}</div>` : ''}</div>`;
     };
-    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.${st.gcoin ? ` Bạn có <b class="num">${vnN(st.gcoin)}</b> Coin quà, chỉ tiêu được ở đây và cửa hàng nguyên liệu, món mua bằng Coin quà không bán lại được.` : ''}</p><div class="packs">${[...packsOf('Coach') ? ['Coach'] : [], 'Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]])).join('')}</div>`;
+    const G = st.cfg.mini.gacha, gp = Core.mini(st).gacha, gl = Core.playsLeft(st, 'gacha'), wait = young(), gno = !gp && (wait || !gl || st.coin < G.price);
+    const gacha = `<div class="panel pk" style="--g:${GLOW.Gacha}"><button class="pkart" data-a="ginfo" aria-label="Xem luật Gacha Pack">${pack3d('Gacha')}</button><div class="pki"><div class="pkh"><h3>Gacha Pack</h3><button data-a="ginfo">Luật</button><div class="dim">Thẻ như Basic, thêm phần đoán OVR của 1 thẻ để lấy lại Coin. Kết quả nào cũng giữ đủ 3 thẻ</div></div>
+<div class="dim">Còn <b class="num">${gl}/${G.plays}</b> gói hôm nay. Chỉ dùng Coin thường.</div><button class="pri buy" data-a="gacha" ${gno ? 'disabled' : ''}>${gp ? 'Chọn cửa để lật thẻ' : `Mở 1 gói <b>${COIN}${G.price}</b>`}</button>${gp ? '' : wait ? `<div class="dim">${wait}</div>` : !gl ? '<div class="dim">0h có lượt mới</div>' : st.coin < G.price ? `<div class="dim">Còn thiếu ${G.price - st.coin} Coin thường</div>` : ''}</div></div>`;
+    return `${hd('Cửa hàng Pack')}<p>Mỗi Pack 3 thẻ, hạng từng thẻ quay độc lập. Pack có sẵn được dùng trước khi trừ Coin.${st.gcoin ? ` Bạn có <b class="num">${vnN(st.gcoin)}</b> Coin quà, chỉ tiêu được ở đây và cửa hàng nguyên liệu, món mua bằng Coin quà không bán lại được.` : ''}</p><div class="packs">${[...packsOf('Coach') ? ['Coach'] : [], 'Champion', 'Region', 'Legend', 'Basic', 'Premium', 'Elite', 'Position', 'Event'].map(n => pk([n, st.cfg.packs[n]]) + (n === 'Basic' ? gacha : '')).join('')}</div>`;
   },
   inv() {
     return hd('Kho', seg('iv', [['card', `Thẻ (${st.cards.length})`], ['mat', 'Nguyên liệu'], ['album', 'Album']])) + (U.iv === 'album' ? V.album() : U.iv === 'mat' ? V.matInv() : `${filters()}<label class="tick"><input id="f-miss" data-f="miss" type="checkbox" ${F.miss ? 'checked' : ''}>Chưa có (${lacking('').length} người)</label><div class="grid" id="list">${V.invList()}</div>`);
@@ -379,7 +382,8 @@ ${next.length ? `<h3 class="mt">Trận sắp tới ${vn(nd)}</h3>${next.map(box)
 <p class="dim mt">Đến nay: ${st.stat.predCoin} Coin, đúng đội thắng ${st.stat.winHit}/${st.stat.winTry}, đúng tướng ${st.stat.heroHit}/${st.stat.heroTry}.</p>`;
   },
   pve() {
-    const tabs = seg('pv', [['day', 'Vòng ngày'], ['arena', 'Đấu trường'], ['top', 'Xếp hạng']]);
+    const tabs = seg('pv', [['day', 'Vòng ngày'], ['arena', 'Đấu trường'], ['top', 'Xếp hạng'], ['mini', 'Minigame']]);
+    if (U.pv === 'mini') return V.mini(tabs);
     if (U.pv === 'top') return V.top(tabs);
     if (U.pv === 'arena') return V.arena(tabs);
     const q = Core.daily(st), Q = { buy: ['Mua 1 thẻ bất kỳ trên chợ', 'Mua lô nguyên liệu không tính.', 'buy|card|'], sell: ['Bán 1 thẻ trên chợ', 'Đăng bán là nhận thưởng ngay, không cần đợi có người mua.', 'sell|card|'] };
@@ -392,6 +396,24 @@ ${r.done ? `<div class="sent">${r.done.map(face).join('')}<b class="ok">Đã th�
     };
     return `${hd('Thi đấu', tabs)}<p>Cử người đi thi đấu. Mỗi ngày ${q.rounds.length} vòng, làm mới lúc 0 giờ. Mỗi thẻ chỉ ra sân một vòng trong ngày, riêng vòng đội hình không tính lượt.</p><div class="rnds">${q.rounds.map(round).join('')}</div>
 <div class="panel mt"><h3>Nhiệm vụ hằng ngày</h3>${Object.entries(Q).map(quest).join('')}</div>`;
+  },
+  // Minigame cược Coin: số liệu ở cfg.mini, máy chủ quay
+  mini(tabs) {
+    const M = st.cfg.mini, g = U.mg, left = Core.playsLeft(st, g), m = Core.mini(st), last = m.log.findLast(r => r.g === g), wait = young(), bj = m.bj, stop = wait || !left || st.coin < U.bet, pick2 = n => String(n).padStart(2, '0');
+    const odds = { flip: [['Đúng mặt', '50%', M.flip]], slots: [['Ba hình giống nhau', M.slots.three[0] + '%', M.slots.three[1]], ['Đúng hai hình giống nhau', M.slots.pair[0] + '%', M.slots.pair[1]]], bj: [['Thắng', '', M.bj], ['Hòa', '', 1]], lot: [['Trùng cả hai số', '1%', M.lot.two], ['Chỉ trùng số cuối', '9%', M.lot.one]] }[g];
+    const back = { flip: '100%', slots: '95%', bj: 'khoảng 95,3% nếu chơi khéo', lot: '95%' }[g];
+    const pc = c => c == null ? '<i class="pc hid" aria-label="Lá úp"></i>' : `<i class="pc${[1, 2].includes(c / 13 | 0) ? ' red' : ''}"><b>${['A', 2, 3, 4, 5, 6, 7, 8, 9, 10, 'J', 'Q', 'K'][c % 13]}</b>${'♠♥♦♣'[c / 13 | 0]}</i>`;
+    const hand = (t, cs, hide) => `<div class="hand"><span>${t} <b class="num">${hide ? '' : Core.bjVal(cs)}</b></span><div>${cs.map(pc).join('')}${hide ? pc(null) : ''}</div></div>`, tell = r => r ? `<p class="mres ${r.pay > r.bet ? 'ok' : r.pay === r.bet ? '' : 'bad'}" role="status">${r.pay > r.bet ? `Thắng, nhận ${r.pay} Coin` : r.pay ? `Hòa, hoàn ${r.pay} Coin` : `Thua ${r.bet} Coin`}</p>` : '<p class="mres dim">Chọn mức cược rồi chơi.</p>';
+    const show = { flip: () => `<div class="xu ${last?.got ? 'ngua' : ''}"><i>SẤP</i><i>NGỬA</i></div>`, slots: () => `<div class="reels">${(last?.got || [0, 1, 2]).map((i, k) => `<span style="--k:${k}">${matArt(i)}</span>`).join('')}</div>`, lot: () => `<div class="balls num">${(last ? pick2(last.got) : '??').split('').map((c, k) => `<span style="--k:${k}">${c}</span>`).join('')}</div>${last ? `<p class="dim">Bạn chọn ${pick2(last.pick)}</p>` : ''}`,
+      bj: () => bj ? hand('Nhà cái', bj.him.slice(0, 1), true) + hand('Bạn', bj.you) : last ? hand('Nhà cái', last.him) + hand('Bạn', last.you) : `<div class="reels"><span>${pc(0)}</span><span>${pc(25)}</span></div>` }[g]();
+    const go = { flip: () => `<button class="pri" data-a="mini" data-v="flip|0" ${stop ? 'disabled' : ''}>Sấp</button><button class="pri" data-a="mini" data-v="flip|1" ${stop ? 'disabled' : ''}>Ngửa</button>`, slots: () => `<button class="pri" data-a="mini" data-v="slots|" ${stop ? 'disabled' : ''}>Quay</button>`,
+      lot: () => `<input id="lot" type="number" inputmode="numeric" min="0" max="99" step="1" placeholder="00 đến 99" value="${esc(U.lot)}" aria-label="Số bạn chọn, từ 00 đến 99"><button class="pri" data-a="mini" data-v="lot|" ${stop ? 'disabled' : ''}>Mở số</button>`, bj: () => bj ? '<button class="pri" data-a="bjgo" data-v="1">Rút</button><button data-a="bjgo" data-v="0">Dừng</button>' : `<button class="pri" data-a="mini" data-v="bj|" ${stop ? 'disabled' : ''}>Chia bài</button>` }[g]();
+    return `${hd('Minigame', tabs)}${seg('mg', Object.entries(MINI))}
+<div class="panel mg mt"><div class="row end"><span class="dim">Còn <b class="num">${left}/${M.plays}</b> lượt hôm nay</span><span class="dim">Cược bằng Coin thường</span></div><div class="stage" id="stage">${show}${g === 'bj' && bj ? `<p class="mres">Cược ${bj.bet} Coin. Rút thêm hay dừng?</p>` : tell(last)}</div>
+${bj && g === 'bj' ? '' : `<div class="bets" role="group" aria-label="Mức cược"><button data-a="bet" data-v="-1" aria-label="Giảm cược">−</button><b class="num">${U.bet} Coin</b><button data-a="bet" data-v="1" aria-label="Tăng cược">+</button>${[1, 5, 10].map(n => `<button class="${U.bet === n ? 'on' : ''}" data-a="bet" data-v="=${n}">${n}</button>`).join('')}</div>`}
+<div class="mgo">${go}</div>${wait ? `<p class="bad">${wait}</p>` : !left && !(bj && g === 'bj') ? '<p class="dim">Hết lượt trò này hôm nay, 0h có lượt mới.</p>' : st.coin < U.bet && !bj ? '<p class="bad">Không đủ Coin thường.</p>' : ''}
+<table class="mt"><tr><th>Kết quả<th class="n">Tỷ lệ<th class="n">Trả</tr>${odds.map(([t, p, x]) => `<tr><td>${t}<td class="n num">${p}<td class="n num"><b>×${x}</b></tr>`).join('')}</table><p class="dim">Hệ số đã gồm tiền cược. Tỷ lệ trả lại về lâu dài: ${back}.${g === 'bj' ? ' Chỉ có Rút và Dừng. Nhà cái rút tới khi đủ 17. 21 điểm ngay hai lá đầu vẫn trả ×2.' : ''}${g === 'flip' ? '' : ' Chơi càng nhiều càng dễ hao Coin.'}</p></div>
+${m.log.length ? `<div class="panel mt"><h3>Lượt gần đây</h3>${m.log.slice().reverse().slice(0, 8).map(r => `<div class="row end mlog"><span>${r.g === 'gacha' ? 'Gacha Pack' : MINI[r.g]}, cược ${r.bet}</span><b class="num ${r.pay > r.bet ? 'ok' : r.pay === r.bet ? 'dim' : 'bad'}">${r.pay > r.bet ? '+' : ''}${r.pay - r.bet} Coin</b></div>`).join('')}</div>` : ''}`;
   },
   // Bảng xếp hạng tài sản và đấu trường
   top(tabs) {
@@ -592,7 +614,28 @@ function cmpModal() {
     return `<div class="cmp"><div class="cw">${card(c)}</div><div class="cmid"><div class="dim">${LV[l]}</div><b class="dl ${on ? 'dim' : d > 0 ? 'ok' : d < 0 ? 'bad' : 'dim'}">${on ? 'Đang dùng' : `${d > 0 ? '+' : ''}${d} OVR`}</b>${on ? '' : `<div class="dim">Đội: ${f1(t.ovr)} → <b class="${nt > t.ovr ? 'ok' : nt < t.ovr ? 'bad' : ''}">${f1(nt)}</b></div><button class="${d > 0 ? 'pri' : ''}" data-a="use2" data-v="${c.id}" ${live ? '' : 'disabled'}>Dùng thẻ này</button>`}</div><div class="cw">${cur && !on ? card(cur) : `<div class="empty sm">${on ? '' : 'Trống'}</div>`}</div></div>`;
   }).join('')}</div><div class="row" style="justify-content:center"><button data-a="close">Xong</button></div>`);
 }
+const MINI = { flip: 'Tung Xu', slots: 'Slots', bj: 'Blackjack', lot: 'Xổ Số' };
+// Tài khoản chưa đủ tuổi: câu báo giờ mở, đủ rồi thì rỗng. Bản thử trên máy không tính tuổi
+const young = () => { if (!CLOUD || !AC.user?.born) return ''; const t = (AC.user.born + st.cfg.mini.hours * 3600) * 1e3; if (t <= Date.now() + AC.skew) return ''; const d = new Date(t + 7 * 36e5).toISOString(); return `Tài khoản phải lập đủ ${st.cfg.mini.hours} giờ: chơi được từ ${d.slice(11, 16)} ngày ${d.slice(8, 10)}/${d.slice(5, 7)}`; };
+// Cho hình chạy một nhịp rồi mới vẽ kết quả. Máy chủ đã chốt xong từ trước, tắt giữa chừng vẫn giữ kết quả
+const spin = async (ms = 1100) => { const e = $('#stage'); if (!e || matchMedia('(prefers-reduced-motion: reduce)').matches) return; e.closest('.mg').classList.add('go'); await new Promise(r => setTimeout(r, ms)); };
+function gachaModal(res) {
+  const G = st.cfg.mini.gacha, g = Core.mini(st).gacha, lo = Core.lo(res ? res.cards[res.mark].r : g.r), span = ([a, b]) => `${lo + a} đến ${lo + b}`;
+  if (res) { const c = res.cards[res.mark]; return modal(`<h2>${res.pay ? `Đúng cửa, nhận ${res.pay} Coin` : 'Sai cửa'}</h2><p class="dim">Thẻ dự đoán có OVR <b class="num">${c.b}</b>, bạn chọn ${span(G.doors[res.pick])}. Cả 3 thẻ đã vào kho.</p><div class="rev">${res.cards.map((c, i) => `<div class="${i === res.mark ? 'mark' : ''}" style="--i:${i}">${card(c, '', c.isNew ? 'Mới' : '')}</div>`).join('')}</div><div class="row" style="justify-content:center">${Core.playsLeft(st, 'gacha') && st.coin >= G.price ? `<button class="pri" data-a="gacha">Mở gói nữa, ${G.price} Coin</button>` : ''}<button data-a="close">Xong</button></div>`); }
+  modal(`<h2>Đoán OVR thẻ hạng ${RANKS[g.r]}</h2><p class="dim">Thẻ được đánh dấu là hạng <b>${RANKS[g.r]}</b>, OVR từ ${lo} đến ${lo + 5}, mỗi mức ra đều nhau. Chọn một cửa rồi lật, chọn xong không đổi được.</p><div class="rev gback">${[0, 1, 2].map(i => `<div class="${i === g.mark ? 'mark' : ''}" style="--i:${i}">${back({ r: i === g.mark ? g.r : 0, pid: DATA.players[0].id })}<span class="tag">${i === g.mark ? 'Hạng ' + RANKS[g.r] : '?'}</span></div>`).join('')}</div>
+<div class="doors">${G.doors.map((d, i) => `<button class="pri" data-a="gpick" data-v="${i}"><b>${span(d)}</b><small>${pct(Math.round((d[1] - d[0] + 1) / 6 * 1000) / 10)} trúng, nhận ${d[2]} Coin</small></button>`).join('')}</div>`);
+}
 const A = {
+  bet: v => { U.bet = Math.min(st.cfg.mini.bet, Math.max(1, v[0] === '=' ? +v.slice(1) : U.bet + +v)); if ($('#lot')) U.lot = $('#lot').value; render(); },
+  mini: async v => {
+    const [g] = v.split('|'); let pick = null; if (g === 'flip') pick = +v.split('|')[1];
+    if (g === 'lot') { U.lot = $('#lot').value; pick = U.lot === '' ? NaN : +U.lot; if (!(Number.isInteger(pick) && pick >= 0 && pick <= 99)) Core.fail('Nhập số từ 00 đến 99'); }
+    await act('mini', g, U.bet, pick); if (g !== 'bj') await spin(); render();
+  },
+  bjgo: async v => { await act('bjgo', +v); render(); },
+  gacha: async () => { if (nowDate() !== st.date) await newDay(); if (!Core.mini(st).gacha) await act('gacha'); render(); gachaModal(); },
+  gpick: async v => { const r = await act('gachapick', +v); render(); gachaModal(r); },
+  ginfo: () => { const G = st.cfg.mini.gacha, ev = d => 20 - d[2] * (d[1] - d[0] + 1) / 6, n = x => x.toLocaleString('vi-VN', { maximumFractionDigits: 1 }); modal(`<h2>Luật Gacha Pack</h2><ul class="glaw"><li>${G.price} Coin một gói, tối đa ${G.plays} gói mỗi ngày. 3 thẻ, tỷ lệ hạng như Basic Pack.</li><li>Game đánh dấu 1 thẻ và cho biết hạng, giấu OVR. Mỗi hạng có 6 mức OVR ra đều nhau.</li>${G.doors.map(d => `<li>Cửa ${d[1] - d[0] + 1} mức ${d[0] ? 'cao' : 'thấp'}: trúng ${pct(Math.round((d[1] - d[0] + 1) / 6 * 1000) / 10)}, nhận ${d[2]} Coin.</li>`).join('')}<li>Đúng hay sai đều giữ đủ 3 thẻ, thẻ bán được như thường.</li><li>Tính trung bình mỗi gói tốn khoảng ${n(Math.min(...G.doors.map(ev)))} đến ${n(Math.max(...G.doors.map(ev)))} Coin, nên về lâu dài Basic ${st.cfg.packs.Basic.price} Coin vẫn rẻ hơn.</li></ul><button class="pri" data-a="close">Đã hiểu</button>`); },
   news: () => notice(),
   seen: async v => { const [key, sum, undo] = v.split('|'); Object.assign(FR, await ask('/api/fraud', { key, sum: +sum, undo: !!undo }), { at: Date.now() }); AC.user.fraud = FR.open; render(); },
   tab: v => { tab = v; FULL.clear(); close(); render(); scrollTo(0, 0); },
@@ -747,7 +790,7 @@ function take(j) {
 }
 let flying = false, held = null; // held: thay đổi đã hiện trên màn, đợi ngừng bấm mới gửi một lần
 async function act(a, ...v) {
-  if (!CLOUD) return Acts[a](st, ...v, null);
+  if (!CLOUD) return Acts[a](st, ...v, /^(mini|gacha)$/.test(a) ? { old: true } : null);
   if (held) await flush();
   if (flying) throw quiet(); // bấm dồn: chỉ nhận lệnh đầu
   flying = true; document.documentElement.classList.add('wait');

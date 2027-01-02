@@ -61,7 +61,7 @@ export async function turn(env, u, f = () => ({})) {
     const d = Core.defense(st), def = d && JSON.stringify(d.teams);
     if (def && !my) more.push(db.prepare('INSERT INTO ladder (uid, rank, name, ovr, def) SELECT ?, coalesce(max(rank), 0) + 1, ?, ?, ? FROM ladder').bind(uid, name, d.ovr, def));
     else if (def && (def !== my.def || name !== my.name)) more.push(db.prepare('UPDATE ladder SET name = ?, ovr = ?, def = ? WHERE uid = ?').bind(name, d.ovr, def, uid));
-    const asset = Core.assets(st).total, data = JSON.stringify(slim(st)), out = { st: slim(st), res, day, won, news };
+    const asset = Core.assets(st).total, data = JSON.stringify(slim(st)), out = { st: Core.veil(slim(st)), res, day, won, news };
     if (row && data === row.data && !more.length) return out;
     more.unshift(row ? db.prepare('UPDATE games SET ver = CASE WHEN ver = ?1 THEN ver + 1 END, data = ?2, at = ?3, asset = ?5, name = ?6 WHERE uid = ?4').bind(row.ver, data, t, uid, asset, name)
       : db.prepare('INSERT INTO games (uid, ver, data, at, asset, name) VALUES (?, 1, ?, ?, ?, ?)').bind(uid, data, t, asset, name));
