@@ -783,7 +783,7 @@ function notice() {
   if (!$('#modal').hidden || $('#op')) return;
   modal(`<h2>Fix lỗi Patch</h2><p class="dim">Cập nhật ${NEWS.date}</p>
 <section class="ban"><h3>Thông báo xử phạt</h3><p>${NEWS.bans.length} tài khoản sau lập tài khoản phụ nhập giftcode nhiều lần để dồn Coin, rồi xóa tài khoản phụ:</p><table><tr><th>Người chơi<th class="n">Coin dồn qua chợ</tr>${NEWS.bans.map(([n, c]) => `<tr><td><b>${esc(n)}</b><td class="n num">${vnN(c)}</tr>`).join('')}</table><p>Hình thức: thu hồi toàn bộ thẻ, nguyên liệu và Coin có từ tài khoản phụ, đưa về đội hình tân thủ, xóa hạng đấu trường. Coin tự kiếm từ thi đấu được giữ lại.</p></section>
-<h3>Chi tiết cập nhật</h3><div class="note">${NEWS.items.map(([t, xs]) => `<div><b>${t}</b><ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="stick"><button class="pri" data-a="close">Đã hiểu</button></div>`);
+<h3>Chi tiết cập nhật</h3><div class="note">${NEWS.items.map(([t, xs]) => `<div><b>${t}</b><ul>${xs.map(x => `<li>${x}</li>`).join('')}</ul></div>`).join('')}</div><div class="stick"><button class="pri" data-a="close">Đã hiểu</button></div>`); $('#modal').scrollTop = 0;
 }
 // Mở cửa vào game: ảnh nền phóng tới rồi tan, ba thẻ bay ra, trang chính hiện ngay bên dưới
 function doorOpen() {
