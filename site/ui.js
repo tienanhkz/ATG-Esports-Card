@@ -596,7 +596,7 @@ const A = {
   tab: v => { tab = v; FULL.clear(); close(); render(); scrollTo(0, 0); },
   u: v => { const [, k, x] = v.match(/^(\w+)\|(.*)$/); U[k] = x; if (k === 'sk' || k === 'sel' || k === 'sr') { U.sn = 1; U.sp = ''; } render(); if (k === 'sel' || k === 'fs') $('.two').scrollIntoView({ block: 'nearest' }); },
   go: v => { const [, mk, kind, x] = v.match(/^(\w+)\|(\w+)\|(.*)$/); tab = 'market'; U.mk = mk; if (mk === 'buy') { U.mb = kind; U.sr = x; } else { U.sk = kind; if (kind === 'mat') U.sr = x; else U.sel = x; U.sn = 1; U.sp = ''; } close(); render(); scrollTo(0, 0); },
-  close: () => { close(); if ($('#op')) stageJs().then(m => m.close()); render(); },
+  close: () => { close(); if ($('#op') && !$('#op').hidden) { stageJs().then(m => m.close()); toast('Đã vào Kho: ' + OP.map(c => `${player(c.pid).name} ${RANKS[c.r]}`).join(', ')); } render(); }, // tắt màn mở Pack giữa chừng thì thẻ vẫn đã có
   open: async v => { if (nowDate() !== st.date) await newDay(); const cs = await act('open', v, choice[v]); render(); showPack(v, cs); },
   cmp: () => { stageJs().then(m => m.close()); cmpModal(); },
   use2: async v => { await act('squad', [+v]); render(); cmpModal(); toast('Đã vào đội hình'); },
