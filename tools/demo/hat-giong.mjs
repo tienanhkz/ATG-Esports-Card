@@ -10,6 +10,6 @@ out.push(`INSERT INTO codes VALUES ('ATG2027', 0, '{"Legend":1,"Champion":1,"Eli
   const a = [['LEG-erez', 4, 95, 800, 24], ['LEG-xb', 4, 94, 455, 0.2], [DATA.vips[2].id, 4, 92, 300, 6], ['BOX-MID', 6, 114, 1200, 12]][i], lid = st.seq++, item = { pid: a[0], r: a[1], b: a[2], u: 0, k: k() }, bid = i % 2 ? a[3] + 50 : 0, w = (i + 1) % 4 + 1;
   st.market.push({ lid, mine: 1, on: 1, auc: 1, ...item, n: 1, unit: a[3], price: a[3], day: 0 }); out.push(`INSERT INTO auctions (id, uid, lid, name, item, start, bid, bidder, bname, bids, end, at) VALUES (${u}, ${u}, ${lid}, ${q(name)}, ${q(JSON.stringify(item))}, ${a[3]}, ${bid}, ${bid ? w : 'NULL'}, ${bid ? q('Người chơi demo') : 'NULL'}, ${bid ? 1 : 0}, ${t + Math.round(a[4] * 3600)}, ${t});`);
   if (bid) out.push(`INSERT INTO bids (aid, uid, amount, at) VALUES (${u}, ${w}, ${bid}, ${t});`);
-  const { cfg, ...data } = st; out.push(`INSERT INTO games (uid, ver, data, at) VALUES (${u}, 1, ${q(JSON.stringify(data))}, ${t});`);
+  const { cfg, ...data } = st; out.push(`INSERT INTO games (uid, ver, data, at, asset, name) VALUES (${u}, 1, ${q(JSON.stringify(data))}, ${t}, ${Core.assets(st).total + i * 900}, ${q(name)});`);
 });
 console.log(out.join('\n'));

@@ -15,7 +15,7 @@ const LANE_W = {
   COA: [0.85, 0.85, 0.95, 1.05, 1.30, 1.00],
 };
 const CFG0 = {
-  packV: 26, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
+  packV: 27, // tăng số này mỗi khi đổi bất kỳ số nào trong CFG0, để save đang chỉnh bằng Admin nhận bộ số mới
   packs: {
     Champion: { price: 500, odds: [0, 0, 45, 35, 20], vip: 1, vipPct: 50 }, // thẻ quay ra S: vipPct% là bản VIP nhà vô địch, còn lại là S thường; B, A là thẻ AOG thường
     Legend:   { price: 1000, odds: [0, 0, 40, 35, 25], vip: 2 }, // mọi thẻ S là Legends
@@ -34,7 +34,7 @@ const CFG0 = {
   maxHeroes: 5,
   quest: { buy: 5, sell: 5 }, // Coin mỗi nhiệm vụ ngày: mua 1 thẻ, đăng bán 1 thẻ trên chợ
   pve: { pct: 30, rounds: [[50, 55], [65, 75], [80, 90], [95, 110]] }, // thưởng = OVR yêu cầu × số người × pct%; khoảng OVR yêu cầu từng vòng
-  arena: { win: 10, turns: 5, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, lượt thách đấu mỗi ngày, thách đấu được đội cách tối đa reach% hạng hiện tại, trên hoặc dưới
+  arena: { win: 10, prizes: 5, reach: 10 }, // Đấu trường: Coin mỗi trận thắng, số trận thắng có thưởng mỗi ngày (số trận đấu không giới hạn), thách đấu được đội cách tối đa reach% hạng hiện tại, trên hoặc dưới
   // Tài liệu chưa quy định hoặc còn chờ chốt, tạm chọn:
   startCoin: 50,
   fair: [2, 5, 12, 28, 75, 230, 700, 2100],     // giá chuẩn thẻ +0: tính tài sản, gợi ý giá bán
@@ -344,13 +344,15 @@ function defense(st) {
   const teams = [0, 1, 2].map(n => arenaCards(st, set, n).map((c, j) => ({ id: j + 1, pid: c.pid, r: c.r, b: c.b, u: c.u, k: c.k })));
   return { teams, ovr: Math.round(teams.reduce((a, t) => a + teamOf(st, t).ovr, 0) / TEAMS * 10) / 10 };
 }
-const arenaToday = st => arena(st).log.filter(r => r.day === st.day);
-const arenaLeft = st => Math.max(0, st.cfg.arena.turns - arenaToday(st).length);
-// Từ hạng nào đến hạng nào thách đấu được, trên và dưới mình. Mỗi đối thủ chỉ đấu một lần mỗi ngày, dù đã đổi hạng
+// Sổ trong ngày: paid là số trận thắng đã nhận thưởng, met là những người đã gặp. Không đếm từ log vì log chỉ giữ 30 trận
+function tally(st) {
+  const A = arena(st); if (A.day?.day !== st.day) { const d = A.log.filter(r => r.day === st.day); A.day = { day: st.day, paid: d.filter(r => r.res === 'win').length, met: [...new Set(d.map(r => r.n))] }; } return A.day;
+}
+const prizeLeft = st => Math.max(0, st.cfg.arena.prizes - tally(st).paid);
+// Từ hạng nào đến hạng nào thách đấu được, trên và dưới mình.
 const arenaSpan = (st, rank) => { const n = Math.max(5, Math.round(rank * st.cfg.arena.reach / 100)); return [Math.max(1, rank - n), rank + n]; };
-const fought = (st, n) => arenaToday(st).some(r => r.n === n);
-function pickFoes(st, rows, rank) { // rows: [{ n, rank }] trong phạm vi, xếp theo hạng. Gợi ý năm người: ba người trên, hai người dưới, bên nào thiếu thì bên kia bù
-  const all = rows.filter(x => !fought(st, x.n)), up = all.filter(x => x.rank < rank), down = all.filter(x => x.rank > rank), a = Math.min(up.length, Math.max(3, 5 - down.length));
+function pickFoes(rows, rank) { // rows: [{ n, rank }] trong phạm vi, xếp theo hạng. Gợi ý năm người: ba người trên, hai người dưới, bên nào thiếu thì bên kia bù
+  const up = rows.filter(x => x.rank < rank), down = rows.filter(x => x.rank > rank), a = Math.min(up.length, Math.max(3, 5 - down.length));
   const some = (xs, k) => xs.length <= k ? xs : Array.from({ length: k }, (_, i) => xs[k === 1 ? 0 : Math.round(i * (xs.length - 1) / (k - 1))]);
   return [...some(up, a), ...some(down, 5 - a)];
 }
@@ -360,21 +362,20 @@ function quote(st, foe) {
   const { rank } = arena(st), at = foe?.rank;
   if (!rank) fail('Xếp đủ ba đội để vào bảng xếp hạng');
   const [a, b] = arenaSpan(st, rank); if (!foe || at === rank || at < a || at > b) fail(`Chỉ thách đấu được từ hạng ${a} đến ${b}`);
-  if (fought(st, foe.n)) fail('Đối thủ này đã đấu hôm nay');
   const mine = [0, 1, 2].map(n => arenaCards(st, 'atk', n)), me = mine.map(cs => cs.includes(null) ? null : teamOf(st, cs).ovr);
   return { at, foe, me, key: JSON.stringify([st.date, rank, at, foe.n, mine.map(cs => cs.map(c => c && [c.id, ovr(c)])), me]) };
 }
-// Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không mất lượt; mỗi trận ghi và trả thưởng đúng một lần
+// Chốt đội hình và đấu. Mọi kiểm tra nằm trước khi ghi, nên bị chặn thì không tính trận; mỗi trận ghi và trả thưởng đúng một lần
 function fight(st, foe, key) {
   const A = arena(st), miss = arenaMiss(st);
-  if (!arenaLeft(st)) fail('Hôm nay đã hết lượt thách đấu');
   if (miss.length) fail(miss.join('. '));
   const q = quote(st, foe);
-  if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt. Chưa trừ lượt');
+  if (key !== q.key) fail('Kèo đã thay đổi, xem lại rồi chốt');
   const m = q.me.map((a, n) => ({ a, b: teamOf(st, foe.teams[n]).ovr, p: arenaCards(st, 'atk', n).map(c => c.pid), q: foe.teams[n].map(c => c.pid) }));
   const w = m.filter(x => x.a > x.b).length, l = m.filter(x => x.a < x.b).length, res = w >= 2 ? 'win' : l >= 2 ? 'lose' : 'draw', from = A.rank;
-  if (res === 'win') { A.rank = Math.min(from, q.at); coin(st, st.cfg.arena.win, 'Đấu trường'); }
-  A.log.push({ day: st.day, date: st.date, res, m, n: foe.n, name: foe.name, at: q.at, from, to: A.rank });
+  const d = tally(st), first = !d.met.includes(foe.n), pay = res === 'win' && prizeLeft(st) ? st.cfg.arena.win : 0; // first: tỷ lệ thắng chỉ tính lần đầu gặp nhau trong ngày, để không ai cày một người mãi
+  if (first) d.met.push(foe.n); if (res === 'win') A.rank = Math.min(from, q.at); if (pay) { d.paid++; coin(st, pay, 'Đấu trường'); }
+  A.log.push({ day: st.day, date: st.date, res, m, n: foe.n, name: foe.name, at: q.at, from, to: A.rank, pay, first });
   A.log = A.log.slice(-HIST);
   return A.log.at(-1);
 }
@@ -611,5 +612,5 @@ function tidy(s) {
 const packEV = (cfg, t) => 3 * cfg.packs[t].odds.reduce((a, o, i) => a + ((cfg.packs[t].vip && i === VIP_R ? 1 - (cfg.packs[t].vipPct ?? 100) / 100 : 1) * o / 100 * cfg.quickSell[i]), 0); // bản VIP, Legends không Quick Sell được
 globalThis.Core = { fail, tidy, unsettled, RANKS, LANES, MAXU, LANE_W, CFG0, clone, player, isCoach, isVip, VIP_R, vipRank, vipBase, lo, stats, ovr, newGame, openPack, inSquad, listed, enrolled, free, usable,
   upCost, upgrade, evoPreview, evolve, decompVal, decompose, craft, quickSell, setSquad, squadCards, coachCard, team, bestSquad, shopLeft, buyShop,
-  buy, buyMat, matchMat, sellOk, aucOnly, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, minPrice, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, arenaToday, arenaLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
+  buy, buyMat, matchMat, sellOk, aucOnly, auction, bid, nextBid, netAuction, held, outbid, won, spendGift, matFor, filled, list, listMat, matListed, unlist, net, avgPrice, minPrice, rare, opensAt, sold, expired, today, bestOf, onDay, nextDay, locked, resultOf, settleAll, pending, catchUp, setLive, vnDate, live: () => LIVE, redeem, packEV, daily, claim, roundPay, whoOf, fit, suggest, canSend, send, SIX, SLOT, arena, arenaMiss, setArena, swapArena, copyArena, arenaCards, prizeLeft, arenaSpan, teamOf, defense, pickFoes, quote, fight, cardVal, assets, SHOW, showcase, setShow, log, setRandom: f => { rnd = f; } };
 }

@@ -60,6 +60,7 @@ const keys = new Set(); for (const [u, { st }] of G) { ok(st.coin >= 0, 'ví âm
 ok(new Set(done.map(o => o.id)).size === done.length, 'hoàn hai lần');
 fs.mkdirSync(out, { recursive: true }); const q = s => `'${s.replace(/'/g, "''")}'`, D = `${out}/`, S = [...SPAM];
 fs.writeFileSync(D + 'ke-hoach.sql', [...[...dirty].map(u => { const { cfg, ...st } = G.get(u).st; return `UPDATE games SET ver = CASE WHEN ver = ${G.get(u).ver} THEN ver + 1 END, data = ${q(JSON.stringify(st))} WHERE uid = ${u};`; }),
+  ...[...G].map(([u, g]) => `UPDATE games SET asset = ${Core.assets(g.st).total}, name = ${q(g.st.name || acc.get(u)?.uname || 'Người chơi')} WHERE uid = ${u};`), // bảng xếp hạng tài sản
   done.length && `UPDATE offers SET status = 4 WHERE id IN (${done.map(o => o.id)});`, S.length && `UPDATE offers SET status = 3 WHERE status = 1 AND uid IN (${S});`, cancel.size && `UPDATE offers SET status = 2 WHERE status = 0 AND id IN (${[...cancel]});`,
   S.length && `DELETE FROM ladder WHERE uid IN (${S});`, S.length && 'UPDATE ladder SET rank = (SELECT count(*) FROM ladder b WHERE b.rank <= ladder.rank);'].filter(Boolean).join('\n') + '\n');
 const vt = t => new Date((t + 25200) * 1e3).toISOString().slice(5, 16).replace('T', ' '), row = o => `| ${o.id} | ${vt(o.at)} | ${name(o)} | ${o.price} | ${who(o.uid)} | ${who(o.buyer)} |`, H = '| Mã | Lúc | Thẻ | Giá | Người bán | Người mua |';

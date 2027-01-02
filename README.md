@@ -112,7 +112,8 @@ Nền màn đăng nhập `site/img/login.webp`, `login-m.webp`: ảnh Garena, ch
 ## Đấu trường
 - Tab Thi đấu, mục Đấu trường: ba đội, mỗi đội 5 tuyển thủ + 1 Coach. Đội n gặp đội n, OVR cao hơn thắng kèo; thắng ít nhất 2 kèo được `CFG0.arena.win` Coin, đối thủ đứng trên thì đổi hạng, đứng dưới thì giữ hạng. Hòa hoặc thua không mất gì.
 - Đối thủ là đội phòng thủ của người chơi khác (bảng `ladder`), không còn đội máy. Xếp đủ ba đội tấn công là vào bảng ở cuối; chưa xếp phòng thủ thì dùng đội tấn công. Bản chụp đội cập nhật mỗi lần người đó có thao tác.
-- Bảng `size` hạng, người mới đứng cuối. Mỗi ngày `turns` lượt, chỉ thách đấu lên trên, xa nhất `reach`% hạng hiện tại (tối thiểu 5 hạng), mỗi đối thủ một lần mỗi ngày.
+- Người mới đứng cuối bảng. Không giới hạn số trận, `prizes` trận thắng đầu mỗi ngày có thưởng (`st.arena.day`). Thách đấu trong phạm vi `reach`% hạng hiện tại, tối thiểu 5 hạng, trên hoặc dưới. Tỷ lệ thắng chỉ tính lần đầu một cặp gặp nhau trong ngày, để không cày một người mãi.
+- Bảng xếp hạng: `functions/api/top.js`, tài sản lấy cột `games.asset` ghi mỗi lần có thao tác.
 - `st.arena`: `atk`, `def` lưu riêng; `rank` do máy chủ báo; `log` 30 trận gần nhất, đủ đội hình hai bên để xem lại.
 - `quote()` tính kèo và mã kèo (ngày, hạng, đối thủ, 18 thẻ của mình). `fight()` phải nhận đúng mã đang xem, sai thì báo "Kèo đã thay đổi", chưa trừ lượt.
 - Giao diện (`V.arena`, `fightModal` trong `ui.js`): chọn hạng ở trên, kèo đấu ở giữa (đổi chỗ đội được; OVR và đội hình đối thủ giấu tới khi đấu xong, máy chủ cũng không gửi xuống), ba đội ở dưới. Màn đấu lộ từng kèo theo `BEAT` giây, có nút Bỏ qua; máy bật giảm chuyển động thì hiện kết quả ngay.

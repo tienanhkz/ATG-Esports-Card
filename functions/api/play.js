@@ -25,8 +25,8 @@ const ALSO = {
     db.prepare('UPDATE auctions SET bid = CASE WHEN bid = ?2 AND status = 0 AND end > unixepoch() THEN ?3 END, bidder = ?4, bname = ?5, bids = bids + 1 WHERE id = ?1').bind(x.id, x.bid, r, u.id, name),
     db.prepare('UPDATE bids SET state = 1 WHERE aid = ? AND state = 0').bind(x.id),
     db.prepare('INSERT INTO bids (aid, uid, amount, at) VALUES (?, ?, ?, ?)').bind(x.id, u.id, r, t)],
-  fight: (db, u, x, r) => { // tỷ lệ thắng tính cho cả hai bên; thắng người đứng trên thì đổi hạng
-    const up = r.to < r.from, sql = 'UPDATE ladder SET play = play + 1, win = win + ?2' + (up ? ', rank = CASE WHEN rank = ?3 THEN ?4 END' : '') + ' WHERE uid = ?1', one = (uid, won, ...ranks) => db.prepare(sql).bind(uid, +won, ...up ? ranks : []);
+  fight: (db, u, x, r) => { // tỷ lệ thắng tính cho cả hai bên, mỗi ngày tính lần đầu gặp; thắng người đứng trên thì đổi hạng
+    const up = r.to < r.from, sql = 'UPDATE ladder SET play = play + ?5, win = win + ?2 * ?5' + (up ? ', rank = CASE WHEN rank = ?3 THEN ?4 END' : '') + ' WHERE uid = ?1', one = (uid, won, ...ranks) => db.prepare(sql).bind(uid, +won, ...up ? ranks : [0, 0], +r.first);
     return [one(u.id, r.res === 'win', r.from, r.to), one(x.n, r.res === 'lose', r.to, r.from)];
   },
 };
