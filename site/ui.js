@@ -777,7 +777,7 @@ const NEWS = {
     ['Hoàn tác giao dịch', ['Giao dịch thẻ S trở lên, nhà vô địch, Legends từ 00:00 ngày 01/01 được hoàn tác: thẻ về người bán, Coin về người mua.', 'Thẻ đã nâng cấp sau khi mua thì về mốc cũ, nguyên liệu trả lại người mua.', 'Xem Nhật ký ở trang Đội hình để biết giao dịch nào của bạn được hoàn tác.']],
   ],
   // [tên, tổng giá đã bán cho tài khoản phụ]
-  bans: [['PETER', 349234], ['Satyr', 62828], ['SleepyDX', 33919], ['Top1Cresht', 26517], ['IAmNotHius', 16315], ['biii', 7917]],
+  bans: [['PETER', 349234], ['Satyr', 64888], ['SleepyDX', 33919], ['Top1Cresht', 26517], ['IAmNotHius', 16315], ['biii', 7917]],
 };
 function notice() {
   if (!$('#modal').hidden || $('#op')) return;
