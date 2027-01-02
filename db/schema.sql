@@ -7,7 +7,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS accounts_atg ON accounts (atg);
 CREATE TABLE IF NOT EXISTS logins (hash TEXT PRIMARY KEY, uid INTEGER NOT NULL, exp INTEGER NOT NULL, g INTEGER NOT NULL DEFAULT 0) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS logins_uid ON logins (uid);
 CREATE TABLE IF NOT EXISTS games (uid INTEGER PRIMARY KEY, ver INTEGER NOT NULL, data TEXT NOT NULL, at INTEGER NOT NULL, asset INTEGER NOT NULL DEFAULT 0, name TEXT); -- asset: tổng tài sản, name: tên hiển thị, cho bảng xếp hạng
-CREATE INDEX IF NOT EXISTS games_asset ON games (asset);
 -- Bản sao từng người: chụp ngay trước khi sang ngày mới, giữ 3 ngày chơi gần nhất. Khôi phục bằng tools/db.mjs
 CREATE TABLE IF NOT EXISTS backups (uid INTEGER NOT NULL, day TEXT NOT NULL, data TEXT NOT NULL, PRIMARY KEY (uid, day)) WITHOUT ROWID;
 -- Giftcode chỉ nằm ở đây, không nằm trong mã nguồn. off = 1 là ngừng nhận. pack: JSON số Pack, ví dụ {"Elite":8}. Mọi thứ nhận từ mã đều khóa giao dịch
